@@ -1,0 +1,15 @@
+# Arbeitsregeln für The Brutal Life of the King's Gladiator
+Lesereihenfolge: KONZEPT.md → ENTSCHEIDUNGEN.md → FORTSCHRITT.md
+(F) = festgelegt, nicht nachfragen. (T) = Startwert, wird im Playtest getunt.
+- Nur bauen, was in KONZEPT.md für die aktuelle Version steht. Neue Ideen → PARKPLATZ.md.
+- Zahlen an einer Stelle (Konfigurationsdatei), nicht verstreut im Code.
+- Keine neuen Plugins/Pakete ohne Rückfrage.
+- Assets nur CC0 oder per Code erzeugt; Herkunft in ENTSCHEIDUNGEN.md, KI-Assets extra kennzeichnen.
+- Roblox: keine Toolbox-Modelle mit Skripten.
+- Erklärungen auf Anfängerniveau. Bei Fehlern erklären, warum der Ansatz nicht funktioniert hat.
+- Größere Änderungen am Umfang vorher mit Fabi absprechen.
+- Nach jedem Meilenstein: Commit, Screenshot nach docs/screenshots/, FORTSCHRITT.md aktualisieren.
+
+## Projektspezifisch
+- (S) in KONZEPT.md = Standard aus dem Review; gilt, bis Fabi die offene Frage in KONZEPT.md §12 entscheidet. Danach in ENTSCHEIDUNGEN.md eintragen und (S) durch (F) ersetzen.
+- Gesamtvision: docs/VISION.md (nicht bauen, nur Orientierung). Begründungen: docs/REVIEW_2026-12-01.md.
