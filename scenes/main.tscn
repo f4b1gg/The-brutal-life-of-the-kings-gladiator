@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/arena/arena_builder.gd" id="2_arena"]
-[ext_resource type="Script" path="res://scripts/arena/dummy_crowd.gd" id="3_dummies"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_manager.gd" id="3_enemies"]
+[ext_resource type="Script" path="res://scripts/enemies/endless_spawner.gd" id="7_spawner"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
@@ -36,8 +37,11 @@ shadow_enabled = true
 [node name="Arena" type="Node3D" parent="."]
 script = ExtResource("2_arena")
 
-[node name="DummyCrowd" type="Node3D" parent="."]
-script = ExtResource("3_dummies")
+[node name="EnemyManager" type="Node3D" parent="."]
+script = ExtResource("3_enemies")
+
+[node name="EndlessSpawner" type="Node" parent="."]
+script = ExtResource("7_spawner")
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 

@@ -1,9 +1,15 @@
 extends Node3D
-## Hauptszene: Arena, Spieler, HUD und Pausenmenü.
-## Fängt die Maus ein, damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
+## Hauptszene: Arena, Spieler, Gegner, HUD und Pausenmenü.
+## Verbindet die Teile beim Start und fängt die Maus ein, damit sie den Blick steuert
+## (Esc gibt sie im Pausenmenü wieder frei).
+
+@onready var _enemy_manager: EnemyManager = $EnemyManager
 
 
 func _ready() -> void:
+	_enemy_manager.setup($Player, $Arena)
+	$EndlessSpawner.setup(_enemy_manager, $Arena)
+	$HUD/DebugStats.enemy_manager = _enemy_manager
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

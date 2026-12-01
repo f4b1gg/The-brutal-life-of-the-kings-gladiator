@@ -56,6 +56,10 @@
 | 2026-12-01 | Arena-Aufteilung (T): Riesentor im Norden gegenüber dem Start, normale Tore Ost, West, Südost, Südwest; 4 Säulen bei (±11, ±6) m; Mauer 5 m hoch | Riesentor ist vom Start aus sofort sichtbar. Alle Werte in `data/balance.json` | – |
 | 2026-12-01 | Spieler-Einstellungen (Sichtfeld, Maus) in `user://settings.cfg`, Startwerte und Grenzen in `data/balance.json` | Einstellungen bleiben nach Neustart erhalten | – |
 | 2026-12-01 | Pro Meilenstein ein automatischer Check unter `tests/` (M0: `tests/m0_check.tscn`) | Abnahmekriterien messbar prüfen, bevor Fabi testet | Nur Handtest |
+| 2026-12-01 | M1 als endloser Gegnerstrom aus den 4 normalen Toren: Rekruten + bis zu 8 Magier, die schon 10–14 m Abstand halten (ohne zu schießen). Wird in M4 durch die Wellen aus `waves.csv` ersetzt | Fabi: Gegner sollen auf ihn zulaufen, Magier dahinter stehen. Testet die Sicht über die Menge gleich mit | Gegner ohne Tore nur in der Arena verteilt |
+| 2026-12-01 | Gegner ohne Physik-Körper: Bewegung, Abstand und Kollision mit Spieler, Säulen und Mauer berechnet der Gegner-Manager selbst (räumliches Raster) | 100 Gegner in ca. 1–2 ms pro Takt | Ein CharacterBody3D pro Gegner |
+| 2026-12-01 | Rekruten, die hinter einem anderen stehen, drängeln nicht, sondern weichen seitlich aus und kreisen um die Menge | Sonst quetscht sich die Menge bis zu 27 cm ineinander (im Check gemessen). Passt zu KONZEPT §3: "die anderen kreisen und drängen nach" | Härteres Auseinanderschieben (mehr Rechenzeit) |
+| 2026-12-01 | Vorläufig (T): Der Spieler schiebt Gegner beiseite, die Menge hält ihn nicht fest | Platzhalter. Ob die Menge den Spieler einkesseln kann, klären wir mit den Gegner-Angriffen (M3/M4) | – |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |

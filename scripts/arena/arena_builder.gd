@@ -25,6 +25,31 @@ func is_inside(pos: Vector3) -> bool:
 	return pow(pos.x / _half_x, 2.0) + pow(pos.z / _half_z, 2.0) < 1.0
 
 
+## Halbe Länge (x) und halbe Breite (y = z-Richtung) der Arena bis zur Mauer-Innenseite.
+func get_half_size() -> Vector2:
+	return Vector2(_half_x, _half_z)
+
+
+## Spawn-Punkte vor den normalen Toren (ohne Riesentor), "inset" Meter in der Arena.
+func get_spawn_points(inset: float) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for gate in Balance.get_array("arena.gates"):
+		if bool(gate.get("boss", false)):
+			continue
+		var angle := deg_to_rad(float(gate["angle_deg"]))
+		points.append(ellipse_point(angle) + inward_normal(angle) * inset)
+	return points
+
+
+## Säulen als Kreise für die Gegner-Bewegung: Vector3(x, z, Radius).
+func get_pillar_circles() -> Array[Vector3]:
+	var circles: Array[Vector3] = []
+	var radius := Balance.get_float("arena.pillar_radius")
+	for pillar in Balance.get_array("arena.pillars"):
+		circles.append(Vector3(float(pillar["x"]), float(pillar["z"]), radius))
+	return circles
+
+
 ## Punkt auf der Ellipse. "grow" schiebt den Punkt nach außen (für die Mauermitte).
 func ellipse_point(angle: float, grow: float = 0.0) -> Vector3:
 	return Vector3((_half_x + grow) * cos(angle), 0.0, (_half_z + grow) * sin(angle))

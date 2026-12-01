@@ -56,7 +56,7 @@
       { "name": "GateSouthEast", "angle_deg": 60.0, "width": 3.0, "height": 3.5 },
       { "name": "GateSouthWest", "angle_deg": 120.0, "width": 3.0, "height": 3.5 },
       { "name": "GateWest", "angle_deg": 180.0, "width": 3.0, "height": 3.5 },
-      { "name": "GiantGate", "angle_deg": 270.0, "width": 7.0, "height": 8.0 }
+      { "name": "GiantGate", "angle_deg": 270.0, "width": 7.0, "height": 8.0, "boss": true }
     ],
     "pillar_radius": 0.8,
     "pillar_height": 6.0,
@@ -75,15 +75,36 @@
     "head_center_height": 1.67
   },
 
-  "m0_dummies": {
-    "_hinweis": "Nur für M0: stehende Gegner-Attrappen, um den Blick über die Köpfe zu prüfen. Fliegt in M1 raus.",
-    "recruit_rows": 3,
-    "recruit_columns": 6,
-    "recruit_spacing": 1.3,
-    "first_row_z": -4.0,
-    "mage_count": 3,
-    "mage_spacing": 3.0,
-    "mage_row_z": -12.0
+  "enemies": {
+    "recruit": { "speed": 3.5 },
+    "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0 },
+    "pool_size": { "recruit": 110, "mage": 12 }
+  },
+
+  "steering": {
+    "_hinweis": "Wie sich die Gegner bewegen: Beschleunigung, Abstand zum Spieler und zueinander.",
+    "acceleration": 20.0,
+    "contact_gap": 0.1,
+    "slow_down_distance": 1.0,
+    "separation_gap": 0.25,
+    "separation_strength": 3.0,
+    "blocking_angle_deg": 50.0,
+    "blocked_slide_factor": 0.35,
+    "push_iterations": 2,
+    "spawn_jitter": 0.4
+  },
+
+  "m1_stream": {
+    "_hinweis": "Nur für M1: endloser Gegnerstrom aus den 4 normalen Toren. Wird in M4 durch die Wellen aus waves.csv ersetzt. 100 = Performance-Test, im fertigen Spiel max. 60.",
+    "max_alive": 100,
+    "spawn_interval": 0.15,
+    "mage_chance": 0.12,
+    "max_mages": 8,
+    "spawn_inset": 1.5
+  },
+
+  "debug": {
+    "stats_refresh_interval": 0.25
   },
 
   "look": {

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="1_crosshair"]
+[ext_resource type="Script" path="res://scripts/ui/debug_stats.gd" id="2_stats"]
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -13,3 +14,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_crosshair")
+
+[node name="DebugStats" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 12.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+script = ExtResource("2_stats")
