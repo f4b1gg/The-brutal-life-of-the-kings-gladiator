@@ -57,3 +57,31 @@ Avoid: fantasy armor, cartoon style, pixel art, bright colors, modern clothing.
 ```
 Add a minimal, clean game HUD and nothing else: bottom left a red health bar whose last part is a darker red segment, above it a thinner crimson rage bar, below it a thin yellow stamina bar; top right a small golden laurel wreath icon that is half filled; top center the small text "WAVE 3" in weathered serif capitals; a very thin experience bar along the bottom edge of the screen; a tiny white dot as crosshair in the center. No compass, no minimap, no coins, no ability icons, no numbers.
 ```
+
+## 4. Spielszene im Retro-3D-Stil (Favorit für den Stiltest)
+
+> Tipps: Wird das Bild 2D-Pixel-Art statt 3D, an den Anfang "low-poly 3D game render, PlayStation 1 graphics" setzen. Wird es zu modern und glatt, "1998 video game screenshot" ergänzen. Midjourney: `--ar 16:9 --style raw --no smooth, photorealistic, 2d pixel art, isometric, third person`.
+
+```
+First-person view screenshot from a late-1990s retro 3D action game with a PlayStation 1 era look, rendered at a low internal resolution of about 320x240 and upscaled with crisp, blocky pixels. Everything is a real-time 3D render with very low polygon counts: visible flat polygon facets, sharp angular silhouettes, jagged unsmoothed edges, no anti-aliasing. All textures are tiny, low-resolution and pixelated with nearest-neighbor filtering, slightly warped and wobbly on large surfaces (affine texture mapping), with subtle color dithering and a limited, slightly muddy color palette. Simple vertex lighting with hard, blocky shading, no soft shadows, no reflections. A light distance fog in dusty ochre softens the far side of the arena.
+
+Camera: the eyes of a giant gladiator, 2.2 meters tall, wide field of view, looking slightly downward, so the blocky bronze helmets of the enemies are clearly below eye level and we look down onto their heads. He towers over everyone.
+
+Foreground: both of the gladiator's blocky low-poly hands grip the long, leather-wrapped handle of a huge two-handed greatsword, left hand near the pommel, right hand just below the crossguard. Thick muscular forearms built from few polygons, with a pixelated skin texture showing pale scar lines and fresh red cuts, brown leather wrist wraps. The blade is a long flat slab with a grey pixel texture and dark notches, caught mid-swing in a horizontal cleave from right to left, leaving a chunky semi-transparent swing trail.
+
+The impact moment: two enemy soldiers are knocked backwards off their feet in stiff, angular poses, a wooden shield breaks into a few large flat polygon shards, and a spray of blood made of chunky square pixel sprites flies through the air, mixed with a few bright yellow pixel sparks.
+
+Enemies: about 20 to 30 low-poly human soldiers in the King's colors: dark purple tunics and blocky bronze helmets, simple faces painted onto the texture. Recruits with short swords and small round shields close in from the front and both sides. One shield bearer crouches behind a tall rectangular shield with a pixelated eagle emblem. On the left, a tight line of four spearmen with lowered spears charges straight toward the camera; the tip of one spear flashes with a bright golden pixel glint. About 12 meters back, three court mages in dark purple robes with angular hoods hold glowing blood-red orbs, rendered as bright pixelated sprites with a red glow.
+
+Environment: an oval colosseum arena with a sand floor using a coarse tiled pixel texture, dark red blood stains as flat decals, broken spears and fallen low-poly bodies on the ground. Two thick eight-sided stone pillars with pixelated cracks. In the curved arena wall, several small iron-barred gates and one enormous closed gate three times taller than the others, crossed with heavy chains. High above, a royal box with flat purple and gold banners, where the King sits on a throne as a small low-poly figure with a pixelated golden crown. The packed stands are filled with a crowd made of flat 2D billboard sprites repeating in rows with raised arms; a few spectators throw small pixelated wine skins and bunches of grapes into the arena.
+
+Lighting and mood: harsh late afternoon sun, warm orange and ochre tones with deep crimson accents, strong contrast, grim and brutal, nostalgic and violent at the same time, 16:9. No HUD, no UI, no text.
+
+Avoid: smooth high-poly models, photorealism, realistic skin, soft shadows, ray tracing, depth of field, modern bloom, 2D pixel art illustration, isometric view, top-down view, third-person view, one-handed sword, plate gauntlets, cartoon style, minimap, compass, coins, ability icons.
+```
+
+### Optional: Retro-HUD-Block (an Prompt 4 anhängen, "No HUD" dann streichen)
+
+```
+Add a minimal retro HUD with a chunky pixel font and blocky bars, and nothing else: bottom left a red health bar whose last section is darker red, above it a thinner crimson rage bar, below it a thin yellow stamina bar; top right a small pixelated golden laurel wreath, half filled; top center "WAVE 3" in a blocky pixel font; a thin experience bar along the bottom edge; a single white pixel as crosshair in the center. No compass, no minimap, no coins, no ability icons, no numbers.
+```
