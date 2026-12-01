@@ -1,0 +1,88 @@
+extends CanvasLayer
+## Pausenmenü (Esc) mit Reglern für Sichtfeld und Mausempfindlichkeit (KONZEPT §10, M0).
+## Läuft auch weiter, wenn das Spiel pausiert ist (process_mode = Always).
+## Später kommt hier die Narben-Ansicht dazu (M7).
+
+@onready var _title: Label = %Title
+@onready var _fov_label: Label = %FovLabel
+@onready var _fov_slider: HSlider = %FovSlider
+@onready var _fov_value: Label = %FovValue
+@onready var _sensitivity_label: Label = %SensitivityLabel
+@onready var _sensitivity_slider: HSlider = %SensitivitySlider
+@onready var _sensitivity_value: Label = %SensitivityValue
+@onready var _resume_button: Button = %ResumeButton
+@onready var _quit_button: Button = %QuitButton
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+
+	_title.text = Texts.t("pause_title")
+	_fov_label.text = Texts.t("pause_fov")
+	_sensitivity_label.text = Texts.t("pause_mouse_sensitivity")
+	_resume_button.text = Texts.t("pause_resume")
+	_quit_button.text = Texts.t("pause_quit")
+
+	_fov_slider.min_value = Balance.get_float("camera.fov_min")
+	_fov_slider.max_value = Balance.get_float("camera.fov_max")
+	_fov_slider.step = Balance.get_float("camera.fov_step")
+	_fov_slider.value = Settings.fov
+	_sensitivity_slider.min_value = Balance.get_float("mouse.sensitivity_min")
+	_sensitivity_slider.max_value = Balance.get_float("mouse.sensitivity_max")
+	_sensitivity_slider.step = Balance.get_float("mouse.sensitivity_step")
+	_sensitivity_slider.value = Settings.mouse_sensitivity
+	_update_value_labels()
+
+	_fov_slider.value_changed.connect(_on_fov_changed)
+	_sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
+	_resume_button.pressed.connect(close)
+	_quit_button.pressed.connect(get_tree().quit)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if visible:
+			close()
+		else:
+			open()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	# Wer mit Alt+Tab rausgeht, findet das Spiel pausiert wieder.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not visible and not Settings.autotest:
+		open()
+
+
+func open() -> void:
+	# Regler zeigen immer die aktuellen Einstellungen, auch wenn sie anderswo geändert wurden.
+	_fov_slider.set_value_no_signal(Settings.fov)
+	_sensitivity_slider.set_value_no_signal(Settings.mouse_sensitivity)
+	_update_value_labels()
+	visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_resume_button.grab_focus()
+
+
+func close() -> void:
+	visible = false
+	get_tree().paused = false
+	if not Settings.autotest:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_fov_changed(value: float) -> void:
+	Settings.set_fov(value)
+	_update_value_labels()
+
+
+func _on_sensitivity_changed(value: float) -> void:
+	Settings.set_mouse_sensitivity(value)
+	_update_value_labels()
+
+
+func _update_value_labels() -> void:
+	_fov_value.text = "%d°" % roundi(Settings.fov)
+	_sensitivity_value.text = "%.2f" % Settings.mouse_sensitivity

@@ -49,7 +49,15 @@
 | 2026-12-01 | Story-Entwurf in docs/STORY.md: Gefühle des Königs im Tagesverlauf, Finale mit gespielter Verzweiflung und gefangenem Wurf (Fabi); Details noch offen | Fabi | – |
 | 2026-12-01 | Titel bleibt "The Brutal Life of the King's Gladiator" | Fabi; "Destiny" kollidiert mit der Destiny-Reihe und klingt heldenhaft statt todgeweiht | "The Destiny of the King's Gladiator" |
 | 2026-12-01 | Story: Der Gladiator ist anfangs der Champion des Königs, der König jubelt ihm zu; dass er ihn tot sehen will, zeigt sich erst im Lauf des Tages | Fabi; gibt dem Titel Bedeutung | König will ihn von Anfang an offen tot sehen |
+| 2026-12-01 | Projektordner `C:\ClaudeGames\Kings Gladiator`; Standard-Branch auf GitHub heißt `main` | Fabi | `claude/...`-Branch als Standard |
+| 2026-12-01 | Der Sichtfeld-Wert ist der **waagerechte** Winkel (Kamera „Keep Width“) | KONZEPT vergleicht 95° mit dem 180°-Parierbogen, das ist waagerecht gemeint. Bleibt auf breiten Monitoren gleich | Godot-Standard (senkrechter Winkel) |
+| 2026-12-01 | Physik-Interpolation an; die Kamera folgt in jedem Bild der geglätteten Spielerposition und dreht sich direkt bei der Maus-Eingabe | Flüssiges Bild auf Monitoren über 60 Hz (Fabi: 165 Hz), trotzdem keine Maus-Verzögerung | Spieler im Bild-Takt bewegen; höherer Physik-Takt |
+| 2026-12-01 | Tasten nach Position auf der Tastatur belegt (physische Taste), nicht nach Buchstabe | Gleiche Lage auf QWERTZ und QWERTY | Belegung nach Buchstabe |
+| 2026-12-01 | Arena-Aufteilung (T): Riesentor im Norden gegenüber dem Start, normale Tore Ost, West, Südost, Südwest; 4 Säulen bei (±11, ±6) m; Mauer 5 m hoch | Riesentor ist vom Start aus sofort sichtbar. Alle Werte in `data/balance.json` | – |
+| 2026-12-01 | Spieler-Einstellungen (Sichtfeld, Maus) in `user://settings.cfg`, Startwerte und Grenzen in `data/balance.json` | Einstellungen bleiben nach Neustart erhalten | – |
+| 2026-12-01 | Pro Meilenstein ein automatischer Check unter `tests/` (M0: `tests/m0_check.tscn`) | Abnahmekriterien messbar prüfen, bevor Fabi testet | Nur Handtest |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
 |---|---|---|---|
+| Graukasten-Formen (Boden, Mauer, Tore, Säulen, Gegner-Attrappen), Sand-Rauschen | per Code erzeugt (`scripts/util/greybox.gd`, `scripts/arena/`) | – | nein |

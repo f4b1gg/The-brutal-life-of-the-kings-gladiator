@@ -1,0 +1,103 @@
+{
+  "_hinweis": "Alle Zahlen des Spiels an einer Stelle (KONZEPT §5). Alles sind Startwerte (T), die im Playtest getunt werden. Längen in Metern, Zeiten in Sekunden, Winkel in Grad, Farben als Hex-Code.",
+
+  "player": {
+    "walk_speed": 6.0,
+    "backward_speed_factor": 0.8,
+    "acceleration": 60.0,
+    "deceleration": 80.0,
+    "body_radius": 0.45,
+    "body_height": 2.35,
+    "spawn_position": [0.0, 0.0, 0.0],
+    "spawn_yaw_deg": 0.0
+  },
+
+  "camera": {
+    "eye_height": 2.2,
+    "fov_default": 95.0,
+    "fov_min": 80.0,
+    "fov_max": 110.0,
+    "fov_step": 1.0,
+    "pitch_min_deg": -85.0,
+    "pitch_max_deg": 85.0,
+    "near_clip": 0.05,
+    "far_clip": 400.0
+  },
+
+  "mouse": {
+    "degrees_per_pixel": 0.08,
+    "sensitivity_default": 1.0,
+    "sensitivity_min": 0.1,
+    "sensitivity_max": 3.0,
+    "sensitivity_step": 0.05
+  },
+
+  "hud": {
+    "crosshair_radius_px": 2.5,
+    "crosshair_outline_px": 1.5,
+    "crosshair_color": "#ffffff",
+    "crosshair_outline_color": "#000000a0"
+  },
+
+  "arena": {
+    "half_length_x": 30.0,
+    "half_width_z": 20.0,
+    "wall_height": 5.0,
+    "wall_thickness": 1.0,
+    "wall_segments": 72,
+    "floor_margin": 6.0,
+    "floor_thickness": 1.0,
+    "gate_frame_width": 0.5,
+    "gate_frame_depth": 0.4,
+    "gate_tower_margin": 1.5,
+    "gate_tower_extra_height": 1.5,
+    "gates": [
+      { "name": "GateEast", "angle_deg": 0.0, "width": 3.0, "height": 3.5 },
+      { "name": "GateSouthEast", "angle_deg": 60.0, "width": 3.0, "height": 3.5 },
+      { "name": "GateSouthWest", "angle_deg": 120.0, "width": 3.0, "height": 3.5 },
+      { "name": "GateWest", "angle_deg": 180.0, "width": 3.0, "height": 3.5 },
+      { "name": "GiantGate", "angle_deg": 270.0, "width": 7.0, "height": 8.0 }
+    ],
+    "pillar_radius": 0.8,
+    "pillar_height": 6.0,
+    "pillars": [
+      { "x": -11.0, "z": -6.0 },
+      { "x": 11.0, "z": -6.0 },
+      { "x": -11.0, "z": 6.0 },
+      { "x": 11.0, "z": 6.0 }
+    ]
+  },
+
+  "enemy_size": {
+    "body_radius": 0.3,
+    "body_height": 1.55,
+    "head_radius": 0.13,
+    "head_center_height": 1.67
+  },
+
+  "m0_dummies": {
+    "_hinweis": "Nur für M0: stehende Gegner-Attrappen, um den Blick über die Köpfe zu prüfen. Fliegt in M1 raus.",
+    "recruit_rows": 3,
+    "recruit_columns": 6,
+    "recruit_spacing": 1.3,
+    "first_row_z": -4.0,
+    "mage_count": 3,
+    "mage_spacing": 3.0,
+    "mage_row_z": -12.0
+  },
+
+  "look": {
+    "roughness": 0.9,
+    "floor_color": "#c9b08a",
+    "floor_noise_frequency": 0.02,
+    "floor_noise_size_px": 512,
+    "floor_noise_min_brightness": 0.8,
+    "floor_texture_scale": 0.125,
+    "wall_color": "#9e968a",
+    "gate_opening_color": "#1c1816",
+    "gate_frame_color": "#7a7166",
+    "pillar_color": "#b5ada0",
+    "recruit_color": "#6e5a4e",
+    "mage_color": "#4a4f8a"
+  }
+}
