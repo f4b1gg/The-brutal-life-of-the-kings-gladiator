@@ -9,7 +9,7 @@
 | 2026-12-01 | v0.1 = Graukasten-Prototyp nur mit Schwert, 3 Gegnertypen, 1 Boss | Kern-Kampf zuerst beweisen, bevor Animationen und 2. Waffe Geld/Zeit kosten | Vertikaler Schnitt mit beiden Waffen und Grafik |
 | 2026-12-01 | "Half Sword" nur als Referenz für Ton/Härte, kein physikbasierter Kampf | Physik-Ragdoll-Kampf ist mit 150+ Gegnern technisch und spielerisch unvereinbar | Aktive Ragdolls für alle Gegner |
 | 2026-12-01 | Engine: Godot 4.x | Fabi | – |
-| 2026-12-01 | Kamera: erhöhte Schrägsicht, Blick seitlich von oben auf die Köpfe der Gegner | Fabi; Rundumsicht für Kiten und Zielen auf Caster | Schulterkamera, Körpergröße als Sichtlinien-Lösung |
+| 2026-12-01 | ~~Kamera: erhöhte Schrägsicht, Blick seitlich von oben auf die Köpfe der Gegner~~ (überholt, siehe unten) | Fabi; Rundumsicht für Kiten und Zielen auf Caster | Schulterkamera, Körpergröße als Sichtlinien-Lösung |
 | 2026-12-01 | Parade + Konter statt Dash | Fabi: Jeder Gegner trägt eine Waffe, ein Champion weicht nicht aus, Konter belohnt Timing mit hohem Schaden | Dash/Ausweichrolle |
 | 2026-12-01 | Ausdauer statt Mana: Tap kostet nie etwas, alle Fähigkeiten kosten Ausdauer, nur passive Regeneration | Fabi: klarer Rhythmus aus Fähigkeits-Phase und Tap-Phase | Mana; Builder/Spender (Tap lädt Ausdauer auf) |
 | 2026-12-01 | Kill-Heal = Heilfaktor × Max-HP des getöteten Gegners; Einzelziel-Angriffe heilen mehr pro Kill als Flächenangriffe | Fabi: Starke Gegner heilen mehr, Waffen unterscheiden sich auch in der Heilung | +1 HP fest; % der Spieler-Max-HP mit Sekunden-Deckel |
@@ -17,7 +17,7 @@
 | 2026-12-01 | Anforderung: Absichtlich Schaden nehmen darf sich nie lohnen (kein Vollheilen per Berserker) | Fabi | – |
 | 2026-12-01 | Anforderung: Ein Wert wird über den Tod hinaus übernommen, macht es etwas leichter, aber nicht zu stark | Fabi | Komplett ohne Meta-Progression |
 | 2026-12-01 | Upgrade "Frustration-Aufbau" (Jähzorn) für Berserker-Builds | Fabi | – |
-| 2026-12-01 | Kamera fest ausgerichtet, dreht nicht mit dem Spieler | Fabi bestätigt; Rundumsicht beim Kiten | Mitdrehende Kamera |
+| 2026-12-01 | ~~Kamera fest ausgerichtet, dreht nicht mit dem Spieler~~ (überholt, siehe unten) | Fabi bestätigt; Rundumsicht beim Kiten | Mitdrehende Kamera |
 | 2026-12-01 | Parade pariert im Fenster alle Nahkampftreffer von vorne (Horden-Regel) | Fabi bestätigt; Einzel-Parade ist gegen 30 Angreifer wertlos | Parade gegen genau einen Angriff |
 | 2026-12-01 | Parade kostet keine Ausdauer, Strafe für Fehlparade ist 0,4 s Erholung | Fabi bestätigt; sonst in der Tap-Phase wehrlos | Parade kostet Ausdauer |
 | 2026-12-01 | Keine Ziel-Begrenzung für Kill-Heal; stattdessen Heil-Reserve (max. 50 % des erlittenen Schadens zurückholbar) | Fabi bestätigt; erfüllt die Anti-Exploit-Anforderung mit einer Regel | Max. 10 Ziele pro Schlag |
@@ -33,6 +33,12 @@
 | 2026-12-01 | Normale Gegner sind gefährlich: Wer unbedacht in die Menge rennt, stirbt in unter 5 s | Fabi | Schwache Füll-Gegner |
 | 2026-12-01 | Todesbildschirm mit Hass-Text ("Your hatred for the King grows.") | Fabi | Kein Text |
 | 2026-12-01 | Verworfen: Hass 100 % löst bei 20 % HP eine zweite Phase aus | Fabi: nur jeder x-te Run wäre besonders. Zusätzlich: wäre eine zweite Comeback-Mechanik neben dem Berserker | – |
+| 2026-12-01 | Bestätigt: Narben als Hass-Mechanik (−4 % Schaden pro Narbe vom Gegnertyp), Heil-Reserve 70 %, Gefahr über Schaden statt HP, Treffer halbiert Gunst, Rekruten-Nachschub im Riesenkampf, Geschenke zufällig, Spieltexte Englisch, Feature-Freeze | Fabi | Narben erhöhen die Heil-Reserve |
+| 2026-12-01 | **Kamera: Ego-Perspektive**, Augenhöhe 2,2 m (über den Köpfen der Gegner), sichtbar sind nur Hände und Schwert | Fabi: wuchtigster Nahkampf; die ursprüngliche Größen-Idee (über die Menge blicken) ist hier genau richtig | Schulterkamera (Claude-Empfehlung), Schrägsicht von oben |
+| 2026-12-01 | Max. 60 Gegner gleichzeitig | Folge der Ego-Perspektive: mehr ist ohne Rundumsicht nicht lesbar | 150 |
+| 2026-12-01 | Pflicht: Bildrand-Pfeile + Richtungston für Angriffe außerhalb des Sichtfelds | Ohne sie sterben Spieler an Treffern, die sie nie sehen konnten | – |
+| 2026-12-01 | Narben-Ansicht im Haupt- und Pausenmenü (ganzer Körper, drehbar, Infokasten pro Narbe) | Fabi: im Spiel sieht man nur die Hände | – |
+| 2026-12-01 | Tuning-Regel: Ist die Heilung zu schwach im Verhältnis zum Gegnerschaden, wird die Heilung gebufft, nicht die Gegner generft | Fabi: Gegner sollen gefährlich bleiben | Gegnerschaden senken |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
