@@ -3,15 +3,15 @@
 > Nordstern (Gesamtvision): `docs/VISION.md` · Kritik und Begründungen: `docs/REVIEW_2026-12-01.md`
 > (F) = festgelegt · (T) = Startwert, wird im Playtest getunt · (S) = Vorschlag von Claude, gilt bis Fabi entscheidet (siehe §12)
 >
-> **Feature-Freeze v0.1 (S):** Ab hier keine neuen Systeme mehr in v0.1. Neue Ideen → `PARKPLATZ.md`, Prüfung nach dem Playtest.
+> **Feature-Freeze v0.1 (S):** Ab hier keine neuen Systeme mehr in v0.1. Neue Gegner/Karten nur, wenn sie bestehende Systeme nutzen. Neue Ideen → `PARKPLATZ.md`, Prüfung nach dem Playtest.
 
 ## 1. Ziel und Hypothese (inkl. Erfolgskriterien für den Playtest)
 
-**Hypothese:** Ein übermächtiger Gladiator zerlegt mit einem Zweihandschwert Horden in einer einzigen Arena. Er pariert und kontert, statt auszuweichen. Das Spiel belohnt zwei entgegengesetzte Wege:
-- **Leiden:** Erlittene Treffer füllen seinen **Hass**. Ist die Leiste voll, bricht automatisch der Berserker aus, und durch Kills holt er sich einen Teil seines Lebens zurück.
+**Hypothese:** Ein übermächtiger Gladiator zerlegt mit einem Zweihandschwert Horden in einer einzigen Arena. Die Gegner sind zerbrechlich, aber tödlich: Wer unbedacht in die Menge rennt, stirbt. Er pariert und kontert, statt auszuweichen. Das Spiel belohnt zwei entgegengesetzte Wege:
+- **Leiden:** Erlittene Treffer füllen seine **Frustration**. Ist die Leiste voll, bricht automatisch der Berserker aus, und durch Kills holt er sich einen Teil seines Lebens zurück.
 - **Perfektion:** Paraden, Konter und saubere Kills ohne Treffer begeistern das **Publikum**, das ihm Essen und Trinken als Buffs zuwirft.
 
-Das macht über mehrere Runs à ~10 Minuten Spaß, und jeder Tod fühlt sich durch die wachsende **Frustration** über den König wie Fortschritt an.
+Jeder Tod hinterlässt eine **Narbe**, die gegen genau diesen Feind härter macht, und der **Hass** auf den König wächst. Das macht über mehrere Runs à ~10 Minuten Spaß.
 
 v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet nur: Macht der Kern-Kampf Spaß?
 
@@ -24,6 +24,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | "Mein Tod war fair" (ja/nein) | ≥ 70 % ja |
 | Jeder Angriff (Tap, Cleave, Wurf, Konter) wird genutzt | jeder ≥ 10 % aller Kills |
 | Erfolgreiche Paraden | Median ≥ 1 pro Minute |
+| Speer-Anstürme pariert oder ausgewichen (nicht getroffen) | ≥ 50 % ab dem 2. Run |
 | Berserker ausgelöst | Median ≥ 3 pro Run |
 | Publikums-Geschenk erhalten | bei ≥ 3 von 5 Testern mind. 1× pro Run (selten, aber erreichbar) |
 | Bildrate bei 150 Gegnern | ≥ 60 FPS auf Mittelklasse-PC |
@@ -37,6 +38,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - Arena-Veränderung pro Akt, Wetter
 - Publikum als 3D-Modell (in v0.1 nur Geräusche, Gunst-Leiste und geworfene Geschenke)
 - **Heilung außerhalb des Berserkers** (F: der Berserker ist die einzige Heilquelle)
+- Freischaltungen über Hass-Meilensteine (→ fertiges Spiel, siehe Parkplatz)
 - Echte Grafik, Animationen, Musik (nur Platzhalter-Sounds)
 - Gore, Zerstückelung, Ragdolls
 - Gamepad, Steam-Anbindung, Achievements, Einstellungsmenü (außer Lautstärke)
@@ -45,7 +47,11 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ## 3. Kernschleife und Regeln (mit Zahlen)
 
-**Schleife:** Run starten → Wellen aus Toren überleben (Parade, Konter, Fähigkeiten) → Treffer füllen Hass → Berserker bricht aus und holt Leben zurück · Perfektes Spiel füllt Gunst → Publikum wirft Buffs → XP-Kugeln → Level-up mit 3 Karten → Riese besiegen oder sterben → Frustration steigt → neuer Run.
+**Schleife:** Run starten → Wellen aus Toren überleben (Parade, Konter, Fähigkeiten) → Treffer füllen Frustration → Berserker bricht aus und holt Leben zurück · Perfektes Spiel füllt Gunst → Publikum wirft Buffs → XP-Kugeln → Level-up mit 3 Karten → Riese besiegen oder sterben → Narbe + Hass steigt → neuer Run.
+
+### Grundprinzip Gegner (F Ziel, S Umsetzung)
+- **Zerbrechlich, aber tödlich** (F): Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
+- Umsetzung (S): Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben weiterhin in 1–3 Treffern. Viel HP würde das Machtgefühl und das Tempo gegen Horden zerstören.
 
 ### Arena (F)
 - Ovale, geschlossene Fläche, ca. 60 × 40 m, flacher Boden, 2–4 Säulen als Hindernisse (T).
@@ -75,11 +81,11 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung.
 - **Horden-Regel (F):** Im Fenster werden **alle** Nahkampftreffer von vorne pariert, nicht nur einer.
 - Fehlparade (nichts getroffen): 0,4 s Erholung, kein Angriff möglich, 50 % Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.
-- Erfolg: Angreifer 1,0 s betäubt und 1 m zurückgestoßen, Hitstop 0,08 s, **Hass +5 %** (F), Konterfenster 0,8 s.
+- Erfolg: Angreifer 1,0 s betäubt und 1 m zurückgestoßen, Hitstop 0,08 s, **Frustration +5 %** (F), Konterfenster 0,8 s.
 - **Konterschlag:** LMB im Konterfenster = 48 Schaden (4× Tap) auf das nächste betäubte Ziel vorne. Ignoriert den Schild des Schildträgers.
 - **Lesbarkeit:** Parierbare Angriffe (alle Waffenschläge) blitzen 0,3 s vorher **golden**. Nicht parierbar und **rot** markiert: Magier-Geschosse, Stampfer und Steinwurf des Riesen.
 
-### Hass (Leiste im Run) und Berserker (F Regeln, T Zahlen)
+### Frustration (Leiste im Run) und Berserker (F Regeln, T Zahlen)
 - Leiste 0–100 %, startet jeden Run bei 0.
 - Füllt sich durch **erlittene Treffer**: +1,5 % pro 1 % Max-HP verloren (voll nach 67 % Max-HP Schaden, über Heilungen hinweg summiert).
 - Füllt sich durch **erfolgreiche Paraden**: +5 % pro Parade (F).
@@ -89,11 +95,12 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Kill-Heal (F)
 - **Der Berserker ist die einzige Heilquelle im Spiel.** Heilung pro Kill = Heilfaktor × Max-HP des getöteten Gegners.
 - Heilfaktor je Angriff (T): Tap 40 % · Konter 60 % · Wurf 40 % · Cleave 15 % pro Gegner. Einzelziel heilt mehr pro Kill, Fläche weniger.
-- **Heil-Reserve (Anti-Exploit):** Im Berserker kann man höchstens 50 % (T) des Schadens zurückholen, der seit dem letzten Berserker erlitten wurde. Anzeige: dunkelroter, "zurückholbarer" Abschnitt in der HP-Leiste (Vorbild: Rally-System aus Bloodborne). → Absichtlich Schaden zu nehmen ist immer ein Netto-Verlust.
+- **Heil-Reserve (Anti-Exploit):** Im Berserker kann man höchstens **70 %** (S, vorher 50 %) des Schadens zurückholen, der seit dem letzten Berserker erlitten wurde. Anzeige: dunkelroter, "zurückholbarer" Abschnitt in der HP-Leiste (Vorbild: Rally-System aus Bloodborne). Solange der Wert unter 100 % liegt, ist absichtlich Schaden nehmen immer ein Netto-Verlust.
+- Warum 70 %: Weil die Gegner tödlich sind und der Berserker die einzige Heilquelle ist, verliert man pro Frustration-Zyklus netto `67 × (1 − Reserve)` HP. Bei 50 % sind das 33 HP, also nur ca. 3 Zyklen bis zum Tod. Bei 70 % sind es 20 HP, also ca. 5 Zyklen. Das passt besser zur Ziel-Run-Dauer.
 - Keine Begrenzung auf eine Anzahl Ziele: Die Heil-Reserve deckelt die Gesamtheilung, die Ausdauerkosten deckeln das Cleave-Tempo.
 
 ### Gunst des Publikums (F Idee, S Umsetzung, T Zahlen)
-Belohnung für perfektes Spiel, Gegenstück zum Hass.
+Belohnung für perfektes Spiel, Gegenstück zur Frustration.
 - Leiste 0–100, startet jeden Run bei 0.
 - Füllt sich (T): erfolgreiche Parade +5 · Konter-Kill +5 · Wurf-Kill an einem Magier +5 · Mehrfach-Kill (≥ 5 Kills innerhalb 1 s) +8 · jeder andere Kill +0,5.
 - **Jeder erlittene Treffer halbiert die Gunst** (S). Das Publikum will eine saubere Vorstellung.
@@ -105,26 +112,33 @@ Belohnung für perfektes Spiel, Gegenstück zum Hass.
   | Fleischkeule | +30 % Schaden |
   | Trauben | Parierfenster +50 % (0,25 → 0,375 s) |
 
-### Frustration (Meta über den Tod hinaus, gespeichert) (F Anforderung, T Formel)
+### Hass und Narben (Meta über den Tod hinaus, gespeichert) (F Anforderung, S Mechanik, T Zahlen)
 - Anforderung (F): Etwas wird über den Tod hinaus übernommen und macht den nächsten Run etwas leichter, darf aber nicht zu stark werden.
-- 0–100, bleibt über Runs gespeichert.
-- Gewinn pro Run (T): `max(0, geschaffte Wellen − 2) + 3 × besiegte Bosse`. Frühes Sterben bringt nichts → Suizid-Farmen lohnt nicht.
-- Wirkung, linear von 0 bis 100 (T):
-  | | Frustration 0 | Frustration 100 |
-  |---|---|---|
-  | Hass-Aufbau | +0 % | +30 % |
-  | Berserker-Dauer | 6 s | 8 s |
-  | Heil-Reserve | 50 % | 65 % |
+- **Narbe (S):** Jeder Tod hinterlässt eine Narbe vom Gegnertyp, der den tödlichen Treffer gesetzt hat (Rekrut, Schildträger, Speerkämpfer, Hofmagier, Riese).
+  - Pro Narbe: −4 % Schaden von diesem Gegnertyp. Max. 5 Narben pro Typ (= −20 %).
+  - Nur wenn der Run mindestens Welle 3 erreicht hat. Frühes Sterben bringt nichts → kein Narben-Farmen.
+  - Sichtbar am Gladiator: Im Graukasten ein roter Strich pro Narbe, jeder Gegnertyp an einer eigenen Körperstelle. Später echte Narben am Modell.
+- **Hass** = Anzahl aller Narben (0–25). In v0.1 nur Anzeige und Erzählung, keine eigene Wirkung.
+- **Todesbildschirm (F Idee, S Text):**
+  `Your hatred for the King grows.`
+  `Scar of the Spear — 4% less damage from Spearmen (2/5)`
 
 ### Gegner (T)
 | Typ | HP | Tempo | Schaden | Parierbar? | Verhalten |
 |---|---|---|---|---|---|
 | Rekrut (Futter) | 20 | 3,5 m/s | 8 pro Schlag, 1 s | ja | Läuft direkt auf Spieler zu |
 | Schildträger | 80 | 2,5 m/s | 20 pro Schlag, 1,5 s | ja | Halber Rückstoß, Frontschild halbiert Tap-Schaden |
+| **Speerkämpfer** (F) | 40 | 3,0 m/s, Ansturm 10 m/s | Ansturm 25 + 2 m Rückstoß; danach Stich 10 pro 1,2 s | ja | Siehe unten |
 | Hofmagier (Caster) | 30 | 3,0 m/s | 15 pro Geschoss | nein | Hält 10–14 m Abstand, Geschoss alle 3 s, 8 m/s, gut sichtbar |
 | **Der Riese** (Boss) | 1500 | 2,0 m/s | 30–50 | nur Schwung | Stampfer (Kreis 4 m, 1,2 s Vorwarnung, rot), Schwung (Bogen 180°, 0,9 s, golden), Steinwurf (Zielkreis, 1,5 s, rot) |
 
-XP-Kugeln: Rekrut 1, Schildträger 4, Magier 3, Riese 0 (Sieg beendet den Run).
+**Speerkämpfer (F Idee, T Zahlen):** Zwingt zum Parieren.
+- Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
+- Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. Oder per Wurf vorher töten.
+- Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
+- Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
+
+XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg beendet den Run).
 
 ### Wellen (T)
 - 8 Wellen à ca. 60–75 s, dann öffnet sich das Riesentor. Ziel-Run-Dauer ca. 10–12 min.
@@ -148,7 +162,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Magier 3, Riese 0 (Sieg beendet den Run).
   | Cleave-Radius | Waffe | +0,4 m | 5 |
   | Cleave-Schaden | Waffe | +15 % | 5 |
   | Wurf-Cooldown | Waffe | −0,5 s | 4 |
-  | **Jähzorn** | Verhalten | Hass-Aufbau +20 % | 5 |
+  | **Jähzorn** | Verhalten | Frustration-Aufbau +20 % | 5 |
   | **Blutrausch** | Verhalten | Jeder Kill im Berserker verlängert ihn um 0,25 s (max. +6 s pro Berserker) | 3 |
   | **Vergeltung** | Verhalten | Erfolgreiche Parade gibt 10 Ausdauer zurück | 3 |
   | **Konterkunst** | Verhalten | Konter trifft zusätzlich alle Gegner im 2-m-Radius | 1 |
@@ -156,7 +170,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Magier 3, Riese 0 (Sieg beendet den Run).
   | **Liebling der Massen** | Verhalten | Gunst-Aufbau +20 %, ein Treffer kostet nur ein Drittel statt der Hälfte | 3 |
 
 ### Tod und Neustart (F)
-- HP = 0 → Kurzbildschirm (Welle erreicht, Todesursache, Frustration-Gewinn) → Taste → neuer Run in unter 3 s.
+- HP = 0 → Todesbildschirm (Welle erreicht, Todesursache, neue Narbe, Hass) → Taste → neuer Run in unter 3 s.
 
 ## 4. Steuerung und Spielgefühl (Juice-Liste)
 
@@ -169,38 +183,40 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Magier 3, Riese 0 (Sieg beendet den Run).
 3. Parade: Funken, metallischer Klang, Hitstop 0,08 s, 0,1 s Zeitlupe
 4. Rückstoß: Tap 0,5 m, Cleave 2,5 m, Rückzug-Wurf 1 m, Parade 1 m
 5. Hitstop nur bei Cleave-Treffer (0,06 s), Konter, kritischem Treffer und Elite-/Boss-Kill; global max. einmal pro 0,15 s
-6. Bildschirmwackeln nach "Trauma"-Modell (Cleave, Konter, Riese-Stampfer, Berserker-Ausbruch)
+6. Bildschirmwackeln nach "Trauma"-Modell (Cleave, Konter, Phalanx-Parade, Riese-Stampfer, Berserker-Ausbruch)
 7. Lade-Anzeige am Schwert beim Halten (wächst, Ton steigt)
 8. Schwertspur beim Schlag, Wurflinie beim Rückzug
 9. Treffergeräusch mit zufälliger Tonhöhe ±10 %
-10. Hass ab 80 %: Leiste pulsiert, tiefes Knurren, Bildränder dunkeln ein (Vorwarnung vor dem Ausbruch)
-11. Berserker-Ausbruch: Schrei, Druckwelle (nur optisch), roter Bildrand, Herzschlag; zurückgeholte HP füllen den dunkelroten Abschnitt sichtbar auf
-12. Publikum: Jubel bei 5+ Kills in 1 s und bei Kontern; **enttäuschtes Raunen, wenn ein Treffer die Gunst halbiert**; Jubelsturm beim Geschenk
-13. Zeitlupe 0,5 s beim Kill des Riesen
+10. Speerkämpfer: Kampfschrei beim Speer-Senken, Staubspur im Ansturm
+11. Frustration ab 80 %: Leiste pulsiert, tiefes Knurren, Bildränder dunkeln ein (Vorwarnung vor dem Ausbruch)
+12. Berserker-Ausbruch: Schrei, Druckwelle (nur optisch), roter Bildrand, Herzschlag; zurückgeholte HP füllen den dunkelroten Abschnitt sichtbar auf
+13. Publikum: Jubel bei 5+ Kills in 1 s und bei Kontern; **enttäuschtes Raunen, wenn ein Treffer die Gunst halbiert**; Jubelsturm beim Geschenk
+14. Zeitlupe 0,5 s beim Kill des Riesen
 
 ## 5. Content-Pipeline / Balance-Werkzeug
 
-- **Alle Zahlen** in `data/balance.json` (Spieler, Ausdauer, Schwert, Parade, Hass, Berserker, Kill-Heal, Gunst, Geschenke, Frustration, Gegner). Kein Zahlenwert im Code.
+- **Alle Zahlen** in `data/balance.json` (Spieler, Ausdauer, Schwert, Parade, Frustration, Berserker, Kill-Heal, Gunst, Geschenke, Narben, Gegner). Kein Zahlenwert im Code.
 - **Wellen** in `data/waves.csv`: `welle, zeit_s, gegner_typ, anzahl, tor, intervall_s`. In Google Sheets editierbar, als CSV exportieren.
 - **Upgrades** in `data/upgrades.csv`: `id, name, kategorie, waffe_tag, wert_pro_stufe, max_stufe, gewicht`. `kategorie` = `werte`/`waffe`/`verhalten`. Das Feld `waffe_tag` (`alle`/`schwert`/`kette`) existiert ab v0.1, damit das Kettenmesser später keine Umbauten braucht.
-- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Hass voll · F4 FPS und Gegnerzahl anzeigen · F5 Frustration +10 · F6 Gunst voll.
+- **Texte** (Todesbildschirm, Karten, Geschenke) in `data/texts.csv`: `id, en` (Spalte `de` später möglich).
+- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen.
 
 ## 6. Systeme in Bau-Reihenfolge
 
 1. Arena (Graukasten) + Kamera + Spielerbewegung + Maus-Bodenziel
-2. Gegner-Grundgerüst: Steering, Separation (räumliches Raster), Kontaktschaden
+2. Gegner-Grundgerüst: Steering, Separation (räumliches Raster), Kontaktschaden als Platzhalter
 3. Performance-Test mit 200 Gegnern
 4. Schwert: Tap → Cleave → Wurf/Rückzug, Ausdauer
 5. HP, Tod, Neustart
 6. Gegner-Angriffe mit Vorwarnung (golden/rot) + Parade + Konter
 7. Wellen-System aus `waves.csv`, Tore
-8. Schildträger + Hofmagier
+8. Schildträger + Speerkämpfer + Hofmagier
 9. XP-Kugeln, Level-up, 3-Karten-Auswahl aus `upgrades.csv` (erst Werte- und Waffen-Karten)
-10. Hass-Leiste + automatischer Berserker + Kill-Heal + Heil-Reserve
+10. Frustration-Leiste + automatischer Berserker + Kill-Heal + Heil-Reserve
 11. Gunst-Leiste + Geschenke
 12. Verhaltens-Karten (Jähzorn, Blutrausch, Vergeltung, Konterkunst, Sprungschlag, Liebling der Massen)
 13. Riese (Boss) + Riesentor + Rekruten-Nachschub
-14. Frustration (Speichern/Laden) + Run-Log
+14. Narben + Hass (Speichern/Laden), Todesbildschirm, Run-Log
 15. Juice-Pass
 
 ## 7. Monetarisierung (Stub)
@@ -210,16 +226,17 @@ Premium auf Steam, einmaliger Kaufpreis, keine Mikrotransaktionen. Preis wird na
 ## 8. Analytics (Stub)
 
 Lokale Datei `user://runs.jsonl`, eine Zeile pro Run:
-`{datum, run_nr, dauer_s, welle_erreicht, todesursache, frustration_vorher, frustration_gewinn, gewaehlte_upgrades[], treffer_erlitten, paraden{erfolg,fehl}, berserker_ausbrueche, hp_zurueckgeholt, geschenke{wein,fleisch,trauben}, kills_pro_angriff{tap,cleave,wurf,konter,sprungschlag}}`.
+`{datum, run_nr, dauer_s, welle_erreicht, todesursache, narben_vorher{typ:anzahl}, neue_narbe, gewaehlte_upgrades[], treffer_erlitten, paraden{erfolg,fehl}, speer_anstuerme{pariert,ausgewichen,getroffen}, berserker_ausbrueche, hp_zurueckgeholt, geschenke{wein,fleisch,trauben}, kills_pro_angriff{tap,cleave,wurf,konter,sprungschlag}}`.
 Dient dem Playtest-Abgleich mit §1. Keine Netzwerk-Übertragung in v0.1.
 
 ## 9. Technische Vorgaben
 
 - Engine (F): Godot 4.x (aktuelle stabile Version), GDScript, 3D.
 - Zielplattform: Windows-PC, Maus + Tastatur. Ziel 60 FPS bei 150 Gegnern.
+- Spieltexte auf Englisch (S), alle Texte aus `data/texts.csv`.
 - Gegner ohne `NavigationAgent3D` (offene Arena, Steering reicht). Bei Performance-Problemen: Gegner-Optik über `MultiMeshInstance3D`.
 - Objekt-Pools für Gegner, XP-Kugeln, Geschosse und Geschenke (kein Erzeugen/Löschen im Kampf).
-- Speicherstand (Frustration) in `user://save.json`.
+- Speicherstand (Narben pro Gegnertyp) in `user://save.json`.
 - Assets: nur Graukasten-Formen und per Code erzeugte Platzhalter.
 
 ## 10. Meilensteine mit Abnahmekriterien
@@ -230,11 +247,11 @@ Dient dem Playtest-Abgleich mit §1. Keine Netzwerk-Übertragung in v0.1.
 | M1 | Performance-Test: 200 Kapsel-Gegner verfolgen den Spieler | ≥ 60 FPS mit F4-Anzeige, keine Gegner-Klumpen |
 | M2 | Schwert komplett + Ausdauer + HP/Tod/Neustart | Jeder Angriff tötet Rekruten; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag |
-| M4 | Wellen aus CSV, 3 Gegnertypen, Tore | 8 Wellen laufen ohne Pause durch; Magier halten Abstand |
-| M5 | XP, Level-up, Hass + automatischer Berserker + Kill-Heal mit Heil-Reserve | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher |
+| M4 | Wellen aus CSV, 4 Gegnertypen, Tore | 8 Wellen laufen ohne Pause durch; Magier halten Abstand; Phalanx-Ansturm mit einer Parade stoppbar; **Test: in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s** |
+| M5 | XP, Level-up, Frustration + automatischer Berserker + Kill-Heal mit Heil-Reserve | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher |
 | M6 | Gunst + Geschenke, Verhaltens-Karten | Ein Treffer halbiert die Gunst sichtbar und hörbar; jedes Geschenk wirkt messbar; jede Verhaltens-Karte sichtbar wirksam |
-| M7 | Riese + Riesentor + Rekruten-Nachschub, Frustration gespeichert, Run-Log | Riese besiegbar; Heilung im Berserker auch im Boss-Kampf möglich; Frustration bleibt nach Neustart des Spiels erhalten; `runs.jsonl` wird geschrieben |
-| M8 | Juice-Pass, Playtest-Build (.exe) | Alle 13 Juice-Punkte drin; Build startet auf einem fremden PC |
+| M7 | Riese + Riesentor + Rekruten-Nachschub, Narben + Hass gespeichert, Todesbildschirm, Run-Log | Riese besiegbar; Heilung im Berserker auch im Boss-Kampf möglich; Narben bleiben nach Neustart des Spiels erhalten und sind am Gladiator sichtbar; Tod vor Welle 3 gibt keine Narbe; `runs.jsonl` wird geschrieben |
+| M8 | Juice-Pass, Playtest-Build (.exe) | Alle 14 Juice-Punkte drin; Build startet auf einem fremden PC |
 
 ## 11. Verifikation
 
@@ -248,13 +265,16 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`.
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 1 | Namen: Hass = Leiste im Run, Frustration = Meta über den Tod hinaus? | Ja (so hat Fabi es zuletzt benutzt, passt zur Original-Vision) |
-| 2 | Was macht ein Treffer mit der Gunst: halbieren oder auf 0? | Halbieren. Auf 0 wäre in Horden zu streng, das Geschenk käme fast nie |
-| 3 | Rekruten-Nachschub im Riesen-Kampf, damit der Berserker dort heilen kann? | Ja, 1 Rekrut alle 3 s |
-| 4 | Geschenk zufällig oder passend zum Spielstil (viele Paraden → Trauben)? | Zufällig in v0.1, passend → Parkplatz |
-| 5 | Feature-Freeze für v0.1 ab jetzt? | Ja |
-| 6 | Bosse und Parade: Taumeln nach mehreren Paraden in Folge? | In v0.1 nein |
-| 7 | Ziel-Run-Länge im fertigen Spiel? | 20–25 min, 3 h = Zeit bis zum ersten Sieg |
-| 8 | Wellen fest geskriptet oder zufällig? | Fest, Zufall nur bei Upgrades und Geschenken |
-| 9 | Animationen: nur CC0 oder Ausnahme für Mixamo? | Erst nach v0.1 relevant |
-| 10 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
+| 1 | Narben als Meta-Mechanik (−4 % Schaden vom Gegnertyp, der dich getötet hat, max. −20 %)? | Ja |
+| 2 | Heil-Reserve 70 % statt 50 %, weil die Gegner tödlich sind? | Ja |
+| 3 | Gefahr über Schaden und Masse statt über viel Gegner-HP? | Ja |
+| 4 | Was macht ein Treffer mit der Gunst: halbieren oder auf 0? | Halbieren. Auf 0 wäre in Horden zu streng, das Geschenk käme fast nie |
+| 5 | Rekruten-Nachschub im Riesen-Kampf, damit der Berserker dort heilen kann? | Ja, 1 Rekrut alle 3 s |
+| 6 | Geschenk zufällig oder passend zum Spielstil (viele Paraden → Trauben)? | Zufällig in v0.1, passend → Parkplatz |
+| 7 | Spieltexte auf Englisch? | Ja, Deutsch später über eine zweite Spalte |
+| 8 | Feature-Freeze für v0.1 ab jetzt? | Ja |
+| 9 | Bosse und Parade: Taumeln nach mehreren Paraden in Folge? | In v0.1 nein |
+| 10 | Ziel-Run-Länge im fertigen Spiel? | 20–25 min, 3 h = Zeit bis zum ersten Sieg |
+| 11 | Wellen fest geskriptet oder zufällig? | Fest, Zufall nur bei Upgrades und Geschenken |
+| 12 | Animationen: nur CC0 oder Ausnahme für Mixamo? | Erst nach v0.1 relevant |
+| 13 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
