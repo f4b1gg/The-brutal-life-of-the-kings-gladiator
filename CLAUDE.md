@@ -13,3 +13,7 @@ Lesereihenfolge: KONZEPT.md → ENTSCHEIDUNGEN.md → FORTSCHRITT.md
 ## Projektspezifisch
 - (S) in KONZEPT.md = Standard aus dem Review; gilt, bis Fabi die offene Frage in KONZEPT.md §12 entscheidet. Danach in ENTSCHEIDUNGEN.md eintragen und (S) durch (F) ersetzen.
 - Gesamtvision: docs/VISION.md (nicht bauen, nur Orientierung). Begründungen: docs/REVIEW_2026-12-01.md.
+- Git-Abgleich mit GitHub:
+  - Zu Beginn jeder Session `git pull`, damit Änderungen aus anderen Sessions ankommen.
+  - Nach jedem Meilenstein und am Session-Ende: Commit **und** Push.
+  - Zu Hause wird auf dem Standard-Branch gearbeitet (Empfehlung: auf GitHub in `main` umbenennen). Cloud-Sessions vom Handy arbeiten auf eigenen `claude/...`-Branches. Die werden zu Hause per Merge übernommen, wenn Fabi das sagt.
