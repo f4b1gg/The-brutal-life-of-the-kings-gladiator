@@ -60,8 +60,16 @@
 | 2026-12-01 | Gegner ohne Physik-Körper: Bewegung, Abstand und Kollision mit Spieler, Säulen und Mauer berechnet der Gegner-Manager selbst (räumliches Raster) | 100 Gegner in ca. 1–2 ms pro Takt | Ein CharacterBody3D pro Gegner |
 | 2026-12-01 | Rekruten, die hinter einem anderen stehen, drängeln nicht, sondern weichen seitlich aus und kreisen um die Menge | Sonst quetscht sich die Menge bis zu 27 cm ineinander (im Check gemessen). Passt zu KONZEPT §3: "die anderen kreisen und drängen nach" | Härteres Auseinanderschieben (mehr Rechenzeit) |
 | 2026-12-01 | Vorläufig (T): Der Spieler schiebt Gegner beiseite, die Menge hält ihn nicht fest | Platzhalter. Ob die Menge den Spieler einkesseln kann, klären wir mit den Gegner-Angriffen (M3/M4) | – |
+| 2026-12-02 | Tap löst beim **Loslassen** von LMB aus. Wer 0,6 s oder länger hält, macht einen Cleave. Ein Klick während eines Schlags wird gemerkt und danach ausgeführt | Nur so lassen sich Tippen und Halten auf derselben Taste unterscheiden. Gemerkte Klicks gehen beim schnellen Klicken nicht verloren | Tap sofort beim Drücken (dann wäre Halten nicht vom Tap zu trennen) |
+| 2026-12-02 | Wurf trifft den ersten Gegner unter dem Fadenkreuz, sonst den Boden. Ins Leere (z. B. in den Himmel) landet er 12 m geradeaus auf dem Boden. Der Hinflug macht keinen Schaden, nur Einschlag (40, Radius 0,8 m) und Rückweg (15) | KONZEPT §3. Dank 2,2 m Augenhöhe kann man über Köpfe hinweg werfen (im Check geprüft) | Zielsuchendes Schwert |
+| 2026-12-02 | Rückstoß auf dem Rückweg des Wurfs (1 m) schiebt Gegner seitlich von der Flugbahn weg, nicht zum Spieler hin | Zum Spieler ziehen wäre die geparkte Karte „Magnetklinge“ | Zug in Flugrichtung |
+| 2026-12-02 | Platzhalter bis M3: Rekruten in Nahkampf-Reichweite treffen ohne Vorwarnung (8 Schaden pro Sekunde), höchstens 4 gleichzeitig | Ohne Schadensquelle lassen sich HP, Tod und Neustart nicht testen. Die 4 nehmen die Angriffs-Token aus M3 vorweg | Kein Schaden bis M3 |
+| 2026-12-02 | Schwert ruht rechts unten, Klinge schräg nach oben. Die Bildmitte bleibt frei | Der erste Entwurf verdeckte die Bildmitte, wo die Gegner stehen | Klinge quer durchs Bild |
+| 2026-12-02 | Beim Aufladen glüht die Klinge, sobald der Cleave möglich ist (ab 0,6 s und genug Ausdauer), und wird heller, je voller er ist | Ohne Rückmeldung weiß man nicht, wann man loslassen soll. Vorgezogener Teil von Juice-Punkt 7 | Ladebalken im HUD (KONZEPT §4: keine Fähigkeiten-Leiste) |
+| 2026-12-02 | Unterarme werden per Code von einem festen Schulterpunkt unterhalb des Bildes bis zu den Händen gezogen | Sieht in jeder Animationshaltung richtig aus, ganz ohne Skelett | Unterarme fest an den Händen |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
 |---|---|---|---|
 | Graukasten-Formen (Boden, Mauer, Tore, Säulen, Gegner-Attrappen), Sand-Rauschen | per Code erzeugt (`scripts/util/greybox.gd`, `scripts/arena/`) | – | nein |
+| Hände, Unterarme, Schwert, geworfenes Schwert und deren Animationen | aus Godot-Grundformen gebaut (`scenes/player/viewmodel.tscn`, `thrown_sword.tscn`) | – | nein |

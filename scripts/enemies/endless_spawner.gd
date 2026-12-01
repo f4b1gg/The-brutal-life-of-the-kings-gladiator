@@ -5,6 +5,7 @@ extends Node
 
 var max_alive: int
 var spawn_interval: float # Sekunden zwischen zwei Gegnern (Tests dürfen das verkürzen)
+var enabled := true # Tests schalten den Strom ab, um Gegner selbst zu platzieren
 
 var _manager: EnemyManager
 var _spawn_points: Array[Vector3] = []
@@ -26,8 +27,14 @@ func setup(manager: EnemyManager, arena: Node) -> void:
 	_spawn_points = arena.get_spawn_points(Balance.get_float("m1_stream.spawn_inset"))
 
 
+## Neuer Run: Der Strom beginnt wieder beim ersten Tor.
+func reset() -> void:
+	_timer = 0.0
+	_next_gate = 0
+
+
 func _physics_process(delta: float) -> void:
-	if _manager == null or _spawn_points.is_empty():
+	if not enabled or _manager == null or _spawn_points.is_empty():
 		return
 	if _manager.get_count() >= max_alive:
 		_timer = spawn_interval

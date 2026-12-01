@@ -291,3 +291,12 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
 | 2 | Grafikstil? | Entscheidung per Stiltest nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit: Retro-3D |
 | 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
+
+**Neu aus Fabis Brainstorm (2026-12-02), betreffen v0.1, Entscheidung vor M4:**
+
+| # | Frage | Standard bis zur Entscheidung |
+|---|---|---|
+| 4 | **Wo stehen die Hofmagier?** (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten | (a) wie in §3 |
+| 5 | **Bogenschütze** als zusätzlicher Fernkämpfer in der Arena: steht ca. 1,8–2× so weit weg wie die Magier, lädt sichtbar auf, der Pfeil trifft immer, außer man pariert rechtzeitig. Hängt an #4: Ziehen die Magier auf die Tribüne, fehlt in der Arena die Fernschaden-Quelle, die das Kiten im Kreis bestraft. Dann würde der Bogenschütze diese Rolle übernehmen | Kein Bogenschütze in v0.1 (Feature-Freeze) |
+| 6 | **Hält die Menge den Spieler fest?** Wer eingekesselt ist, kommt nicht mehr raus und stirbt (Vorbild: späte Stages in Megabonk/Vampire Survivors), statt dass er sie beiseiteschiebt | Spieler schiebt die Menge beiseite (ENTSCHEIDUNGEN, T). Entscheidung, wenn die Gegner-Angriffe stehen (M3/M4) |
+| 7 | **Gegner folgen vereinzelt, Klumpen nur durchs Kiten:** Die Gegner sollen nicht als eine Traube folgen. Große Gruppen entstehen nur, wenn der Spieler sie bewusst im Kreis zusammenführt. Damit ist der Cleave (keine Ziel-Begrenzung) nur bei gutem Spiel stark. Mittel: Wellen auf alle 4 Tore verteilen, mehr Abstand zwischen den Gegnern, Angriffs-Token | Tuning beim Wellen-Bau (M4) |

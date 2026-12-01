@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/thrown_sword.gd" id="1_thrown"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_blade"]
+albedo_color = Color(0.73, 0.75, 0.78, 1)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_grip"]
+albedo_color = Color(0.24, 0.17, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_metal"]
+albedo_color = Color(0.55, 0.47, 0.33, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="Box_pommel"]
+size = Vector3(0.06, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="Box_grip"]
+size = Vector3(0.035, 0.34, 0.035)
+
+[sub_resource type="BoxMesh" id="Box_guard"]
+size = Vector3(0.24, 0.04, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_blade"]
+size = Vector3(0.055, 1.1, 0.012)
+
+[node name="ThrownSword" type="Node3D"]
+script = ExtResource("1_thrown")
+
+[node name="Sword" type="Node3D" parent="."]
+
+[node name="Pommel" type="MeshInstance3D" parent="Sword"]
+position = Vector3(0, -0.2, 0)
+mesh = SubResource("Box_pommel")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="Grip" type="MeshInstance3D" parent="Sword"]
+mesh = SubResource("Box_grip")
+surface_material_override/0 = SubResource("Mat_grip")
+
+[node name="Guard" type="MeshInstance3D" parent="Sword"]
+position = Vector3(0, 0.19, 0)
+mesh = SubResource("Box_guard")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="Blade" type="MeshInstance3D" parent="Sword"]
+position = Vector3(0, 0.76, 0)
+mesh = SubResource("Box_blade")
+surface_material_override/0 = SubResource("Mat_blade")

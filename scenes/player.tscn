@@ -2,8 +2,19 @@
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2_rig"]
+[ext_resource type="Script" path="res://scripts/player/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/player/stamina.gd" id="4_stamina"]
+[ext_resource type="PackedScene" path="res://scenes/player/viewmodel.tscn" id="5_viewmodel"]
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
 
 [node name="CameraRig" parent="." instance=ExtResource("2_rig")]
+
+[node name="Viewmodel" parent="CameraRig/Pitch/Camera3D" instance=ExtResource("5_viewmodel")]
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+
+[node name="Stamina" type="Node" parent="."]
+script = ExtResource("4_stamina")

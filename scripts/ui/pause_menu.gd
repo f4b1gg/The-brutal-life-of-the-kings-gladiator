@@ -41,6 +41,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Hat jemand anderes pausiert (z. B. der Todesbildschirm), bleibt das Menü zu.
+	if not visible and get_tree().paused:
+		return
 	if event.is_action_pressed("pause"):
 		if visible:
 			close()
@@ -51,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	# Wer mit Alt+Tab rausgeht, findet das Spiel pausiert wieder.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not visible and not Settings.autotest:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not visible and not get_tree().paused and not Settings.autotest:
 		open()
 
 

@@ -1,9 +1,9 @@
 # Fortschritt
-## Aktueller Stand (2026-12-01)
-- Aktueller Meilenstein: **M1 gebaut**, automatische Checks bestanden (M0 34/34, M1 komplett). M0 hat Fabi angespielt („passt soweit“). Fabis Test von M1 steht noch aus.
-- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena (Oval 60 × 40 m, 5 m hohe Mauer, 4 Tore + Riesentor, 4 Säulen). Ego-Kamera auf 2,2 m, Maus-Blick ohne Verzögerung, Fadenkreuz. Laufen mit WASD (6 m/s, rückwärts 4,8 m/s). Pausenmenü (Esc) mit Reglern für Sichtfeld (80–110°) und Mausempfindlichkeit. **Neu in M1:** endloser Gegnerstrom aus den 4 normalen Toren bis 100 Gegner (Rekruten + bis zu 8 Magier). Rekruten umzingeln den Spieler, ohne zu verklumpen, Magier halten 10–14 m Abstand (schießen noch nicht). F4 zeigt Bildrate, Gegnerzahl und Rechenzeit. Messwerte mit 100 Gegnern: ca. 240 FPS (RTX 5070, VSync), Gegner-Logik ca. 1–2 ms pro Takt.
-- Was fehlt / bekannte Fehler: Keine bekannten Fehler. Noch ohne Angriffe: Gegner machen keinen Schaden, der Spieler hat kein Schwert (kommt in M2/M3). Vorläufig schiebt der Spieler die Menge einfach beiseite. Ob die Menge ihn festhalten soll, klären wir mit den Gegner-Angriffen in M3/M4. Sichtfeld-Standard (95°) ist noch nicht endgültig, siehe Fragen unten. Offen für später: Asset-Regel lockern, Grafikstil (Stiltest), Kettenmesser-Details. Neue Ideen von Fabi (aufladbarer Sprung, aufgeladener Wurf, Miniboss nach jeder Welle) liegen im PARKPLATZ und warten auf seine Entscheidung.
-- Nächster Schritt: Fabi spielt M1 an (siehe Testanleitung). Danach M2: Schwert mit sichtbaren Händen (Tap, Cleave, Wurf), Ausdauer, HP, Tod und Neustart.
+## Aktueller Stand (2026-12-02)
+- Aktueller Meilenstein: **M2 gebaut**, automatische Checks bestanden (M0, M1, M2). M1 hat Fabi angespielt („läuft smooth, Durchlaufen durch die Menge ist witzig“). Fabis Test von M2 steht noch aus.
+- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena, Ego-Kamera auf 2,2 m, Laufen mit WASD, Pausenmenü mit Reglern. Endloser Gegnerstrom aus den 4 Toren (bis 100, Rekruten + bis zu 8 Magier), F4-Anzeige. **Neu in M2:** Zweihandschwert mit sichtbaren Händen und Unterarmen. LMB kurz = Tap (12 Schaden, kostenlos), LMB halten = Cleave (ab 0,6 s, voll nach 1,2 s, 30→60 Schaden, 3→4,5 m, Klinge glüht beim Aufladen, 30 Ausdauer), RMB = Wurf zum Fadenkreuz (40 Schaden, Rückweg 15, 20 Ausdauer, 4 s Abklingzeit), LMB ohne Schwert = Faustschlag. Gegner werden zurückgestoßen und sterben (Rekrut 20 HP, Magier 30 HP). HP- und Ausdauer-Leiste unten links. Tod → Todesbildschirm → beliebige Taste → neuer Run in unter 0,1 s.
+- Was fehlt / bekannte Fehler: Keine bekannten Fehler. **Platzhalter bis M3:** Rekruten in Nahkampf-Reichweite treffen ohne Vorwarnung (8 Schaden pro Sekunde, höchstens 4 gleichzeitig). Echte Angriffe mit goldener Vorwarnung, Parade und Konter kommen in M3. Magier schießen noch nicht. Noch kein Treffer-Feedback (weißes Aufblitzen, Hitstop, Sounds), das ist Juice in M8. Offene Fragen aus Fabis Brainstorm (Magier auf der Tribüne?, Bogenschützen?, hält die Menge den Spieler fest?, Gegner vereinzelt folgen lassen) stehen in KONZEPT §12 #4–7 und müssen vor M4 entschieden werden. Sichtfeld-Standard (95°) noch nicht endgültig.
+- Nächster Schritt: Fabi spielt M2 an (siehe Testanleitung). Danach M3: Gegner-Angriffe mit Vorwarnung (golden/rot), Angriffs-Token, Bildrand-Pfeile mit Richtungston, Parade und Konter.
 
 ## Testanleitung (für Fabi)
 1. Godot starten: `Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe`. Beim ersten Mal **Importieren** klicken und `C:\ClaudeGames\Kings Gladiator\project.godot` auswählen.
@@ -11,15 +11,15 @@
 3. Prüfen:
    - Maus bewegen: Der Blick folgt sofort, ohne Nachziehen oder Ruckeln.
    - WASD: Laufen in Blickrichtung. Rückwärts (S) ist spürbar langsamer.
-   - Gegner strömen aus den 4 Toren (braun = Rekruten, blau = Magier). Rekruten laufen auf dich zu und umzingeln dich, Magier bleiben in 10–14 m Abstand stehen.
-   - Wenn die Rekruten dicht vor dir stehen, blickst du über ihre Köpfe auf die Magier dahinter.
-   - Wegrennen: Die Rekruten holen dich ein, die Magier halten Abstand.
-   - **F4**: Anzeige oben links mit Bildrate, Gegnerzahl und Rechenzeit. Die Bildrate sollte mit 100 Gegnern deutlich über 60 liegen.
-   - Gegen die Mauer oder eine Säule laufen: Man bleibt stehen.
-   - **Esc**: Pausenmenü. Sichtfeld- und Mausregler ausprobieren, mit Esc oder „Resume“ zurück.
-   - Alt+Tab aus dem Spiel: Beim Zurückkommen ist es pausiert.
-4. Fragen an dich: Sichtfeld mitten in der Menge mal mit 90°, 95° und 105° ausprobieren: Wo siehst du genug von der Seite, und wo wirken die Gegner noch wuchtig? Kreist die Menge zu unruhig um dich herum?
-5. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn` und dasselbe mit `m1_check.tscn`. Beide müssen mit `BESTANDEN` enden.
+   - Gegner strömen aus den 4 Toren (braun = Rekruten, blau = Magier) und verfolgen dich. **Rekruten, die dich berühren, machen jetzt Schaden** (Platzhalter bis M3).
+   - **LMB kurz klicken**: Tap-Schlag. Ein Rekrut stirbt nach 2 Taps und fliegt dabei ein Stück zurück. Schnell klicken geht, Klicks während eines Schlags werden gemerkt.
+   - **LMB halten**: Das Schwert geht hoch und die Klinge glüht, sobald der Cleave bereit ist (ab 0,6 s). Loslassen = Rundumschlag nach vorne. Je länger gehalten (bis 1,2 s), desto weiter und stärker. Kostet 30 Ausdauer (gelbe Leiste).
+   - **Ausdauer leer**: Halten glüht nicht mehr, Loslassen macht nur einen Tap. Der Wurf geht dann auch nicht.
+   - **RMB**: Wurf dorthin, wo das Fadenkreuz hinzeigt (max. 12 m). Du kannst über die Köpfe der Menge auf die Magier dahinter werfen. Während das Schwert steckt, schlägt LMB mit der Faust. Nach ca. 1,4 s fliegt das Schwert zurück und trifft alles auf dem Weg.
+   - Stirbst du: roter Bildschirm „You died“, beliebige Taste → sofort neuer Run.
+   - **F4**: Bildrate, Gegnerzahl und Rechenzeit. **Esc**: Pausenmenü mit Sichtfeld- und Mausregler.
+4. Fragen an dich: Fühlt sich der Tap wuchtig genug an, obwohl es noch kein Aufblitzen und keinen Sound gibt? Ist 1,2 s für den vollen Cleave zu lang? Stört das Schwert irgendwo im Bild?
+5. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check.tscn` und `m2_check.tscn`. Alle müssen mit `BESTANDEN` enden.
 
 ## Verlauf
 - 2026-12-01: Projekt eingerichtet (CLAUDE.md, KONZEPT.md, ENTSCHEIDUNGEN.md, FORTSCHRITT.md, PARKPLATZ.md, docs/VISION.md, docs/REVIEW_2026-12-01.md)
@@ -34,3 +34,5 @@
 - 2026-12-01: **M0 gebaut**: Godot-Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Pausenmenü mit Reglern. Automatischer Check `tests/m0_check.tscn` 34/34 bestanden, Screenshots in docs/screenshots/
 - 2026-12-01: Fabis Feedback zu M0: passt. Neue Ideen in den PARKPLATZ (aufladbarer Sprung, aufgeladener Wurf, Miniboss nach jeder Welle, weitere Helfer-Gegner)
 - 2026-12-01: **M1 gebaut**: Gegner-Manager (Pool, Verfolgen, Abstand, räumliches Raster), endloser Strom aus den Toren mit Rekruten und Magiern, F4-Anzeige. Check `tests/m1_check.tscn` bestanden: 100 Gegner, keine Klumpen (max. 1 cm Überlappung), ca. 240 FPS. Fehler im Check gefunden und behoben: Die Menge hat sich bis zu 27 cm zusammengequetscht, weil die hinteren Reihen gedrängelt haben
+- 2026-12-02: Fabis Feedback zu M1: läuft smooth, Durchlaufen durch die Menge macht Spaß. Brainstorm (Magier auf der Tribüne, Bogenschützen, Menge hält fest?, vereinzelt folgen, 4 Bosse pro Tageszeit, Schwierigkeitskurve) in KONZEPT §12 #4–7 und PARKPLATZ eingetragen, nichts davon gebaut
+- 2026-12-02: **M2 gebaut**: Schwert mit Händen und Keyframe-Animationen (Tap, Aufladen, Cleave, Wurf, Faust, Fangen), Ausdauer, HP, Treffer mit Rückstoß, Kontaktschaden als Platzhalter, Todesbildschirm und Neustart. Check `tests/m2_check.tscn` bestanden. Nach den Screenshots korrigiert: Ruhehaltung verdeckte die Bildmitte, beim Aufladen war die Klinge unsichtbar, die HP-Leiste zeigte beim Tod noch „voll“

@@ -14,7 +14,8 @@ Lesereihenfolge: KONZEPT.md → ENTSCHEIDUNGEN.md → FORTSCHRITT.md
 - (S) in KONZEPT.md = Standard aus dem Review; gilt, bis Fabi die offene Frage in KONZEPT.md §12 entscheidet. Danach in ENTSCHEIDUNGEN.md eintragen und (S) durch (F) ersetzen.
 - Gesamtvision: docs/VISION.md (nicht bauen, nur Orientierung). Begründungen: docs/REVIEW_2026-12-01.md.
 - Code-Aufbau: alle Zahlen in `data/balance.json` (Zugriff `Balance.get_float("pfad.zum.wert")`), Texte in `data/texts.csv` (`Texts.t("id")`), Einstellungen über `Settings`. Ziel-Logik nur über `CameraRig.get_aim_ray()` / `get_view_forward()`.
-- Gegner: `scripts/enemies/enemy_manager.gd` bewegt alle Gegner zentral (keine Physik-Körper, Objekt-Pool). Der M1-Gegnerstrom (`endless_spawner.gd`) ist ein Platzhalter bis zum Wellen-System in M4.
+- Gegner: `scripts/enemies/enemy_manager.gd` bewegt alle Gegner zentral (keine Physik-Körper, Objekt-Pool). Treffer laufen über `find_...()` und `hit()`. Indizes ändern sich, wenn Gegner sterben; über mehrere Takte die feste id merken. Der M1-Gegnerstrom (`endless_spawner.gd`) ist ein Platzhalter bis zum Wellen-System in M4, der Kontaktschaden (`_contact_attacks`) bis M3.
+- Spieler-Kampf: `scripts/player/sword.gd` (Eingaben und Zustände), Haltungen als Keyframes in `scenes/player/viewmodel.tscn` (auf die Zeiten aus balance.json gestreckt), geworfenes Schwert in `thrown_sword.gd`.
 - Automatischer Check pro Meilenstein: `tests/mX_check.tscn`, gemeinsame Hilfen in `tests/check_base.gd`. Alte Checks bei jedem Meilenstein mitlaufen lassen. Im Projektordner mit der Konsolen-Version von Godot starten: `--headless --path . res://tests/m0_check.tscn` (nur Logik) oder ohne `--headless` (mit Fenster: Bildrate und Screenshots nach docs/screenshots/).
 - Git-Abgleich mit GitHub:
   - Zu Beginn jeder Session `git pull`, damit Änderungen aus anderen Sessions ankommen.

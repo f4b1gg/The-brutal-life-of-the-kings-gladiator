@@ -1,8 +1,13 @@
+class_name Player
 extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
+## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health) und Ausdauer (Stamina).
 
 @onready var camera_rig: CameraRig = $CameraRig
+@onready var health: Health = $Health
+@onready var stamina: Stamina = $Stamina
+@onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
 var _backward_factor: float
@@ -18,10 +23,21 @@ func _ready() -> void:
 	_deceleration = Balance.get_float("player.deceleration")
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 	_create_collision_shape()
-	global_position = Balance.get_vec3("player.spawn_position")
-	reset_physics_interpolation()
-	camera_rig.set_yaw(deg_to_rad(Balance.get_float("player.spawn_yaw_deg")))
 	camera_rig.follow(self)
+	_move_to_spawn()
+
+
+## Verbindet das Schwert mit Gegnern, geworfenem Schwert und Arena (ruft main.gd auf).
+func setup_combat(enemies: EnemyManager, thrown_sword: ThrownSword, arena: Node) -> void:
+	sword.setup(self, camera_rig, enemies, stamina, thrown_sword, arena.get_half_size())
+
+
+## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
+func reset_for_run() -> void:
+	_move_to_spawn()
+	health.reset()
+	stamina.reset()
+	sword.reset()
 
 
 func _physics_process(delta: float) -> void:
@@ -41,6 +57,14 @@ func _physics_process(delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	move_and_slide()
+
+
+func _move_to_spawn() -> void:
+	global_position = Balance.get_vec3("player.spawn_position")
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	camera_rig.set_yaw(deg_to_rad(Balance.get_float("player.spawn_yaw_deg")))
+	camera_rig.set_pitch(0.0)
 
 
 ## Kapsel-Körper aus balance.json (1,3-mal so groß wie ein Gegner).

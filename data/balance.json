@@ -9,7 +9,43 @@
     "body_radius": 0.45,
     "body_height": 2.35,
     "spawn_position": [0.0, 0.0, 0.0],
-    "spawn_yaw_deg": 0.0
+    "spawn_yaw_deg": 0.0,
+    "max_hp": 100.0
+  },
+
+  "stamina": {
+    "max": 100.0,
+    "regen_per_second": 8.0
+  },
+
+  "sword": {
+    "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft.",
+    "tap": { "damage": 12.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.45, "hit_time": 0.15, "knockback": 0.5 },
+    "cleave": {
+      "min_hold": 0.6, "full_hold": 1.2,
+      "damage_min": 30.0, "damage_max": 60.0,
+      "radius_min": 3.0, "radius_max": 4.5,
+      "arc_deg": 150.0, "stamina_cost": 30.0,
+      "show_charge_after": 0.12, "hit_time": 0.11, "duration": 0.5, "knockback": 2.5
+    },
+    "throw": {
+      "max_distance": 12.0, "flight_time": 0.25,
+      "impact_damage": 40.0, "impact_radius": 0.8,
+      "stuck_time": 0.8, "return_time": 0.3,
+      "return_damage": 15.0, "return_hit_width": 0.4, "return_knockback": 1.0,
+      "stamina_cost": 20.0, "cooldown": 4.0, "release_time": 0.12, "stick_depth": 0.35
+    },
+    "fist": { "damage": 6.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.35, "hit_time": 0.08, "knockback": 0.2 }
+  },
+
+  "contact_placeholder": {
+    "_hinweis": "Nur bis M3: Rekruten in Nahkampf-Reichweite schaden ohne Ausholen. Wird in M3 durch echte Angriffe mit Vorwarnung, Parade und Angriffs-Token ersetzt.",
+    "range_gap": 0.2,
+    "max_attackers": 4
+  },
+
+  "death": {
+    "restart_delay": 0.5
   },
 
   "camera": {
@@ -36,7 +72,15 @@
     "crosshair_radius_px": 2.5,
     "crosshair_outline_px": 1.5,
     "crosshair_color": "#ffffff",
-    "crosshair_outline_color": "#000000a0"
+    "crosshair_outline_color": "#000000a0",
+    "bar_margin_px": 24.0,
+    "bar_width_px": 320.0,
+    "hp_bar_height_px": 18.0,
+    "stamina_bar_height_px": 10.0,
+    "bar_spacing_px": 6.0,
+    "hp_color": "#c0392b",
+    "stamina_color": "#d4a017",
+    "bar_back_color": "#00000099"
   },
 
   "arena": {
@@ -76,9 +120,11 @@
   },
 
   "enemies": {
-    "recruit": { "speed": 3.5 },
-    "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0 },
-    "pool_size": { "recruit": 110, "mage": 12 }
+    "recruit": { "speed": 3.5, "hp": 20.0, "damage": 8.0, "attack_interval": 1.0 },
+    "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 30.0 },
+    "pool_size": { "recruit": 110, "mage": 12 },
+    "knockback_speed": 12.0,
+    "hit_height": 1.8
   },
 
   "steering": {
@@ -119,6 +165,7 @@
     "gate_frame_color": "#7a7166",
     "pillar_color": "#b5ada0",
     "recruit_color": "#6e5a4e",
-    "mage_color": "#4a4f8a"
+    "mage_color": "#4a4f8a",
+    "blade_glow_max_energy": 4.0
   }
 }

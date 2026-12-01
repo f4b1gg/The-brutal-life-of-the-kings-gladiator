@@ -11,18 +11,34 @@ extends Node3D
 ##    und der Mauer. So gibt es keine Klumpen.
 ## Die Gegner haben keine Physik-Körper. Das spart bei 60–100 Gegnern viel Rechenzeit.
 ## Der Pool erzeugt alle Gegner einmal beim Start und blendet sie nur ein und aus.
+##
+## Treffer (ab M2): Das Schwert fragt hier nach, wer getroffen wird (find_...), und ruft dann hit() auf.
+## Achtung: Stirbt ein Gegner, rückt der letzte Gegner an seine Stelle, die Indizes ändern sich.
+## Wer sich Gegner über mehrere Takte merken muss, nimmt deshalb die feste id (get_ids()).
 
 enum Type { RECRUIT, MAGE }
+
+## Ein Gegner ist gestorben (für später: XP-Kugeln, Kill-Heal, Gunst).
+signal enemy_killed(type: int, world_pos: Vector3)
+## Ein Gegner hat den Spieler getroffen.
+signal player_hit(damage: float, from_type: int)
 
 var player: Node3D
 ## Wie lange die Gegner-Logik im letzten Physik-Takt gebraucht hat (Millisekunden).
 var last_update_ms := 0.0
+## Für Tests: Gegner laufen nicht (Rückstoß und Kontaktschaden wirken trotzdem).
+var frozen := false
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[Node3D] = []
 var _positions := PackedVector2Array() # x und z auf dem Boden
 var _velocities := PackedVector2Array()
 var _types := PackedInt32Array()
+var _healths := PackedFloat32Array()
+var _knockbacks := PackedVector2Array() # noch ausstehender Rückstoß in Metern
+var _attack_timers := PackedFloat32Array()
+var _ids := PackedInt32Array()
+var _next_id := 1
 
 var _pool := {} # Type -> Array der ausgeblendeten Gegner
 var _grid := {} # Vector2i (Rasterfeld) -> Array der Gegner-Indizes
@@ -45,6 +61,13 @@ var _spawn_jitter: float
 var _wall_half_size: Vector2
 var _pillar_centers := PackedVector2Array()
 var _pillar_radii := PackedFloat32Array()
+var _max_hp := {} # Type -> HP
+var _knockback_speed: float
+var _hit_height: float
+var _recruit_damage: float
+var _recruit_attack_interval: float
+var _contact_range: float
+var _max_contact_attackers: int
 
 
 func _ready() -> void:
@@ -63,6 +86,14 @@ func _ready() -> void:
 	_blocked_slide_factor = Balance.get_float("steering.blocked_slide_factor")
 	_push_iterations = Balance.get_int("steering.push_iterations")
 	_spawn_jitter = Balance.get_float("steering.spawn_jitter")
+	_max_hp[Type.RECRUIT] = Balance.get_float("enemies.recruit.hp")
+	_max_hp[Type.MAGE] = Balance.get_float("enemies.mage.hp")
+	_knockback_speed = Balance.get_float("enemies.knockback_speed")
+	_hit_height = Balance.get_float("enemies.hit_height")
+	_recruit_damage = Balance.get_float("enemies.recruit.damage")
+	_recruit_attack_interval = Balance.get_float("enemies.recruit.attack_interval")
+	_contact_range = _stop_distance + Balance.get_float("contact_placeholder.range_gap")
+	_max_contact_attackers = Balance.get_int("contact_placeholder.max_attackers")
 	_create_pool()
 
 
@@ -75,16 +106,19 @@ func setup(p_player: Node3D, arena: Node) -> void:
 		_pillar_radii.append(circle.z + _radius)
 
 
-## Holt einen Gegner aus dem Pool und stellt ihn an "world_pos". false = Pool leer.
-func spawn(type: Type, world_pos: Vector3) -> bool:
+## Holt einen Gegner aus dem Pool und stellt ihn an "world_pos".
+## Gibt seine feste id zurück, oder 0, wenn der Pool leer ist.
+## exact = true: ohne Zufallsversatz (für Tests).
+func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	var free: Array = _pool[type]
 	if free.is_empty():
 		push_warning("Gegner-Pool leer für Typ %d. Pool-Größe in balance.json erhöhen." % type)
-		return false
+		return 0
 	var visual: Node3D = free.pop_back()
-	# Kleiner Zufallsversatz, damit zwei Gegner nie exakt auf demselben Punkt stehen.
-	var jitter := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
-	var pos := Vector2(world_pos.x, world_pos.z) + jitter
+	var pos := Vector2(world_pos.x, world_pos.z)
+	if not exact:
+		# Kleiner Zufallsversatz, damit zwei Gegner nie exakt auf demselben Punkt stehen.
+		pos += Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
 	visual.position = Vector3(pos.x, 0.0, pos.y)
 	visual.visible = true
 	visual.reset_physics_interpolation()
@@ -92,7 +126,12 @@ func spawn(type: Type, world_pos: Vector3) -> bool:
 	_positions.append(pos)
 	_velocities.append(Vector2.ZERO)
 	_types.append(type)
-	return true
+	_healths.append(_max_hp[type])
+	_knockbacks.append(Vector2.ZERO)
+	_attack_timers.append(_recruit_attack_interval)
+	_ids.append(_next_id)
+	_next_id += 1
+	return _ids[_ids.size() - 1]
 
 
 ## Gibt Gegner Nummer "index" an den Pool zurück (z. B. wenn er stirbt).
@@ -106,10 +145,18 @@ func despawn(index: int) -> void:
 	_positions[index] = _positions[last]
 	_velocities[index] = _velocities[last]
 	_types[index] = _types[last]
+	_healths[index] = _healths[last]
+	_knockbacks[index] = _knockbacks[last]
+	_attack_timers[index] = _attack_timers[last]
+	_ids[index] = _ids[last]
 	_visuals.remove_at(last)
 	_positions.remove_at(last)
 	_velocities.remove_at(last)
 	_types.remove_at(last)
+	_healths.remove_at(last)
+	_knockbacks.remove_at(last)
+	_attack_timers.remove_at(last)
+	_ids.remove_at(last)
 
 
 func clear() -> void:
@@ -136,6 +183,122 @@ func get_radius() -> float:
 	return _radius
 
 
+func get_healths() -> PackedFloat32Array:
+	return _healths
+
+
+func get_ids() -> PackedInt32Array:
+	return _ids
+
+
+## Aktueller Index des Gegners mit dieser id, oder -1 (tot oder nie gespawnt).
+func index_of_id(id: int) -> int:
+	return _ids.find(id)
+
+
+# --- Treffer-Abfragen (vom Schwert benutzt). Alles auf dem Boden (x, z) gerechnet. ---
+
+## Bester Gegner für einen Einzelziel-Schlag: in Reichweite, im Bogen vor dem Spieler,
+## möglichst nah an der Blickrichtung. -1 = keiner.
+func find_best_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg: float) -> int:
+	var best := -1
+	var best_angle := deg_to_rad(arc_deg) * 0.5
+	for i in _positions.size():
+		var offset := _positions[i] - center
+		if offset.length_squared() > reach * reach:
+			continue
+		var angle := absf(forward.angle_to(offset))
+		if angle <= best_angle:
+			best_angle = angle
+			best = i
+	return best
+
+
+## Alle Gegner im Kreisbogen vor dem Spieler (Cleave).
+func find_in_arc(center: Vector2, forward: Vector2, radius: float, arc_deg: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var half_arc := deg_to_rad(arc_deg) * 0.5
+	for i in _positions.size():
+		var offset := _positions[i] - center
+		if offset.length_squared() <= radius * radius and absf(forward.angle_to(offset)) <= half_arc:
+			found.append(i)
+	return found
+
+
+## Alle Gegner, deren Körper den Kreis berührt (Einschlag des Wurfs).
+func find_in_circle(center: Vector2, radius: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var limit := radius + _radius
+	for i in _positions.size():
+		if _positions[i].distance_squared_to(center) <= limit * limit:
+			found.append(i)
+	return found
+
+
+## Alle Gegner, deren Körper die Strecke a→b berührt (Rückzug des Wurfs). "width" = halbe Breite.
+func find_near_segment(a: Vector2, b: Vector2, width: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var limit := width + _radius
+	for i in _positions.size():
+		var closest := Geometry2D.get_closest_point_to_segment(_positions[i], a, b)
+		if _positions[i].distance_squared_to(closest) <= limit * limit:
+			found.append(i)
+	return found
+
+
+## Strahl gegen alle Gegner (stehende Zylinder bis hit_height).
+## Gibt {"index": i, "distance": d} des ersten Treffers zurück, oder {} wenn keiner.
+func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictionary:
+	var o := Vector2(origin.x, origin.z)
+	var d := Vector2(direction.x, direction.z)
+	var a := d.length_squared()
+	if a < 0.000001:
+		return {}
+	var best_distance := max_distance
+	var best := -1
+	for i in _positions.size():
+		var f := o - _positions[i]
+		var b := 2.0 * f.dot(d)
+		var c := f.length_squared() - _radius * _radius
+		var discriminant := b * b - 4.0 * a * c
+		if discriminant < 0.0:
+			continue
+		var t := (-b - sqrt(discriminant)) / (2.0 * a)
+		if t < 0.0:
+			continue
+		var y := origin.y + direction.y * t
+		if t < best_distance and y >= 0.0 and y <= _hit_height:
+			best_distance = t
+			best = i
+	if best < 0:
+		return {}
+	return {"index": best, "distance": best_distance}
+
+
+## Trifft die Gegner in "indices": Schaden und Rückstoß.
+## push_origins: ein Punkt für alle oder ein Punkt pro Gegner. Der Rückstoß zeigt von dort weg.
+## Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
+func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array) -> int:
+	var dead := PackedInt32Array()
+	for k in indices.size():
+		var i := indices[k]
+		var origin := push_origins[0] if push_origins.size() == 1 else push_origins[k]
+		var away := _positions[i] - origin
+		if away.length_squared() > 0.000001:
+			_knockbacks[i] += away.normalized() * knockback
+		_velocities[i] = Vector2.ZERO
+		_healths[i] -= damage
+		if _healths[i] <= 0.0:
+			dead.append(i)
+	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
+	dead.sort()
+	for k in range(dead.size() - 1, -1, -1):
+		var i := dead[k]
+		enemy_killed.emit(_types[i], Vector3(_positions[i].x, 0.0, _positions[i].y))
+		despawn(i)
+	return dead.size()
+
+
 func _physics_process(delta: float) -> void:
 	var start_usec := Time.get_ticks_usec()
 	_update(delta)
@@ -148,16 +311,47 @@ func _update(delta: float) -> void:
 	var player_pos := Vector2(player.global_position.x, player.global_position.z)
 	_rebuild_grid()
 
+	var knockback_step := minf(1.0, _knockback_speed * delta)
 	for i in _positions.size():
+		if _knockbacks[i].length_squared() > 0.0001:
+			# Rückstoß: In jedem Takt einen Teil der restlichen Strecke fliegen. Solange taumelt er.
+			var step := _knockbacks[i] * knockback_step
+			_positions[i] += step
+			_knockbacks[i] -= step
+			continue
+		if frozen:
+			continue
 		var desired := _steer(i, player_pos)
 		_velocities[i] = _velocities[i].move_toward(desired, _acceleration * delta)
 		_positions[i] += _velocities[i] * delta
+
+	_contact_attacks(delta, player_pos)
 
 	for _iteration in _push_iterations:
 		_resolve_enemy_overlaps()
 	for i in _positions.size():
 		_positions[i] = _resolve_static(_positions[i], player_pos)
 		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y)
+
+
+## PLATZHALTER bis M3: Rekruten in Nahkampf-Reichweite treffen den Spieler ohne Ausholen
+## (8 Schaden pro Sekunde und Rekrut, höchstens 4 gleichzeitig). In M3 kommen echte Angriffe
+## mit goldener Vorwarnung, Parade und Angriffs-Token.
+func _contact_attacks(delta: float, player_pos: Vector2) -> void:
+	var attackers := 0
+	for i in _positions.size():
+		if _types[i] != Type.RECRUIT:
+			continue
+		if _positions[i].distance_squared_to(player_pos) > _contact_range * _contact_range:
+			_attack_timers[i] = _recruit_attack_interval # außer Reichweite: wieder von vorn zählen
+			continue
+		if attackers >= _max_contact_attackers:
+			continue
+		attackers += 1
+		_attack_timers[i] -= delta
+		if _attack_timers[i] <= 0.0:
+			_attack_timers[i] += _recruit_attack_interval
+			player_hit.emit(_recruit_damage, Type.RECRUIT)
 
 
 ## Wunsch-Geschwindigkeit: Ziel (Spieler bzw. Abstand halten) plus sanftes Wegschieben von Nachbarn.

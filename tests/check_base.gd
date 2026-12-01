@@ -10,10 +10,14 @@ var _frame_drawn := false
 
 
 ## Lädt die Hauptszene im Test-Modus (Maus nicht einfangen, nichts speichern).
-func load_main() -> Node:
+## spawner_enabled = false: kein Gegnerstrom (der Test platziert Gegner selbst).
+## invulnerable = true: Der Spieler nimmt keinen Schaden (für Tests ohne Tod).
+func load_main(spawner_enabled: bool = true, invulnerable: bool = false) -> Node:
 	Settings.autotest = true
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	main.get_node("EndlessSpawner").enabled = spawner_enabled
+	main.get_node("Player/Health").invulnerable = invulnerable
 	return main
 
 

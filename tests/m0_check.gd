@@ -9,7 +9,7 @@ extends "res://tests/check_base.gd"
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/m0_check.tscn
 
 func _ready() -> void:
-	await _run(load_main())
+	await _run(load_main(false)) # M0 hatte noch keine Gegner
 	finish("M0-CHECK")
 
 
