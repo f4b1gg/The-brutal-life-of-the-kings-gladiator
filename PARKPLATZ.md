@@ -31,4 +31,4 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-01 | Der König kommentiert in der Loge, woran du zuletzt gestorben bist ("Again the spear, gladiator?") | v0.2 |
 | 2026-12-01 | Versteckte Stat-Boni nach jedem Tod ("stats have increased", Fabi). Zurückgestellt zugunsten sichtbarer Narben; höchstens als unsichtbare Schwierigkeitsanpassung denkbar | geprüft, nicht geplant |
 | 2026-12-01 | Todes-Kamera: Beim Tod fährt die Kamera aus dem Kopf heraus in die Third-Person, man sieht den gefallenen Gladiator, und die neue Narbe erscheint auf dem Körper | v0.2 |
-| 2026-12-01 | Kamera-Option im Menü (Ego/Schulter) für Spieler, denen die Ego-Perspektive nicht liegt | nach Playtest |
+| 2026-12-01 | ~~Kamera-Option im Menü (Ego/Schulter)~~ verworfen: Third-Person braucht Ganzkörper-Animationen | – |

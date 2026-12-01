@@ -43,7 +43,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - Publikum als 3D-Modell (in v0.1 nur Geräusche, Gunst-Leiste und geworfene Geschenke)
 - **Heilung außerhalb des Berserkers** (F: der Berserker ist die einzige Heilquelle)
 - Freischaltungen über Hass-Meilensteine (→ fertiges Spiel, siehe Parkplatz)
-- Wechselbare Kamera als Spieler-Option (nur Debug-Taste F8 zum Vergleich in der Entwicklung, siehe §5)
+- Andere Kameras (Third-Person und Draufsicht verworfen, siehe `ENTSCHEIDUNGEN.md`)
 - Echte Grafik, Animationen, Musik (nur Platzhalter-Sounds)
 - Gore, Zerstückelung, Ragdolls
 - Gamepad, Steam-Anbindung, Achievements, Einstellungsmenü (außer Lautstärke, Sichtfeld, Mausempfindlichkeit)
@@ -57,6 +57,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
 - Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 1–3 Treffern.
+- **Größe spürbar machen (S):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
 - **Angriffs-Token (S):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
 ### Arena (F)
@@ -215,7 +216,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - **Upgrades** in `data/upgrades.csv`: `id, name, kategorie, waffe_tag, wert_pro_stufe, max_stufe, gewicht`. `kategorie` = `werte`/`waffe`/`verhalten`. Das Feld `waffe_tag` (`alle`/`schwert`/`kette`) existiert ab v0.1, damit das Kettenmesser später keine Umbauten braucht.
 - **Narben-Positionen** in `data/scars.csv`: `gegner_typ, slot (1–5), koerperstelle, position_xyz`.
 - **Texte** (Todesbildschirm, Karten, Geschenke, Narben) in `data/texts.csv`: `id, en` (Spalte `de` später möglich).
-- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen · F8 erhöhte Schulterkamera ein/aus (nur zum Vergleich, gleiche Steuerung).
+- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen.
 
 ## 6. Systeme in Bau-Reihenfolge
 
@@ -249,7 +250,10 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 
 - Engine (F): Godot 4.x (aktuelle stabile Version), GDScript, 3D.
 - Zielplattform: Windows-PC, Maus + Tastatur. Ziel 60 FPS bei 60 Gegnern (Test mit 100 als Reserve).
-- **Kamera als austauschbares Modul (S):** eigene Szene `CameraRig`. Alle Ziel-Logik (Wurf, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Falls der Playtest zeigt, dass die Ego-Perspektive unfair wirkt, ist der Wechsel zur Schulterkamera dann eine Sache von Stunden statt Wochen.
+- **Kamera als eigenes Modul (S):** eigene Szene `CameraRig`. Alle Ziel-Logik (Wurf, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Saubere Trennung, und Sichtfeld, Augenhöhe und Kamera-Rückstoß lassen sich an einer Stelle tunen.
+- **Animations-Strategie (S):**
+  - Spieler: Es gibt nur Hände, Unterarme und Schwert. Im Prototyp ohne Skelett, alle Bewegungen als Keyframes direkt im Godot-`AnimationPlayer`. Ein Ganzkörper-Modell braucht es nur für die Narben-Ansicht im Menü, und dort nur in einer stehenden Pose.
+  - Gegner: In der Ego-Perspektive sind Gegner groß im Bild und ihr Ausholen ist das, was man pariert. **Hier liegt der eigentliche Animationsaufwand.** Alle menschlichen Gegnertypen teilen ein Skelett und einen Grund-Satz (Laufen, Taumeln, Treffer, Betäubt, Tod). Nur die Angriffe sind typ-spezifisch. Das goldene/rote Aufblitzen trägt die Lesbarkeit, damit die Animationen einfacher sein dürfen.
 - Spieltexte auf Englisch, alle Texte aus `data/texts.csv`.
 - Gegner ohne `NavigationAgent3D` (offene Arena, Steering reicht).
 - Objekt-Pools für Gegner, XP-Kugeln, Geschosse und Geschenke (kein Erzeugen/Löschen im Kampf).
@@ -260,7 +264,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 
 | # | Inhalt | Abnahme |
 |---|---|---|
-| M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit, Debug-Taste F8 für Schulterkamera | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter. Fabi hat beide Kameras im Graukasten verglichen und entschieden |
+| M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter |
 | M1 | Performance-Test: 100 Kapsel-Gegner verfolgen den Spieler | ≥ 60 FPS mit F4-Anzeige, keine Gegner-Klumpen |
 | M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff tötet Rekruten; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag; **jeder Angriff von außerhalb des Sichtfelds wird vorher per Pfeil und Ton angezeigt** |
@@ -275,7 +279,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 - Pro Meilenstein: Abnahmekriterium selbst prüfen, Screenshot nach `docs/screenshots/`, Commit.
 - Playtest nach M8: 3–5 Personen, je 3 Runs, danach 6 Fragen (übermächtig 1–5, Tod fair ja/nein, von hinten überrascht ja/nein, Übelkeit ja/nein, nervigster Moment, 4. Run freiwillig?).
 - `runs.jsonl` aller Tester gegen die Tabelle in §1 auswerten.
-- **Entscheidungspunkt Kamera:** Fallen "Tod war fair" oder "von hinten überrascht" durch, wird zuerst an Pfeilen, Tönen und Angriffs-Token nachgebessert. Hilft das nicht, Wechsel zur Schulterkamera.
+- **Entscheidungspunkt Kamera:** Fallen "Tod war fair" oder "von hinten überrascht" durch, wird zuerst an Pfeilen, Tönen und Angriffs-Token nachgebessert. Hilft das nicht: weniger gleichzeitige Gegner und breiteres Sichtfeld. Third-Person ist wegen des Animationsaufwands keine Option.
 
 ## 12. Offene Fragen (mit Standard)
 

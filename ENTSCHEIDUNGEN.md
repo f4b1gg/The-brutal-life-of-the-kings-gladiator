@@ -39,6 +39,9 @@
 | 2026-12-01 | Pflicht: Bildrand-Pfeile + Richtungston für Angriffe außerhalb des Sichtfelds | Ohne sie sterben Spieler an Treffern, die sie nie sehen konnten | – |
 | 2026-12-01 | Narben-Ansicht im Haupt- und Pausenmenü (ganzer Körper, drehbar, Infokasten pro Narbe) | Fabi: im Spiel sieht man nur die Hände | – |
 | 2026-12-01 | Tuning-Regel: Ist die Heilung zu schwach im Verhältnis zum Gegnerschaden, wird die Heilung gebufft, nicht die Gegner generft | Fabi: Gegner sollen gefährlich bleiben | Gegnerschaden senken |
+| 2026-12-01 | Ego-Perspektive nach Bildvergleich bestätigt | Fabi: gewünschtes Spielgefühl, härtere und wuchtigere Angriffe | Third-Person, Draufsicht (Pixel-Art) |
+| 2026-12-01 | Third-Person verworfen | Fabi: Ganzkörper-Animationen für den Spieler (Laufen in alle Richtungen, alle Angriffe, Übergänge) sind zu teuer. Zusätzlich verdeckt der Körper die Bildmitte, wo der Kampf stattfindet | Schulterkamera |
+| 2026-12-01 | Draufsicht (Pixel-Art) verworfen | Ego-Gefühl gewünscht; Parade auf Timing liest sich von oben schlecht; Pixel-Art braucht jede Animation in 8 Richtungen von Hand; Genre voller Vampire-Survivors-Ähnlicher | Schrägsicht 3D, Pixel-Art |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
