@@ -6,7 +6,7 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-01 | Kettenmesser: Zug zum Ziel beschädigt alle Gegner auf der Linie; aufgeladener Wurf durchbohrt (Antwort auf Horden) | v0.2 |
 | 2026-12-01 | König sichtbar in seiner Loge, reagiert live mit Geste + Textzeile statt Zwischensequenz nach jeder Welle | v0.2 |
 | 2026-12-01 | Zwischensequenzen nur vor Boss-Toren, überspringbar, bei Wiederholung verkürzt | v0.3 |
-| 2026-12-01 | König und Berater bemerken ab hoher Frustration den Zeitloop ("Warum kennt er unsere Pläne?") | v0.3 |
+| 2026-12-01 | ~~König und Berater bemerken ab hoher Frustration den Zeitloop~~ → siehe docs/STORY.md (Vorschlag: der König verursacht den Loop selbst) | – |
 | 2026-12-01 | Bosse 2–5 mit eigenen Toren (u. a. winziges Tor = kleiner, extrem schneller Boss) | v0.3+ |
 | 2026-12-01 | Arena verändert sich pro Akt (Feuer, Trümmer, Barrikaden, Wetter, Publikum wird wütender), zusammen mit dem Tagesablauf (siehe unten) | v0.3+ |
 | 2026-12-01 | Akt in gefluteter Arena (Naumachie, historisch belegt) | später |
@@ -33,8 +33,9 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-01 | Todes-Kamera: Beim Tod fährt die Kamera aus dem Kopf heraus in die Third-Person, man sieht den gefallenen Gladiator, und die neue Narbe erscheint auf dem Körper | v0.2 |
 | 2026-12-01 | ~~Kamera-Option im Menü (Ego/Schulter)~~ verworfen: Third-Person braucht Ganzkörper-Animationen | – |
 | 2026-12-01 | **Endlos-Modus nach dem Sieg (wie Balatro nach Ante 8)**, Fabis Idee. Story: Der König ist tot, aber das Volk will mehr. Endlos = "Spiele des Volkes", die Gunst wird zur Punktzahl **Ruhm**. Rangliste nach höchster Welle (Ruhm entscheidet bei Gleichstand). Gegner-HP und -Schaden wachsen pro Endlos-Welle exponentiell (z. B. ×1,15/×1,10), Bosse kehren alle 5 Wellen zurück. Jeder Run endet sicher, weil die Heil-Reserve unter 100 % liegt und die Upgrades gedeckelt sind. Ist der Karten-Pool ausgeschöpft, gibt es Endlos-Karten (+2 % Schaden, beliebig oft). Narben wie im normalen Spiel | nach dem König (v0.3+) |
-| 2026-12-01 | Finale: Der König in der Loge wird mit dem Schwert-Wurf getroffen, die Mechanik aus dem ersten Run wird zum letzten Schlag | König-Version |
+| 2026-12-01 | Finale mit dem König: falsche Verzweiflung, gefangener Wurf, Bosskampf mit gestohlener Waffe, letzter Wurf trifft. Ausgearbeitet in docs/STORY.md | König-Version |
 | 2026-12-01 | Stiltest (1 Gegner + Ego-Arme + Arenawand in 2 Stilen) vor jedem Asset-Kauf, siehe docs/ASSET-PLAN.md | v0.2 Start |
 | 2026-12-01 | Stiltest muss Tag **und** Nacht abdecken: Nacht bei Fackeln und Feuerkörben (Nahbereich hell, Nebel ab ~20 m), Tag in warmer Sonne | Stiltest v0.2 |
 | 2026-12-01 | **Tagesablauf pro Run** (Fabis Idee, Variante von Claude): Statt eines Tag-Nacht-Zyklus, der sich wiederholt, läuft ein Run **einmal** vom Morgen bis in die Nacht. Jeder Akt hat seine Tageszeit: Morgen → Mittag → Nachmittag → Abenddämmerung (Fackeln werden entzündet) → Nacht (Finale gegen den König). Die Tageszeit zeigt dem Spieler ohne Anzeige, wie weit er ist. Im Endlos-Modus beginnt danach ein neuer Tag, dort läuft der Zyklus also wirklich weiter. Technik: Sonnenwinkel, Lichtfarbe, Nebel und Fackeln werden pro Akt per Code verändert, das ist billig | v0.3+ |
 | 2026-12-01 | Optional als Thema pro Tageszeit: Das echte römische Tagesprogramm war morgens Tierhetzen, mittags Hinrichtungen, nachmittags Gladiatorenkämpfe. Könnte Gegnertypen oder Ereignisse pro Akt prägen | später |
+| 2026-12-01 | König in der Loge zeigt seine Gefühle im Tagesverlauf (herablassend → nervös → panisch → tobend) über Körpersprache und Ton, siehe docs/STORY.md | v0.2 (mit dem König in der Loge) |

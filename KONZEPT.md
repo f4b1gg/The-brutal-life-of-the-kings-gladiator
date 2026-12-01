@@ -1,6 +1,6 @@
 # Konzept: The Brutal Life of the King's Gladiator v0.1
 
-> Nordstern (Gesamtvision): `docs/VISION.md` · Kritik und Begründungen: `docs/REVIEW_2026-12-01.md` · Bild-Prompts: `docs/BILD-PROMPTS.md`
+> Nordstern (Gesamtvision): `docs/VISION.md` · Kritik und Begründungen: `docs/REVIEW_2026-12-01.md` · Bild-Prompts: `docs/BILD-PROMPTS.md` · Story-Entwurf: `docs/STORY.md`
 > (F) = festgelegt · (T) = Startwert, wird im Playtest getunt · (S) = Vorschlag von Claude, gilt bis Fabi entscheidet (siehe §12)
 >
 > **Feature-Freeze v0.1 (F):** Keine neuen Systeme mehr in v0.1. Neue Gegner, Karten oder Menüs nur, wenn sie bestehende Systeme nutzen oder anzeigen. Neue Ideen → `PARKPLATZ.md`, Prüfung nach dem Playtest.

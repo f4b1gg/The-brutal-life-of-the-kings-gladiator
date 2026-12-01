@@ -46,6 +46,7 @@
 | 2026-12-01 | Bestätigt: Wellen fest geskriptet; in v0.1 kein Boss-Taumeln nach Paraden; Ziel im fertigen Spiel 20–25 min pro Run, ca. 3 h bis zum ersten Sieg | Fabi | Zufällige Wellen |
 | 2026-12-01 | **Konzept v0.1 abgeschlossen**, nächster Schritt M0 | Alle offenen v0.1-Fragen entschieden | – |
 | 2026-12-01 | Tag und Nacht kommen beide im Spiel vor; der genaue Ablauf (Verlauf pro Run oder Zyklus) wird später festgelegt | Fabi: Abwechslung in der einen Arena, Veränderung über die Zeit | Nur Tag; nur Nacht |
+| 2026-12-01 | Story-Entwurf in docs/STORY.md: Gefühle des Königs im Tagesverlauf, Finale mit gespielter Verzweiflung und gefangenem Wurf (Fabi); Details noch offen | Fabi | – |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
