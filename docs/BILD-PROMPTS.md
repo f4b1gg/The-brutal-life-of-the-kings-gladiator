@@ -85,3 +85,21 @@ Avoid: smooth high-poly models, photorealism, realistic skin, soft shadows, ray 
 ```
 Add a minimal retro HUD with a chunky pixel font and blocky bars, and nothing else: bottom left a red health bar whose last section is darker red, above it a thinner crimson rage bar, below it a thin yellow stamina bar; top right a small pixelated golden laurel wreath, half filled; top center "WAVE 3" in a blocky pixel font; a thin experience bar along the bottom edge; a single white pixel as crosshair in the center. No compass, no minimap, no coins, no ability icons, no numbers.
 ```
+
+## 5. Lo-fi-Horror bei Nacht (Variante nach Buckshot-Roulette-Art)
+
+```
+First-person screenshot from a lo-fi retro 3D horror action game with late-1990s console graphics, rendered at a very low resolution of about 480x270 and upscaled with hard nearest-neighbor pixels, so the whole image is visibly pixelated. Strong ordered Bayer dithering replaces smooth gradients, the color palette is reduced and desaturated, and a fine film grain covers everything. Low-poly models with small hand-painted pixel textures; faces and armor details are painted into the textures, not modeled.
+
+Scene: a colosseum arena at night, lit only by burning torches on the arena wall and a ring of iron fire baskets on the sand. The far side of the arena disappears into deep black darkness and thick smoky fog; the area close to the viewer is clearly lit by warm orange firelight. Very high contrast: pitch-black shadows, harsh light, glowing highlights.
+
+Camera: the eyes of a giant gladiator, 2.2 meters tall, looking slightly down onto the bronze helmets of the enemies. Foreground: both blocky hands grip the leather-wrapped handle of a huge two-handed greatsword; muscular forearms with pixel-texture scars and leather wraps catch the torchlight. The dark, notched blade reflects a hard orange glint.
+
+Enemies emerge from the darkness: low-poly soldiers in dark purple tunics and bronze helmets, faces half in shadow, only their edges lit by fire. In front, a recruit raises a short sword; the edge of his blade flashes with a bright golden glint. On the left, a line of spearmen charges out of the fog with lowered spears, their spear tips glowing gold. In the dark background, three hooded mages are visible only through the blood-red glow of the orbs in their hands, which lights their faces from below. Pixelated blood splatter on the sand in the foreground.
+
+Background: barely visible in the darkness, an enormous closed gate crossed with heavy chains. High above, the royal box lit by fire bowls, where the King sits as a dark silhouette whose golden crown catches the light. The stands are a black mass with only a few torch-lit faces and raised arms.
+
+Mood: oppressive, brutal and eerie, deep blacks, warm orange firelight, gold and blood red as the only saturated colors, 16:9. No HUD, no UI, no text.
+
+Avoid: daylight, bright clean lighting, smooth high-poly models, photorealism, sharp high-resolution render, voxel cubes, Minecraft style, cartoon style, 2D pixel art illustration, isometric view, third-person view, one-handed sword, minimap, compass, coins.
+```
