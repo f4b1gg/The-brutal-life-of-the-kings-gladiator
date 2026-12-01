@@ -46,19 +46,21 @@ Unterarten:
 
 Freie Vorlagen gibt es, z. B. die Godot PSX Style Demo von MenacingMecha (MIT-Lizenz) und Shader auf godotshaders.com (Lizenz je Shader prüfen). Deshalb lässt sich der Stil schon am Graukasten testen.
 
-### Variante für dieses Spiel: Nachtarena bei Fackelschein (Lo-fi-Horror)
+### Eigene Frage, unabhängig vom Stil: Tag oder Nacht?
 
-Der Lo-fi-Horror-Stil lebt von Dunkelheit. Eine Arena in praller Sonne verliert diesen Trick. Vorschlag für den Stiltest: Die Spiele finden **nachts bei Fackeln und Feuerkörben** statt. Historisch gab es solche Nachtspiele bei Fackelschein tatsächlich.
-- **Dafür:** Brutale, bedrückende Stimmung. Die Dunkelheit verdeckt fehlende Details, das spart Budget. Das goldene und rote Aufblitzen der Angriffe leuchtet vor Schwarz am stärksten, die Lesbarkeit der Parade wird also **besser**.
-- **Risiko:** In der Ego-Perspektive sieht man ohnehin wenig. Dunkelheit kann Gegner verstecken.
-- **Gegenmittel:** Nahbereich (bis ca. 15 m) durch einen Ring aus Feuerkörben gut beleuchtet, Nebel erst ab ca. 20 m, Gegner mit leichtem Randlicht. Die Bildrand-Pfeile bleiben Pflicht.
+Die Tageszeit ist nur Licht und lässt sich im Stiltest billig mitprüfen.
+- **Nacht bei Fackeln und Feuerkörben** (historisch gab es Nachtspiele bei Fackelschein):
+  - **Dafür:** Bedrückende Stimmung. Dunkelheit verdeckt fehlende Details. Das goldene und rote Aufblitzen leuchtet vor Schwarz am stärksten.
+  - **Risiko:** In der Ego-Perspektive versteckt Dunkelheit Gegner.
+  - **Gegenmittel:** Nahbereich bis ca. 15 m hell, Nebel erst ab ca. 20 m, Randlicht an Gegnern.
+- **Tag (Nachmittagssonne):** beste Übersicht, klassisches Arena-Bild, aber weniger Stimmung und mehr sichtbare Details.
 
-**Favorit: Retro-3D, Variante Lo-fi-Horror bei Nacht.** Endgültig entschieden wird per **Stiltest**:
-- 1 Gegner, die Ego-Arme mit Schwert und ein Stück Arenawand in 2 Stilen (Favorit: Lo-fi-Horror bei Nacht vs. Retro-3D bei Tag).
+**Favorit: Retro-3D.** Endgültig entschieden wird per **Stiltest**:
+- 1 Gegner, die Ego-Arme mit Schwert und ein Stück Arenawand in 2 Stilen (Retro-3D vs. stilisiertes Low-Poly). Retro-3D zusätzlich bei Tag und bei Nacht.
 - Je ein Graukasten-Raum mit Licht, Screenshot und 30 Sekunden Kampf.
 - Danach erst Packs im großen Stil kaufen.
 
-**Bessere Vorlagen als KI-Bilder:** echte Spiele ansehen und anspielen. Buckshot Roulette, die kostenlose Demo von Queen's Domain auf Steam, die Godot PSX Style Demo.
+**Um den Stil zu verstehen** (nicht als Vorlage zum Nachbauen; unser Spiel bekommt seinen eigenen Look): Spiele aus dieser Stil-Familie ansehen, z. B. Buckshot Roulette, die kostenlose Demo von Queen's Domain, die Godot PSX Style Demo.
 
 ## 3. Woher die Assets kommen
 

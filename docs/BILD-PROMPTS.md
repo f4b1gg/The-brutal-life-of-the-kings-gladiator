@@ -60,6 +60,8 @@ Add a minimal, clean game HUD and nothing else: bottom left a red health bar who
 
 ## 4. Spielszene im Retro-3D-Stil (Favorit für den Stiltest)
 
+> **Wichtigster Trick:** Generatoren liefern fast immer ein scharfes, hochaufgelöstes Bild, auch wenn "low resolution" im Prompt steht. Den echten Retro-Look bekommst du, wenn du das Ergebnis selbst nachbearbeitest: in einem Bildprogramm (z. B. GIMP oder Photopea) auf 480×270 verkleinern, dann ohne Glättung (Interpolation "Keine" / "Nächster Nachbar") wieder auf 1920×1080 vergrößern. Das ist genau das, was später der Godot-Shader im Spiel macht.
+>
 > Tipps: Wird das Bild 2D-Pixel-Art statt 3D, an den Anfang "low-poly 3D game render, PlayStation 1 graphics" setzen. Wird es zu modern und glatt, "1998 video game screenshot" ergänzen. Midjourney: `--ar 16:9 --style raw --no smooth, photorealistic, 2d pixel art, isometric, third person`.
 
 ```
@@ -86,10 +88,10 @@ Avoid: smooth high-poly models, photorealism, realistic skin, soft shadows, ray 
 Add a minimal retro HUD with a chunky pixel font and blocky bars, and nothing else: bottom left a red health bar whose last section is darker red, above it a thinner crimson rage bar, below it a thin yellow stamina bar; top right a small pixelated golden laurel wreath, half filled; top center "WAVE 3" in a blocky pixel font; a thin experience bar along the bottom edge; a single white pixel as crosshair in the center. No compass, no minimap, no coins, no ability icons, no numbers.
 ```
 
-## 5. Lo-fi-Horror bei Nacht (Variante nach Buckshot-Roulette-Art)
+## 5. Retro-3D bei Nacht (Variante Tageszeit)
 
 ```
-First-person screenshot from a lo-fi retro 3D horror action game with late-1990s console graphics, rendered at a very low resolution of about 480x270 and upscaled with hard nearest-neighbor pixels, so the whole image is visibly pixelated. Strong ordered Bayer dithering replaces smooth gradients, the color palette is reduced and desaturated, and a fine film grain covers everything. Low-poly models with small hand-painted pixel textures; faces and armor details are painted into the textures, not modeled.
+First-person screenshot from a lo-fi retro 3D action game with late-1990s console graphics, rendered at a very low resolution of about 480x270 and upscaled with hard nearest-neighbor pixels, so the whole image is visibly pixelated. Strong ordered Bayer dithering replaces smooth gradients, the color palette is reduced and desaturated, and a fine film grain covers everything. Low-poly models with small hand-painted pixel textures; faces and armor details are painted into the textures, not modeled.
 
 Scene: a colosseum arena at night, lit only by burning torches on the arena wall and a ring of iron fire baskets on the sand. The far side of the arena disappears into deep black darkness and thick smoky fog; the area close to the viewer is clearly lit by warm orange firelight. Very high contrast: pitch-black shadows, harsh light, glowing highlights.
 
