@@ -88,6 +88,20 @@ Avoid: smooth high-poly models, photorealism, realistic skin, soft shadows, ray 
 Add a minimal retro HUD with a chunky pixel font and blocky bars, and nothing else: bottom left a red health bar whose last section is darker red, above it a thinner crimson rage bar, below it a thin yellow stamina bar; top right a small pixelated golden laurel wreath, half filled; top center "WAVE 3" in a blocky pixel font; a thin experience bar along the bottom edge; a single white pixel as crosshair in the center. No compass, no minimap, no coins, no ability icons, no numbers.
 ```
 
+## 4b. Retro-3D bei Tag, überarbeitet (Stil-Begriffe vorne und hinten, kürzere Szene)
+
+```
+PSX style, PS1 graphics, 1998 video game screenshot, low poly 3D, low resolution 320x240 upscaled with hard pixels, pixelated low-res textures, no texture filtering, jagged aliased edges, color dithering, vertex lighting, distance fog, muddy limited color palette.
+
+First-person view through the eyes of a giant gladiator who towers over everyone, looking slightly down onto the bronze helmets of his enemies in a sunlit sandy colosseum arena. Bottom of the frame: his two blocky, low-poly hands grip the leather-wrapped handle of a huge two-handed greatsword, scarred forearms with leather wrist wraps, the blade sweeping sideways through an enemy soldier, chunky pixel blood spray, a few yellow pixel sparks.
+
+Enemies are low-poly soldiers in dark purple tunics and bronze helmets, simple pixel faces painted on. Recruits with round shields close in from both sides. On the left, a line of spearmen charges toward the camera with lowered spears, one spear tip flashing gold. In the hazy background, three hooded mages in purple robes hold glowing red orbs. Two eight-sided stone pillars, iron-barred gates in the arena wall, one giant closed gate with heavy chains. High above, a royal box with purple banners and a small crowned King. The stands are filled with a crowd of flat 2D sprites in repeating rows.
+
+Late afternoon sun, warm ochre and dusty orange, deep crimson accents, light haze fog in the distance, gritty and brutal. Authentic late-90s console 3D graphics, rough and pixelated, 16:9. No HUD, no text.
+
+Avoid: clean modern low poly, smooth shading, high resolution, sharp crisp render, voxels, cubes, Minecraft style, Roblox style, cartoon style, 2D pixel art illustration, photorealism, third-person view, top-down view, one-handed sword.
+```
+
 ## 5. Retro-3D bei Nacht (Variante Tageszeit)
 
 ```
