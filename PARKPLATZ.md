@@ -17,3 +17,11 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-01 | Gamepad / Steam Deck (Zielen per rechtem Stick) | später |
 | 2026-12-01 | Run-Logs (runs.jsonl) per n8n-Webhook in ein Google Sheet für Balance-Auswertung über viele Tester | nach v0.1-Playtest |
 | 2026-12-01 | New Game+ / weitere Durchgänge nach dem ersten Sieg | später |
+| 2026-12-01 | Kettenmesser: aufgeladener LMB-Wurf hat hohen Heilfaktor (Einzelziel heilt mehr), Schwert-Cleave niedrigen (Fabi) | v0.2 |
+| 2026-12-01 | Eigene Sprungtaste mit Schockwelle bei der Landung (Fabi). In v0.1 ersetzt durch Upgrade "Sprungschlag". Eigene Taste nur, falls Bosse Schockwellen-Ringe bekommen, über die man springen soll | später |
+| 2026-12-01 | Boss-Haltung: mehrere Paraden in Folge lassen den Boss taumeln (großes Konterfenster) | v0.2 |
+| 2026-12-01 | Weitere Verhaltens-Karten: Spiegelklinge (Parade wirft Magier-Geschosse zurück), Unbeugsam (volle Frustration-Leiste → −20 % erlittener Schaden), Bumerang (Wurf kehrt automatisch zurück und trifft zweimal), Magnetklinge (Rückzug zieht Gegner mit zum Spieler) | v0.2 |
+| 2026-12-01 | Schwüre mit Nachteil, z. B. "Schwur der Raserei": Frustration-Aufbau ×2, Max-HP −30 % | v0.2 |
+| 2026-12-01 | Gunst des Publikums: Abwechslungsreiche Kills (Konter, Wurf, Mehrfach-Kills) begeistern das Publikum, bei Schwellen fliegen Geschenke in die Arena (Brot = Heilung, Blumen = kurzer Buff). Lore: Der König kann den Liebling des Volkes nicht offen hinrichten, deshalb schickt er "Spiele" | v0.2/v0.3 |
+| 2026-12-01 | Falltüren im Arenaboden (historisch: Aufzüge im Hypogeum des Kolosseums): Hinterhalt-Gegner als zweite Spawn-Art neben den Toren | v0.3 |
+| 2026-12-01 | Hinrichtung: betäubte Elites per Taste exekutieren, Publikum zeigt Daumen runter | später |

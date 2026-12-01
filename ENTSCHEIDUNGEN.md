@@ -3,11 +3,20 @@
 |---|---|---|---|
 | 2026-12-01 | Eine einzige geschlossene Kolosseum-Arena | Fabi (Vision). Story begründet, warum man nicht raus kann; kein Level-Design; offene Fläche erlaubt Gegner ohne Pathfinding | Mehrere Karten / Etagen |
 | 2026-12-01 | Endliches Roguelite mit Ziel "König besiegen / ausbrechen" | Fabi (Vision). Klarer Abschluss statt endloser Skalierung | Endlos-Modus als Kern |
-| 2026-12-01 | Frustration-Level ist reine Meta-Progression und wirkt nur auf den Berserker | Fabi (Vision) | Frustration als Upgrade im Run |
+| 2026-12-01 | ~~Frustration-Level ist reine Meta-Progression und wirkt nur auf den Berserker~~ (überholt, siehe unten) | Fabi (Vision) | Frustration als Upgrade im Run |
 | 2026-12-01 | Zwei Startwaffen mit echten Stärken/Schwächen (Zweihandschwert, Kettenmesser) | Fabi (Vision) | Optisch verschiedene, aber gleiche Waffen |
 | 2026-12-01 | Boss-Tore zeigen den Boss über Größe/Form an | Fabi (Vision). Diegetisch, keine UI nötig, billig | Text-/UI-Warnung |
 | 2026-12-01 | v0.1 = Graukasten-Prototyp nur mit Schwert, 3 Gegnertypen, 1 Boss | Kern-Kampf zuerst beweisen, bevor Animationen und 2. Waffe Geld/Zeit kosten | Vertikaler Schnitt mit beiden Waffen und Grafik |
 | 2026-12-01 | "Half Sword" nur als Referenz für Ton/Härte, kein physikbasierter Kampf | Physik-Ragdoll-Kampf ist mit 150+ Gegnern technisch und spielerisch unvereinbar | Aktive Ragdolls für alle Gegner |
+| 2026-12-01 | Engine: Godot 4.x | Fabi | – |
+| 2026-12-01 | Kamera: erhöhte Schrägsicht, Blick seitlich von oben auf die Köpfe der Gegner | Fabi; Rundumsicht für Kiten und Zielen auf Caster | Schulterkamera, Körpergröße als Sichtlinien-Lösung |
+| 2026-12-01 | Parade + Konter statt Dash | Fabi: Jeder Gegner trägt eine Waffe, ein Champion weicht nicht aus, Konter belohnt Timing mit hohem Schaden | Dash/Ausweichrolle |
+| 2026-12-01 | Ausdauer statt Mana: Tap kostet nie etwas, alle Fähigkeiten kosten Ausdauer, nur passive Regeneration | Fabi: klarer Rhythmus aus Fähigkeits-Phase und Tap-Phase | Mana; Builder/Spender (Tap lädt Ausdauer auf) |
+| 2026-12-01 | Kill-Heal = Heilfaktor × Max-HP des getöteten Gegners; Einzelziel-Angriffe heilen mehr pro Kill als Flächenangriffe | Fabi: Starke Gegner heilen mehr, Waffen unterscheiden sich auch in der Heilung | +1 HP fest; % der Spieler-Max-HP mit Sekunden-Deckel |
+| 2026-12-01 | Frustration = Leiste im Run, füllt sich durch erlittenen Schaden, voll → Berserker | Fabi: Berserker wird zur Comeback-Mechanik, Builds um den Berserker werden möglich | Berserker mit festem Cooldown; Frustration nur als Meta-Wert pro Tod |
+| 2026-12-01 | Anforderung: Absichtlich Schaden nehmen darf sich nie lohnen (kein Vollheilen per Berserker) | Fabi | – |
+| 2026-12-01 | Anforderung: Ein Wert wird über den Tod hinaus übernommen, macht es etwas leichter, aber nicht zu stark | Fabi | Komplett ohne Meta-Progression |
+| 2026-12-01 | Upgrade "Frustration-Aufbau" (Jähzorn) für Berserker-Builds | Fabi | – |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
