@@ -43,7 +43,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - Publikum als 3D-Modell (in v0.1 nur Geräusche, Gunst-Leiste und geworfene Geschenke)
 - **Heilung außerhalb des Berserkers** (F: der Berserker ist die einzige Heilquelle)
 - Freischaltungen über Hass-Meilensteine (→ fertiges Spiel, siehe Parkplatz)
-- Wechselbare Kamera (Ego/Schulter) im Spiel
+- Wechselbare Kamera als Spieler-Option (nur Debug-Taste F8 zum Vergleich in der Entwicklung, siehe §5)
 - Echte Grafik, Animationen, Musik (nur Platzhalter-Sounds)
 - Gore, Zerstückelung, Ragdolls
 - Gamepad, Steam-Anbindung, Achievements, Einstellungsmenü (außer Lautstärke, Sichtfeld, Mausempfindlichkeit)
@@ -190,6 +190,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 **Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°). Sichtbar: Hände, Unterarme und Schwert. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
 **Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Wurf · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
+**HUD (S):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt. **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)
@@ -214,7 +215,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - **Upgrades** in `data/upgrades.csv`: `id, name, kategorie, waffe_tag, wert_pro_stufe, max_stufe, gewicht`. `kategorie` = `werte`/`waffe`/`verhalten`. Das Feld `waffe_tag` (`alle`/`schwert`/`kette`) existiert ab v0.1, damit das Kettenmesser später keine Umbauten braucht.
 - **Narben-Positionen** in `data/scars.csv`: `gegner_typ, slot (1–5), koerperstelle, position_xyz`.
 - **Texte** (Todesbildschirm, Karten, Geschenke, Narben) in `data/texts.csv`: `id, en` (Spalte `de` später möglich).
-- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen.
+- Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen · F8 erhöhte Schulterkamera ein/aus (nur zum Vergleich, gleiche Steuerung).
 
 ## 6. Systeme in Bau-Reihenfolge
 
@@ -259,7 +260,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 
 | # | Inhalt | Abnahme |
 |---|---|---|
-| M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter |
+| M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit, Debug-Taste F8 für Schulterkamera | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter. Fabi hat beide Kameras im Graukasten verglichen und entschieden |
 | M1 | Performance-Test: 100 Kapsel-Gegner verfolgen den Spieler | ≥ 60 FPS mit F4-Anzeige, keine Gegner-Klumpen |
 | M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff tötet Rekruten; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag; **jeder Angriff von außerhalb des Sichtfelds wird vorher per Pfeil und Ton angezeigt** |
