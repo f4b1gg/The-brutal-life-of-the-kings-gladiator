@@ -17,3 +17,8 @@ Lesereihenfolge: KONZEPT.md → ENTSCHEIDUNGEN.md → FORTSCHRITT.md
   - Zu Beginn jeder Session `git pull`, damit Änderungen aus anderen Sessions ankommen.
   - Nach jedem Meilenstein und am Session-Ende: Commit **und** Push.
   - Zu Hause wird auf dem Standard-Branch gearbeitet (Empfehlung: auf GitHub in `main` umbenennen). Cloud-Sessions vom Handy arbeiten auf eigenen `claude/...`-Branches. Die werden zu Hause per Merge übernommen, wenn Fabi das sagt.
+
+## Session-Routine (aus dem Spielprojekt-Starter, damit sie auch ohne Skill gilt)
+- **Session-Start:** `git pull` → CLAUDE.md → KONZEPT.md → ENTSCHEIDUNGEN.md → FORTSCHRITT.md lesen → Stand in höchstens 3 Zeilen zusammenfassen und den nächsten Schritt vorschlagen.
+- **Session-Ende:** FORTSCHRITT.md aktualisieren (Datum, Stand, nächster Schritt, Testanleitung) → neue Entscheidungen in ENTSCHEIDUNGEN.md, neue Ideen in PARKPLATZ.md → Commit mit kurzer Beschreibung → Push.
+- **Brainstorm-Dateien (BRAINSTORM_<Datum>.md):** Mit (F) markierte Punkte übernehmen. Unmarkierte Punkte in PARKPLATZ.md oder als offene Frage in KONZEPT.md. Widersprüche zu KONZEPT.md nicht selbst entscheiden, Fabi kurz fragen.
