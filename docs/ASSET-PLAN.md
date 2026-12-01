@@ -46,14 +46,14 @@ Unterarten:
 
 Freie Vorlagen gibt es, z. B. die Godot PSX Style Demo von MenacingMecha (MIT-Lizenz) und Shader auf godotshaders.com (Lizenz je Shader prüfen). Deshalb lässt sich der Stil schon am Graukasten testen.
 
-### Eigene Frage, unabhängig vom Stil: Tag oder Nacht?
+### Tag und Nacht: beides kommt ins Spiel
 
-Die Tageszeit ist nur Licht und lässt sich im Stiltest billig mitprüfen.
+Die Tageszeit wechselt im Lauf eines Runs (Details im Parkplatz). Der Stiltest muss deshalb zeigen, dass der Stil **bei Tag und bei Nacht** funktioniert, nicht eins von beiden auswählen.
 - **Nacht bei Fackeln und Feuerkörben** (historisch gab es Nachtspiele bei Fackelschein):
   - **Dafür:** Bedrückende Stimmung. Dunkelheit verdeckt fehlende Details. Das goldene und rote Aufblitzen leuchtet vor Schwarz am stärksten.
   - **Risiko:** In der Ego-Perspektive versteckt Dunkelheit Gegner.
   - **Gegenmittel:** Nahbereich bis ca. 15 m hell, Nebel erst ab ca. 20 m, Randlicht an Gegnern.
-- **Tag (Nachmittagssonne):** beste Übersicht, klassisches Arena-Bild, aber weniger Stimmung und mehr sichtbare Details.
+- **Tag:** beste Übersicht, klassisches Arena-Bild, warme Sonne auf Sand.
 
 **Favorit: Retro-3D.** Endgültig entschieden wird per **Stiltest**:
 - 1 Gegner, die Ego-Arme mit Schwert und ein Stück Arenawand in 2 Stilen (Retro-3D vs. stilisiertes Low-Poly). Retro-3D zusätzlich bei Tag und bei Nacht.

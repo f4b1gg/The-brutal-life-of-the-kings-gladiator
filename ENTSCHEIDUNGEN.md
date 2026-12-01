@@ -45,6 +45,7 @@
 | 2026-12-01 | Bestätigt: max. 4 gleichzeitige Nahkampf-Angreifer (Angriffe von hinten 0,3 s langsamer), Speerkämpfer stürmt nur aus dem Sichtfeld, Rückwärtslaufen 80 %, Narben-Körperstellen, HUD, Kamera-Modul, Animations-Strategie, Größe über Gegner-Verhalten spürbar machen | Fabi | – |
 | 2026-12-01 | Bestätigt: Wellen fest geskriptet; in v0.1 kein Boss-Taumeln nach Paraden; Ziel im fertigen Spiel 20–25 min pro Run, ca. 3 h bis zum ersten Sieg | Fabi | Zufällige Wellen |
 | 2026-12-01 | **Konzept v0.1 abgeschlossen**, nächster Schritt M0 | Alle offenen v0.1-Fragen entschieden | – |
+| 2026-12-01 | Tag und Nacht kommen beide im Spiel vor; der genaue Ablauf (Verlauf pro Run oder Zyklus) wird später festgelegt | Fabi: Abwechslung in der einen Arena, Veränderung über die Zeit | Nur Tag; nur Nacht |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
