@@ -4,13 +4,26 @@
 > Kennzeichnung: **[Fabi]** = Fabis Idee · **[Claude]** = Vorschlag/Ergänzung von Claude.
 
 ## Grundidee
-Der König will den Gladiator tot sehen. Ein Run ist ein einziger Tag in der Arena, vom Morgen bis in die Nacht. Der König versucht es den ganzen Tag lang und scheitert. **[Fabi]**
+- **[Fabi]** Zu Beginn ist der Gladiator einfach **der Gladiator des Königs**, sein Champion. Der König jubelt ihm zu. Dass er ihn tot sehen will, ist am Anfang **nicht offensichtlich**. Es zeigt sich erst im Lauf des Tages, als seine Gegner den Gladiator nicht töten können. So bekommt der Titel eine bittere Bedeutung.
+- Ein Run ist ein einziger Tag in der Arena, vom Morgen bis in die Nacht. **[Fabi]**
+
+### Der König trägt Masken **[Claude]**
+Der Jubel am Morgen ist genauso gespielt wie die Verzweiflung im Finale. Das ergibt eine durchgehende Figur: Er zeigt nie, was er wirklich will, bis ihm die Maske im Lauf des Tages entgleitet. Die gespielte Verzweiflung am Ende ist seine letzte Maske.
+
+### Motiv **[Claude, greift die Vision auf: "zu stark, bedroht den Thron"]**
+Das Publikum liebt den Gladiator. Jedes Mal, wenn die Gunst-Leiste voll ist und die Menge seinen Namen ruft, verfinstert sich der König sichtbar. Die Liebe des Volkes macht den Champion zur Gefahr für den Thron. So bekommt das Gunst-System eine Bedeutung in der Story.
+
+### Die Wende: wann merkt der Spieler es? **[Claude]**
+- **Welle 1–2:** Die Gegner sind gewöhnliche Gladiatoren und Gefangene in neutralen Farben (Braun, Grau). Der König jubelt.
+- **Welle 3:** Zum ersten Mal betreten **Soldaten in Purpur und die Hofmagier des Königs** die Arena. Der König hört auf zu klatschen, das Publikum raunt. Ab jetzt ist klar: Er will dich tot sehen. Die Story-Wende passiert über die Zusammensetzung der Gegner, ganz ohne Zwischensequenz.
+- **Passt zu bestehenden Regeln:** Narben gibt es erst ab Welle 3. Der Todestext "Your hatred for the King grows." erscheint also erst, nachdem der Spieler den Verrat gesehen hat, auch im allerersten Run.
+- **Spätere Runs:** Der Spieler weiß Bescheid. Der König lächelt morgens trotzdem, aber mit kleinen Unterschieden (er sieht dich länger an, nickt wissend). Das bereitet den Loop-Twist vor.
 
 ## 1. Der König in der Loge: Gefühle im Tagesverlauf **[Fabi]**
 
 | Tageszeit / Akt | Zustand des Königs |
 |---|---|
-| Morgen | Erhaben, herablassend, lächelt |
+| Morgen | Jubelt seinem Champion zu, erhaben, lächelt (Maske) |
 | Mittag / Nachmittag | Wird nervös, unruhig |
 | Abenddämmerung | Panisch |
 | Nacht (vor dem Finale) | Tobt vor Wut; leitet in den Bosskampf über |

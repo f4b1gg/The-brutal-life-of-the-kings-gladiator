@@ -47,6 +47,8 @@
 | 2026-12-01 | **Konzept v0.1 abgeschlossen**, nächster Schritt M0 | Alle offenen v0.1-Fragen entschieden | – |
 | 2026-12-01 | Tag und Nacht kommen beide im Spiel vor; der genaue Ablauf (Verlauf pro Run oder Zyklus) wird später festgelegt | Fabi: Abwechslung in der einen Arena, Veränderung über die Zeit | Nur Tag; nur Nacht |
 | 2026-12-01 | Story-Entwurf in docs/STORY.md: Gefühle des Königs im Tagesverlauf, Finale mit gespielter Verzweiflung und gefangenem Wurf (Fabi); Details noch offen | Fabi | – |
+| 2026-12-01 | Titel bleibt "The Brutal Life of the King's Gladiator" | Fabi; "Destiny" kollidiert mit der Destiny-Reihe und klingt heldenhaft statt todgeweiht | "The Destiny of the King's Gladiator" |
+| 2026-12-01 | Story: Der Gladiator ist anfangs der Champion des Königs, der König jubelt ihm zu; dass er ihn tot sehen will, zeigt sich erst im Lauf des Tages | Fabi; gibt dem Titel Bedeutung | König will ihn von Anfang an offen tot sehen |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |

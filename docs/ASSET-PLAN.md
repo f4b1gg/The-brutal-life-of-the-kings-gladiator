@@ -66,7 +66,7 @@ Die Tageszeit wechselt im Lauf eines Runs (Details im Parkplatz). Der Stiltest m
 
 1. **Farbsprache ist reserviert:** Goldenes Leuchten = parierbarer Angriff, rotes Leuchten = nicht parierbar. Keine anderen leuchtenden Farben an Gegnern, Waffen oder Effekten (z. B. keine blau glühenden Klingen). Sonst liest der Spieler falsche Warnungen.
 2. **Römisch, nicht mittelalterlich:** Bronzehelme, Tuniken, runde und rechteckige Schilde. Keine Plattenrüstungen, keine Ritter.
-3. **Die Farbe des Königs ist Purpur:** Alle Gegner tragen Purpur, damit sie sich vom Sand abheben und klar "seine" Leute sind.
+3. **Die Farbe des Königs ist Purpur:** Ab der Story-Wende (Welle 3) tragen die Gegner Purpur, damit sie klar "seine" Leute sind. Vorher kämpft man gegen gewöhnliche Gladiatoren und Gefangene in neutralen Farben (Braun, Grau). Wenn Purpur in die Arena kommt, ist der Verrat sichtbar (siehe docs/STORY.md).
 4. **Sandboden, keine Steinfliesen:** Blut und Staub auf Sand sind Teil der Arena-Identität und gut lesbar.
 
 ## 3. Woher die Assets kommen

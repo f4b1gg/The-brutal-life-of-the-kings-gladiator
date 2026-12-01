@@ -160,6 +160,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - Nächste Welle startet, sobald ≤ 10 % der aktuellen Welle leben **oder** der Wellen-Timer abläuft. Keine Pausen.
 - **Während des Riesen-Kampfs** kommt alle 3 s ein Rekrut aus einem normalen Tor. Sonst gäbe es im Berserker gegen den Boss nichts zu töten und damit keine Heilung.
 - Wellen sind **fest geskriptet** (gleiche Zusammensetzung pro Run), damit Muster lernbar sind. Zufall nur bei Upgrade-Karten und Geschenken.
+- Welle 1–2 nur Rekruten und Schildträger. Speerkämpfer und Hofmagier ab Welle 3 (T). Das kostet in v0.1 nichts und bereitet die spätere Story-Wende vor (`docs/STORY.md`).
 - **Maximal 60 Gegner gleichzeitig** (T). In der Ego-Perspektive ist mehr nicht lesbar.
 
 ### Level-up (T)
@@ -290,4 +291,3 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
 | 2 | Grafikstil? | Entscheidung per Stiltest nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit: Retro-3D |
 | 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
-| 4 | Endgültiger Spieltitel? | Arbeitstitel "The Brutal Life of the King's Gladiator" bleibt. Entscheidung spätestens vor der Steam-Seite (Steam-Suche, Domain und Markenregister vorher prüfen) |
