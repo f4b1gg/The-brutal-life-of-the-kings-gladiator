@@ -57,8 +57,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
 - Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 1–3 Treffern.
-- **Größe spürbar machen (S):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
-- **Angriffs-Token (S):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
+- **Größe spürbar machen (F):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
+- **Angriffs-Token (F):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
 ### Arena (F)
 - Ovale, geschlossene Fläche, ca. 60 × 40 m, flacher Boden, 2–4 Säulen als Hindernisse (T).
@@ -69,7 +69,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | Wert | Start |
 |---|---|
 | HP | 100 |
-| Laufgeschwindigkeit | 6,0 m/s vorwärts/seitwärts, 80 % rückwärts (S) |
+| Laufgeschwindigkeit | 6,0 m/s vorwärts/seitwärts, 80 % rückwärts (F) |
 | Größe | 1,3× Gegnergröße, Augenhöhe 2,2 m. Gegner-Köpfe auf ca. 1,7 m → man blickt über die Menge auf Magier in der hinteren Reihe |
 
 ### Ausdauer (F Regel, T Zahlen)
@@ -126,7 +126,7 @@ Belohnung für perfektes Spiel, Gegenstück zur Frustration.
   - Pro Narbe: −4 % Schaden von diesem Gegnertyp (T). Max. 5 Narben pro Typ (= −20 %).
   - Nur wenn der Run mindestens Welle 3 erreicht hat. Frühes Sterben bringt nichts → kein Narben-Farmen.
   - Jede Narbe speichert: Gegnertyp, Run-Nr., erreichte Welle, Datum.
-- **Körperstellen (S):** Rekrut → Unterarme und Handrücken (**im Spiel an den eigenen Händen sichtbar**) · Schildträger → Schultern · Speerkämpfer → Brust und Bauch · Hofmagier → Gesicht und Hals (Brandnarben) · Riese → Rücken. Positionen in `data/scars.csv`.
+- **Körperstellen (F):** Rekrut → Unterarme und Handrücken (**im Spiel an den eigenen Händen sichtbar**) · Schildträger → Schultern · Speerkämpfer → Brust und Bauch · Hofmagier → Gesicht und Hals (Brandnarben) · Riese → Rücken. Positionen in `data/scars.csv`.
 - **Hass** = Anzahl aller Narben (0–25). In v0.1 nur Anzeige und Erzählung, keine eigene Wirkung.
 - **Narben-Ansicht im Menü (F):** Da man im Spiel nur die Hände sieht, zeigt das Menü den ganzen Gladiator.
   - Erreichbar über Hauptmenü und Pausenmenü (Esc).
@@ -148,7 +148,7 @@ Belohnung für perfektes Spiel, Gegenstück zur Frustration.
 
 **Speerkämpfer:** Zwingt zum Parieren.
 - Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen, Kampfschrei), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
-- **Stürmt nur los, wenn er im Sichtfeld des Spielers steht (S).** Der Ansturm ist der Parier-Moment, also muss man ihn sehen können. Hinter dem Spieler positioniert er sich nur.
+- **Stürmt nur los, wenn er im Sichtfeld des Spielers steht (F).** Der Ansturm ist der Parier-Moment, also muss man ihn sehen können. Hinter dem Spieler positioniert er sich nur.
 - Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. Oder per Wurf vorher töten.
 - Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
 - Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
@@ -191,7 +191,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 **Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°). Sichtbar: Hände, Unterarme und Schwert. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
 **Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Wurf · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
-**HUD (S):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt. **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
+**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt. **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)
@@ -250,8 +250,8 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 
 - Engine (F): Godot 4.x (aktuelle stabile Version), GDScript, 3D.
 - Zielplattform: Windows-PC, Maus + Tastatur. Ziel 60 FPS bei 60 Gegnern (Test mit 100 als Reserve).
-- **Kamera als eigenes Modul (S):** eigene Szene `CameraRig`. Alle Ziel-Logik (Wurf, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Saubere Trennung, und Sichtfeld, Augenhöhe und Kamera-Rückstoß lassen sich an einer Stelle tunen.
-- **Animations-Strategie (S):**
+- **Kamera als eigenes Modul (F):** eigene Szene `CameraRig`. Alle Ziel-Logik (Wurf, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Saubere Trennung, und Sichtfeld, Augenhöhe und Kamera-Rückstoß lassen sich an einer Stelle tunen.
+- **Animations-Strategie (F):**
   - Spieler: Es gibt nur Hände, Unterarme und Schwert. Im Prototyp ohne Skelett, alle Bewegungen als Keyframes direkt im Godot-`AnimationPlayer`. Ein Ganzkörper-Modell braucht es nur für die Narben-Ansicht im Menü, und dort nur in einer stehenden Pose.
   - Gegner: In der Ego-Perspektive sind Gegner groß im Bild und ihr Ausholen ist das, was man pariert. **Hier liegt der eigentliche Animationsaufwand.** Alle menschlichen Gegnertypen teilen ein Skelett und einen Grund-Satz (Laufen, Taumeln, Treffer, Betäubt, Tod). Nur die Angriffe sind typ-spezifisch. Das goldene/rote Aufblitzen trägt die Lesbarkeit, damit die Animationen einfacher sein dürfen.
 - Spieltexte auf Englisch, alle Texte aus `data/texts.csv`.
@@ -283,16 +283,10 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 
 ## 12. Offene Fragen (mit Standard)
 
-Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`.
+Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr offen. Die folgenden Fragen betreffen die Zeit nach dem Playtest.
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 1 | Angriffs-Token: höchstens 4 gleichzeitige Nahkampf-Angreifer, Angriffe von hinten 0,3 s langsamer? | Ja. Pflicht für Fairness in der Ego-Perspektive |
-| 2 | Speerkämpfer stürmt nur los, wenn er im Sichtfeld steht? | Ja |
-| 3 | Rückwärtslaufen mit 80 % Tempo? | Ja (üblich in Ego-Spielen, macht Rückwärts-Kiten nicht zu stark) |
-| 4 | Narben-Körperstellen wie in §3 (Rekrut-Narben an den Händen, im Spiel sichtbar)? | Ja |
-| 5 | Bosse und Parade: Taumeln nach mehreren Paraden in Folge? | In v0.1 nein |
-| 6 | Ziel-Run-Länge im fertigen Spiel? | 20–25 min, 3 h = Zeit bis zum ersten Sieg |
-| 7 | Wellen fest geskriptet oder zufällig? | Fest, Zufall nur bei Upgrades und Geschenken |
-| 8 | Animationen: nur CC0 oder Ausnahme für Mixamo? | Erst nach v0.1 relevant |
-| 9 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
+| 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
+| 2 | Grafikstil? | Entscheidung per Stiltest nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit: Retro-3D |
+| 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |

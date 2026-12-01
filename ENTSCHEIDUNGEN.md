@@ -42,6 +42,9 @@
 | 2026-12-01 | Ego-Perspektive nach Bildvergleich bestätigt | Fabi: gewünschtes Spielgefühl, härtere und wuchtigere Angriffe | Third-Person, Draufsicht (Pixel-Art) |
 | 2026-12-01 | Third-Person verworfen | Fabi: Ganzkörper-Animationen für den Spieler (Laufen in alle Richtungen, alle Angriffe, Übergänge) sind zu teuer. Zusätzlich verdeckt der Körper die Bildmitte, wo der Kampf stattfindet | Schulterkamera |
 | 2026-12-01 | Draufsicht (Pixel-Art) verworfen | Ego-Gefühl gewünscht; Parade auf Timing liest sich von oben schlecht; Pixel-Art braucht jede Animation in 8 Richtungen von Hand; Genre voller Vampire-Survivors-Ähnlicher | Schrägsicht 3D, Pixel-Art |
+| 2026-12-01 | Bestätigt: max. 4 gleichzeitige Nahkampf-Angreifer (Angriffe von hinten 0,3 s langsamer), Speerkämpfer stürmt nur aus dem Sichtfeld, Rückwärtslaufen 80 %, Narben-Körperstellen, HUD, Kamera-Modul, Animations-Strategie, Größe über Gegner-Verhalten spürbar machen | Fabi | – |
+| 2026-12-01 | Bestätigt: Wellen fest geskriptet; in v0.1 kein Boss-Taumeln nach Paraden; Ziel im fertigen Spiel 20–25 min pro Run, ca. 3 h bis zum ersten Sieg | Fabi | Zufällige Wellen |
+| 2026-12-01 | **Konzept v0.1 abgeschlossen**, nächster Schritt M0 | Alle offenen v0.1-Fragen entschieden | – |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |

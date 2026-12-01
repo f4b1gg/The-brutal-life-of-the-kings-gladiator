@@ -1,9 +1,9 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-01)
-- Aktueller Meilenstein: M0 (noch nicht begonnen)
-- Was läuft: Konzept v0.1 vollständig, Feature-Freeze aktiv. Entschieden: Godot 4, **Ego-Perspektive**, Parade + Konter, Ausdauer (Tap + Parade kostenlos), Frustration → automatischer Berserker als einzige Heilquelle (Heil-Reserve 70 %), Gunst des Publikums, 5 Gegnertypen inkl. Speerkämpfer, Narben + Hass mit Narben-Ansicht im Menü.
-- Was fehlt / bekannte Fehler: KONZEPT.md §12 Punkt 1–4 (Folgen der Ego-Perspektive) sind Vorschläge (S). Noch kein Godot-Projekt angelegt.
-- Nächster Schritt: Fabi bestätigt §12 Punkt 1–4 → Godot-Projekt anlegen → M0 (Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung)
+- Aktueller Meilenstein: M0 (bereit zum Start)
+- Was läuft: **Konzept v0.1 abgeschlossen**, alle v0.1-Fragen entschieden, Feature-Freeze aktiv. Asset-Plan für die Zeit nach dem Playtest in docs/ASSET-PLAN.md.
+- Was fehlt / bekannte Fehler: Noch kein Godot-Projekt angelegt. Offen für später: Asset-Regel lockern, Grafikstil (Stiltest), Kettenmesser-Details.
+- Nächster Schritt: Daheim Repo nach C:\ClaudeGames\The-brutal-life-of-the-kings-gladiator klonen, Godot 4 (aktuelle stabile Version) installieren, Projekt anlegen → M0 (Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit)
 
 ## Testanleitung (für Fabi)
 1. Noch nichts zu testen. Ab M0 steht hier, wie man das Spiel startet und was man prüfen soll.
@@ -16,3 +16,4 @@
 - 2026-12-01: Kamera auf Ego-Perspektive umgestellt (max. 60 Gegner, Angriffs-Token, Bildrand-Warnungen), Narben-Ansicht im Menü, Tuning-Regel Heilung vor Gegner-Nerf, Bild-Prompts
 - 2026-12-01: Bild-Prompts detailliert (Cleave, Parade, Narben-Ansicht), HUD festgelegt, Debug-Kamera F8 für Ego-/Schulter-Vergleich in M0
 - 2026-12-01: Ego-Perspektive nach Bildvergleich bestätigt, Third-Person und Draufsicht verworfen, Animations-Strategie ergänzt, Debug-Kamera F8 wieder entfernt
+- 2026-12-01: Konzept v0.1 abgeschlossen; Asset-Plan (Stil, Quellen, Sounds, Lizenzen) angelegt; Endlos-Modus nach Balatro-Vorbild im Parkplatz
