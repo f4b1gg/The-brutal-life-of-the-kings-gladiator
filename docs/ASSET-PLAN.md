@@ -62,6 +62,13 @@ Die Tageszeit ist nur Licht und lässt sich im Stiltest billig mitprüfen.
 
 **Um den Stil zu verstehen** (nicht als Vorlage zum Nachbauen; unser Spiel bekommt seinen eigenen Look): Spiele aus dieser Stil-Familie ansehen, z. B. Buckshot Roulette, die kostenlose Demo von Queen's Domain, die Godot PSX Style Demo.
 
+### Stil-Regeln (aus den Bildtests)
+
+1. **Farbsprache ist reserviert:** Goldenes Leuchten = parierbarer Angriff, rotes Leuchten = nicht parierbar. Keine anderen leuchtenden Farben an Gegnern, Waffen oder Effekten (z. B. keine blau glühenden Klingen). Sonst liest der Spieler falsche Warnungen.
+2. **Römisch, nicht mittelalterlich:** Bronzehelme, Tuniken, runde und rechteckige Schilde. Keine Plattenrüstungen, keine Ritter.
+3. **Die Farbe des Königs ist Purpur:** Alle Gegner tragen Purpur, damit sie sich vom Sand abheben und klar "seine" Leute sind.
+4. **Sandboden, keine Steinfliesen:** Blut und Staub auf Sand sind Teil der Arena-Identität und gut lesbar.
+
 ## 3. Woher die Assets kommen
 
 | Bereich | Weg |
