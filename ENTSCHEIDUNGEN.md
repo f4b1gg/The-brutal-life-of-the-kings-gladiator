@@ -13,10 +13,21 @@
 | 2026-12-01 | Parade + Konter statt Dash | Fabi: Jeder Gegner trägt eine Waffe, ein Champion weicht nicht aus, Konter belohnt Timing mit hohem Schaden | Dash/Ausweichrolle |
 | 2026-12-01 | Ausdauer statt Mana: Tap kostet nie etwas, alle Fähigkeiten kosten Ausdauer, nur passive Regeneration | Fabi: klarer Rhythmus aus Fähigkeits-Phase und Tap-Phase | Mana; Builder/Spender (Tap lädt Ausdauer auf) |
 | 2026-12-01 | Kill-Heal = Heilfaktor × Max-HP des getöteten Gegners; Einzelziel-Angriffe heilen mehr pro Kill als Flächenangriffe | Fabi: Starke Gegner heilen mehr, Waffen unterscheiden sich auch in der Heilung | +1 HP fest; % der Spieler-Max-HP mit Sekunden-Deckel |
-| 2026-12-01 | Frustration = Leiste im Run, füllt sich durch erlittenen Schaden, voll → Berserker | Fabi: Berserker wird zur Comeback-Mechanik, Builds um den Berserker werden möglich | Berserker mit festem Cooldown; Frustration nur als Meta-Wert pro Tod |
+| 2026-12-01 | Frustration = Leiste im Run, füllt sich durch erlittenen Schaden, voll → Berserker (Leiste heißt jetzt **Hass**, siehe unten) | Fabi: Berserker wird zur Comeback-Mechanik, Builds um den Berserker werden möglich | Berserker mit festem Cooldown; Frustration nur als Meta-Wert pro Tod |
 | 2026-12-01 | Anforderung: Absichtlich Schaden nehmen darf sich nie lohnen (kein Vollheilen per Berserker) | Fabi | – |
 | 2026-12-01 | Anforderung: Ein Wert wird über den Tod hinaus übernommen, macht es etwas leichter, aber nicht zu stark | Fabi | Komplett ohne Meta-Progression |
-| 2026-12-01 | Upgrade "Frustration-Aufbau" (Jähzorn) für Berserker-Builds | Fabi | – |
+| 2026-12-01 | Upgrade "Frustration-Aufbau" (Jähzorn, jetzt: Hass-Aufbau) für Berserker-Builds | Fabi | – |
+| 2026-12-01 | Kamera fest ausgerichtet, dreht nicht mit dem Spieler | Fabi bestätigt; Rundumsicht beim Kiten | Mitdrehende Kamera |
+| 2026-12-01 | Parade pariert im Fenster alle Nahkampftreffer von vorne (Horden-Regel) | Fabi bestätigt; Einzel-Parade ist gegen 30 Angreifer wertlos | Parade gegen genau einen Angriff |
+| 2026-12-01 | Parade kostet keine Ausdauer, Strafe für Fehlparade ist 0,4 s Erholung | Fabi bestätigt; sonst in der Tap-Phase wehrlos | Parade kostet Ausdauer |
+| 2026-12-01 | Keine Ziel-Begrenzung für Kill-Heal; stattdessen Heil-Reserve (max. 50 % des erlittenen Schadens zurückholbar) | Fabi bestätigt; erfüllt die Anti-Exploit-Anforderung mit einer Regel | Max. 10 Ziele pro Schlag |
+| 2026-12-01 | Hass-Leiste füllt sich durch Treffer und Paraden (+5 % pro Parade) | Fabi; auch Spieler, die kaum getroffen werden, erreichen den Berserker | Nur durch Treffer |
+| 2026-12-01 | Berserker bricht bei 100 % Hass automatisch aus | Fabi: Wut ist unfreiwillig. Auslöser ist ein Treffer/eine Parade, also sind Gegner in der Nähe; kein Horten | Manuell per Q |
+| 2026-12-01 | Berserker: +Schaden, +Angriffstempo, +Laufgeschwindigkeit, Ausdauer voll, Heilung durch Kills | Fabi | – |
+| 2026-12-01 | Der Berserker ist die einzige Heilquelle im Spiel | Fabi: mehr Heilquellen wären zu viel | Publikum wirft Heilung |
+| 2026-12-01 | Gunst des Publikums = Belohnung für perfektes Spiel; Geschenke sind Essen/Trinken mit Buffs, keine Heilung | Fabi: Gegenstück zum Hass (Leiden → Berserker, Perfektion → Publikum) | Publikum wirft Heilung und Buffs |
+| 2026-12-01 | Schockwelle über Upgrade "Sprungschlag" statt eigener Sprungtaste | Fabi bestätigt; flacher Boden, Sprunghöhe aus Schrägsicht schlecht lesbar, keine zweite Abwehr-Aktion | Eigene Sprungtaste |
+| 2026-12-01 | Berserker füllt beim Ausbruch die Ausdauer auf | Fabi bestätigt | – |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
