@@ -290,3 +290,4 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
 | 2 | Grafikstil? | Entscheidung per Stiltest nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit: Retro-3D |
 | 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
+| 4 | Endgültiger Spieltitel? | Arbeitstitel "The Brutal Life of the King's Gladiator" bleibt. Entscheidung spätestens vor der Steam-Seite (Steam-Suche, Domain und Markenregister vorher prüfen) |
