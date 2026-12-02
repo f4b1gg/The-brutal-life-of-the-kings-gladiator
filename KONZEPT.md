@@ -57,7 +57,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
 - Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 2–3 Treffern.
-- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Stoß oder Tap, oder 3 Taps). Ausnahmen: der Konter, und ein voll aufgeladener Stoß tötet einen Magier. Später im Run wachsen Schaden und Abklingzeiten so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
+- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Stoß oder Tap, oder 3 Taps). Ausnahmen: der Konter, und ein voll aufgeladener Stoß tötet einen Magier. Später im Run wächst der Schaden so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
 - **Größe spürbar machen (F):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
 - **Angriffs-Token (F):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
@@ -76,13 +76,14 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Ausdauer (F Regel, T Zahlen)
 - Max. 100, regeneriert nur passiv mit 8/s.
 - **Tap-Schlag und Parade kosten nie Ausdauer.** Alle anderen Fähigkeiten kosten Ausdauer. Rhythmus: Fähigkeiten nutzen, bis die Ausdauer leer ist → Tap- und Parade-Phase, während sie sich auffüllt.
+- **Keine Abklingzeiten (F, Fabi 2026-12-02):** Fähigkeiten hängen nur an der Ausdauer. Solange sie reicht, darf man sie spammen, z. B. 2–3 Stöße hintereinander, um schnell an einen Magier zu kommen. Dann ist die Ausdauer leer, aber der Magier tot.
 
 ### Zweihandschwert (F Bewegungsset, T Zahlen)
 | Aktion | Eingabe | Werte |
 |---|---|---|
 | Tap-Schlag | LMB kurz | 24 Schaden (3 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
 | Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 30 → 60 Schaden, Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
-| Stoß-Dash | RMB (halten = aufladen) | Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 20 Schaden, voll 7 m und 55 Schaden (tötet einen Magier, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), Abklingzeit 3 s. RMB während eines Schlags wird gemerkt |
+| Stoß-Dash | RMB (halten = aufladen) | Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 20 Schaden, voll 7 m und 55 Schaden (tötet einen Magier, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -179,7 +180,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Sammelradius | Werte | +0,8 m | 3 |
   | Cleave-Radius | Waffe | +0,4 m | 5 |
   | Cleave-Schaden | Waffe | +15 % | 5 |
-  | Stoß-Abklingzeit | Waffe | −0,5 s | 4 |
+  | ~~Stoß-Abklingzeit~~ (Stoß hat seit 2026-12-02 keine Abklingzeit mehr; Ersatz offen, Vorschlag: Stoß-Ausdauerkosten −3, Entscheidung vor M6) | Waffe | ~~−0,5 s~~ | 4 |
   | **Jähzorn** | Verhalten | Frustration-Aufbau +20 % | 5 |
   | **Blutrausch** | Verhalten | Jeder Kill im Berserker verlängert ihn um 0,25 s (max. +6 s pro Berserker) | 3 |
   | **Vergeltung** | Verhalten | Erfolgreiche Parade gibt 10 Ausdauer zurück | 3 |
@@ -194,7 +195,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 **Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°, der Spieler wählt frei). Sichtbar: Hände, Unterarme und Schwert, gezeichnet mit festem eigenem Sichtfeld, damit sie bei jedem Regler-Wert gleich im Bild sitzen. Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
 **Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Stoß (halten = aufladen) · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
-**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle (bis dahin: Kill-Zähler mit „+N“ für Kills auf einen Schlag, Test-Hilfe auf Fabis Wunsch) · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave und rechts daneben der Bogen des Stoßes (Aufladen, danach Abklingzeit) · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
+**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle (bis dahin: Kill-Zähler mit „+N“ für Kills auf einen Schlag, Test-Hilfe auf Fabis Wunsch) · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave und rechts daneben der Bogen des Stoßes (Aufladen; rot = zu wenig Ausdauer) · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)

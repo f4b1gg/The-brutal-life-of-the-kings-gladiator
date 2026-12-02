@@ -7,6 +7,8 @@ extends Node3D
 ##                die Wucht reißt den Gladiator mit. Je länger geladen, desto weiter und stärker.
 ##                Tippen geht immer (kurz und schwach, gleiche Ausdauer). Hält am ersten Gegner an
 ##                und trifft nur ihn. Keine Unverwundbarkeit (Parade statt Ausweichen, ENTSCHEIDUNGEN).
+## Keine Abklingzeiten (Fabi 2026-12-02): Alles hängt nur an der Ausdauer. Solange sie reicht,
+## darf man spammen, z. B. 2–3 Stöße hintereinander, um an einen Magier zu kommen.
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
@@ -37,7 +39,6 @@ var _hit_time := 0.0
 var _pending_hit := Callable()
 var _buffered_tap := false
 var _buffered_thrust := false
-var _thrust_cooldown := 0.0
 var _thrust_damage := 0.0
 var _thrust_direction := Vector2.ZERO
 var _thrust_landed := false
@@ -71,7 +72,6 @@ func reset() -> void:
 	_pending_hit = Callable()
 	_buffered_tap = false
 	_buffered_thrust = false
-	_thrust_cooldown = 0.0
 	_set_glow(0.0)
 	_animation.play("rest")
 
@@ -91,10 +91,6 @@ func get_thrust_charge() -> float:
 	return _thrust_level() if _state == State.THRUST_CHARGING and _charge_shown else -1.0
 
 
-func get_thrust_cooldown() -> float:
-	return _thrust_cooldown
-
-
 func can_afford_cleave() -> bool:
 	return _stamina.has(Balance.get_float("sword.cleave.stamina_cost"))
 
@@ -106,7 +102,6 @@ func can_afford_thrust() -> bool:
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
-	_thrust_cooldown = maxf(0.0, _thrust_cooldown - delta)
 	match _state:
 		State.READY:
 			if Input.is_action_just_pressed("thrust"):
@@ -236,9 +231,9 @@ func _hit_cleave(damage: float, radius: float) -> void:
 
 # --- Stoß-Dash (RMB) ---
 
-## Startet das Aufladen, wenn die Abklingzeit vorbei ist und die Ausdauer reicht.
+## Startet das Aufladen, wenn die Ausdauer reicht.
 func _try_start_thrust() -> bool:
-	if _thrust_cooldown > 0.0 or not can_afford_thrust():
+	if not can_afford_thrust():
 		return false
 	_set_glow(0.0)
 	_state = State.THRUST_CHARGING
@@ -278,7 +273,6 @@ func _release_thrust() -> void:
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_landed = false
 	_thrust_recover = Balance.get_float("sword.thrust.recover_time")
-	_thrust_cooldown = Balance.get_float("sword.thrust.cooldown")
 	_buffered_tap = false
 	_buffered_thrust = false
 	_state = State.THRUSTING

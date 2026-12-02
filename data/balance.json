@@ -29,12 +29,12 @@
       "show_charge_after": 0.12, "hit_time": 0.11, "duration": 0.5, "knockback": 2.5
     },
     "thrust": {
-      "_hinweis": "RMB = Stoß-Dash (Fabi 2026-12-02, Vorbild Langschwert in The Finals). RMB halten lädt auf, Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Tippen geht immer, kostet gleich viel Ausdauer, ist aber kürzer und schwächer. Hält am ersten Gegner auf dem Weg an und trifft nur ihn. Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
+      "_hinweis": "RMB = Stoß-Dash (Fabi 2026-12-02, Vorbild Langschwert in The Finals). RMB halten lädt auf, Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Tippen geht immer, kostet gleich viel Ausdauer, ist aber kürzer und schwächer. Hält am ersten Gegner auf dem Weg an und trifft nur ihn. Keine Unverwundbarkeit, keine Abklingzeit (Fabi 2026-12-02: alles hängt an der Ausdauer, Stöße dürfen gespammt werden). hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
       "full_hold": 0.8, "show_charge_after": 0.12,
       "distance_min": 2.5, "distance_max": 7.0, "speed": 28.0,
       "damage_min": 20.0, "damage_max": 55.0,
       "hit_reach": 0.4, "hit_arc_deg": 70.0, "knockback": 1.0,
-      "stamina_cost": 20.0, "cooldown": 3.0, "recover_time": 0.18
+      "stamina_cost": 20.0, "recover_time": 0.18
     }
   },
 
@@ -86,7 +86,7 @@
     "stamina_color": "#d4a017",
     "bar_back_color": "#00000099",
     "indicator": {
-      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Stoß aufladen (RMB halten, blinkt bei voll), danach Abklingzeit (blinkt, wenn wieder bereit).",
+      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Stoß aufladen (RMB halten, blinkt bei voll), rot = zu wenig Ausdauer für den Stoß.",
       "ring_radius_px": 17.0, "ring_width_px": 3.0,
       "back_color": "#00000070",
       "charge_color": "#e8e8e8",
@@ -95,7 +95,6 @@
       "no_stamina_color": "#c0392b",
       "tick_color": "#ffffffd0",
       "thrust_arc_radius_px": 26.0, "thrust_arc_width_px": 3.0, "thrust_arc_span_deg": 70.0,
-      "thrust_cooldown_color": "#e8e8e8c0",
       "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff"
     },
     "kill_counter": {

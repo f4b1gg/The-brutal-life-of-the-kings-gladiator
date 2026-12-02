@@ -71,7 +71,7 @@ func _ready() -> void:
 	await _save("ring_full.png")
 	Input.action_release("attack")
 	await wait(0.7)
-	# Stoß aufladen (Bogen rechts), dann zustoßen: Dash auf den Gegner vorne, danach Abklingzeit.
+	# Stoß aufladen (Bogen rechts), dann zustoßen: Dash auf den Gegner vorne.
 	Input.action_press("thrust")
 	await wait(0.4)
 	await _save("thrust_charging.png")
@@ -79,7 +79,7 @@ func _ready() -> void:
 	await _save("thrust_full.png")
 	Input.action_release("thrust")
 	await wait(0.6)
-	await _save("thrust_cooldown.png")
+	await _save("thrust_after.png")
 	_save_sheet("sheet.png")
 	get_tree().quit()
 

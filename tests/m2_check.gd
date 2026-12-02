@@ -175,15 +175,13 @@ func _run() -> void:
 	check("… in Blickrichtung", _flat(_player.global_position - Vector3(start.x, 0.0, start.z)).normalized().dot(_rig.get_view_forward()) > 0.99)
 	check("Stoß kostet %.0f Ausdauer" % THRUST_COST, _stamina.current > 100.0 - THRUST_COST - 1.0 and _stamina.current < 100.0 - THRUST_COST + 6.0, "%.1f" % _stamina.current)
 	check("Danach wieder bereit", _sword.get_state() == Sword.State.READY)
+	# Keine Abklingzeit (Fabi): Stöße gehen direkt hintereinander, solange die Ausdauer reicht.
 	start = _flat(_player.global_position)
-	await _press_thrust()
-	await wait(0.4)
-	check("Abklingzeit: zweiter Stoß geht nicht sofort", _flat(_player.global_position).distance_to(start) < 0.05, "noch %.1f s" % _sword.get_thrust_cooldown())
-	while _sword.get_thrust_cooldown() > 0.0:
-		await get_tree().physics_frame
-	await _press_thrust()
-	await wait(0.4)
-	check("Nach der Abklingzeit geht der Stoß wieder", _flat(_player.global_position).distance_to(start) > DASH_MIN - 0.3)
+	for k in 2:
+		await _press_thrust()
+		await wait(0.4)
+	moved = _flat(_player.global_position).distance_to(start)
+	check("Keine Abklingzeit: 2 Stöße direkt hintereinander = %.1f m" % (2.0 * DASH_MIN), absf(moved - 2.0 * DASH_MIN) < 0.5, "%.2f m" % moved)
 
 	print("--- Stoß voll aufgeladen ---")
 	await _reset_scene()
@@ -327,13 +325,11 @@ func _run() -> void:
 	check("Voll aufgeladen: Bogen meldet voll und blinkt", indicator.get_state()["thrust_full"] and indicator.get_state()["flashing"])
 	Input.action_release("thrust")
 	await wait(0.6)
-	check("Nach dem Stoß: Bogen zeigt die Abklingzeit", indicator.get_state()["thrust_visible"] and not indicator.get_state()["thrust_charging"])
-	while _sword.get_thrust_cooldown() > 0.0:
-		await get_tree().physics_frame
+	await wait(0.3)
+	check("Nach dem Stoß: Bogen weg (keine Abklingzeit)", not indicator.get_state()["thrust_visible"])
+	_stamina.current = 5.0
 	await frames(2)
-	check("Abklingzeit vorbei: Bogen blinkt", indicator.get_state()["flashing"])
-	await wait(0.4)
-	check("… und verschwindet dann", not indicator.get_state()["thrust_visible"])
+	check("Zu wenig Ausdauer: Bogen sichtbar (rot)", indicator.get_state()["thrust_visible"])
 
 	print("--- Schwert-Haltung und Sichtfeld ---")
 	await _reset_scene()
