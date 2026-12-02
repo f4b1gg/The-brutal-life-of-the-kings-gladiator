@@ -26,7 +26,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | "Mein Tod war fair" (ja/nein) | ≥ 70 % ja. **Wichtigster Messwert für die Ego-Perspektive** |
 | "Ich wurde von hinten getroffen, ohne es kommen zu sehen" (ja/nein) | ≤ 30 % ja |
 | Übelkeit / Kopfschmerzen beim Spielen | kein Tester |
-| Jeder Angriff (Tap, Cleave, Wurf, Konter) wird genutzt | jeder ≥ 10 % aller Kills |
+| Jeder Angriff (Tap, Cleave, Stoß, Konter) wird genutzt | jeder ≥ 10 % aller Kills |
 | Erfolgreiche Paraden | Median ≥ 1 pro Minute |
 | Speer-Anstürme pariert oder ausgewichen (nicht getroffen) | ≥ 50 % ab dem 2. Run |
 | Berserker ausgelöst | Median ≥ 3 pro Run |
@@ -57,7 +57,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
 - Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 2–3 Treffern.
-- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Rückweg des Wurfs, oder 3 Taps). Einzige Ausnahme ist der Konter. Später im Run wachsen Schaden und Abklingzeiten so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
+- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Stoß oder Tap, oder 3 Taps). Ausnahmen: der Konter, und ein voll aufgeladener Stoß tötet einen Magier. Später im Run wachsen Schaden und Abklingzeiten so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
 - **Größe spürbar machen (F):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
 - **Angriffs-Token (F):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
@@ -82,8 +82,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 |---|---|---|
 | Tap-Schlag | LMB kurz | 24 Schaden (3 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
 | Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 30 → 60 Schaden, Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
-| Wurf | RMB | Fliegt geradeaus zum Punkt unter dem Fadenkreuz, **ohne Reichweitengrenze** (48 m/s): erster Gegner, Boden, Säule oder Mauer, auch nach oben. Auf einen Gegner gezielt, fliegt es ihm nach; über die Mauer geworfen, kommt es sofort zurück. 40 Schaden beim Einschlag, steckt 0,8 s, dann Rückzug (40 m/s) mit 15 Schaden an allem auf der Linie. 20 Ausdauer, Cooldown 4 s |
-| Ohne Schwert | LMB während Wurf | Faustschlag, 12 Schaden |
+| Stoß-Dash | RMB (halten = aufladen) | Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 20 Schaden, voll 7 m und 55 Schaden (tötet einen Magier, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), Abklingzeit 3 s. RMB während eines Schlags wird gemerkt |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -103,7 +102,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ### Kill-Heal (F)
 - **Der Berserker ist die einzige Heilquelle im Spiel.** Heilung pro Kill = Heilfaktor × Max-HP des getöteten Gegners.
-- Heilfaktor je Angriff (T): Tap 40 % · Konter 60 % · Wurf 40 % · Cleave 15 % pro Gegner. Einzelziel heilt mehr pro Kill, Fläche weniger. **In M5 neu tunen:** Rekruten haben seit 2026-12-02 70 statt 20 HP, die Heilung pro Kill wäre sonst 3,5× so hoch. Die Heil-Reserve deckelt sie aber ohnehin.
+- Heilfaktor je Angriff (T): Tap 40 % · Konter 60 % · Stoß 40 % · Cleave 15 % pro Gegner. Einzelziel heilt mehr pro Kill, Fläche weniger. **In M5 neu tunen:** Rekruten haben seit 2026-12-02 70 statt 20 HP, die Heilung pro Kill wäre sonst 3,5× so hoch. Die Heil-Reserve deckelt sie aber ohnehin.
 - **Heil-Reserve (Anti-Exploit):** Im Berserker kann man höchstens **70 %** (T) des Schadens zurückholen, der seit dem letzten Berserker erlitten wurde. Anzeige: dunkelroter, "zurückholbarer" Abschnitt in der HP-Leiste (Vorbild: Rally-System aus Bloodborne). Solange der Wert unter 100 % liegt, ist absichtlich Schaden nehmen immer ein Netto-Verlust.
 - Rechnung: Pro Frustration-Zyklus verliert man netto `67 × (1 − Reserve)` HP. Bei 70 % sind das 20 HP, also ca. 5 Zyklen bis zum Tod. Ist das im Playtest zu wenig, wird nach der Tuning-Regel die Reserve erhöht (z. B. 80 % → 13 HP pro Zyklus), nicht der Gegnerschaden gesenkt.
 - Keine Begrenzung auf eine Anzahl Ziele: Die Heil-Reserve deckelt die Gesamtheilung, die Ausdauerkosten deckeln das Cleave-Tempo.
@@ -111,7 +110,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Gunst des Publikums (F)
 Belohnung für perfektes Spiel, Gegenstück zur Frustration.
 - Leiste 0–100, startet jeden Run bei 0.
-- Füllt sich (T): erfolgreiche Parade +5 · Konter-Kill +5 · Wurf-Kill an einem Magier +5 · Mehrfach-Kill (≥ 5 Kills innerhalb 1 s) +8 · jeder andere Kill +0,5.
+- Füllt sich (T): erfolgreiche Parade +5 · Konter-Kill +5 · Stoß-Kill an einem Magier +5 · Mehrfach-Kill (≥ 5 Kills innerhalb 1 s) +8 · jeder andere Kill +0,5.
 - **Jeder erlittene Treffer halbiert die Gunst.** Das Publikum will eine saubere Vorstellung.
 - Bei 100: Jubelsturm, ein Geschenk fliegt im Bogen in die Arena (landet 3–5 m vor dem Spieler **im Sichtfeld**, liegt 8 s, Aufheben durch Drüberlaufen), Gunst springt auf 0.
 - **Geschenke (nur Buffs, keine Heilung), je 12 s (T), zufällig:**
@@ -144,7 +143,7 @@ Belohnung für perfektes Spiel, Gegenstück zur Frustration.
 | Rekrut (Futter) | 70 | 3,5 m/s | 8 pro Schlag, 1 s | ja | Läuft direkt auf Spieler zu |
 | Schildträger | 80 | 2,5 m/s | 20 pro Schlag, 1,5 s | ja | Halber Rückstoß, Frontschild halbiert Tap-Schaden |
 | **Speerkämpfer** | 40 | 3,0 m/s, Ansturm 10 m/s | Ansturm 25 + 2 m Rückstoß; danach Stich 10 pro 1,2 s | ja | Siehe unten |
-| Hofmagier (Caster) | 50 | 3,0 m/s | 15 pro Geschoss | nein | Hält 10–14 m Abstand und weicht der Menge aus (steht dahinter, nie mittendrin). Geschoss alle 3 s, 8 m/s, gut sichtbar. Ein Wurf tötet ihn (Einschlag 40 + Rückweg 15) |
+| Hofmagier (Caster) | 50 | 3,0 m/s | 15 pro Geschoss | nein | Hält 10–14 m Abstand und weicht der Menge aus (steht dahinter, nie mittendrin). Geschoss alle 3 s, 8 m/s, gut sichtbar. Ein voll aufgeladener Stoß tötet ihn (Stoß 55, alt: Einschlag 40 + Rückweg 15) |
 | **Der Riese** (Boss) | 1500 | 2,0 m/s | 30–50 | nur Schwung | Stampfer (Kreis 4 m, 1,2 s Vorwarnung, rot), Schwung (Bogen 180°, 0,9 s, golden), Steinwurf (Zielkreis, 1,5 s, rot) |
 
 HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 2026-12-02 (Rekrut 20 HP) und werden beim Bau (M4/M7) an die neuen Rekruten-HP angepasst.
@@ -152,7 +151,7 @@ HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 
 **Speerkämpfer:** Zwingt zum Parieren.
 - Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen, Kampfschrei), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
 - **Stürmt nur los, wenn er im Sichtfeld des Spielers steht (F).** Der Ansturm ist der Parier-Moment, also muss man ihn sehen können. Hinter dem Spieler positioniert er sich nur.
-- Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. Oder per Wurf vorher töten.
+- Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. Oder per Stoß vorher töten.
 - Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
 - Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
 
@@ -180,7 +179,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Sammelradius | Werte | +0,8 m | 3 |
   | Cleave-Radius | Waffe | +0,4 m | 5 |
   | Cleave-Schaden | Waffe | +15 % | 5 |
-  | Wurf-Cooldown | Waffe | −0,5 s | 4 |
+  | Stoß-Abklingzeit | Waffe | −0,5 s | 4 |
   | **Jähzorn** | Verhalten | Frustration-Aufbau +20 % | 5 |
   | **Blutrausch** | Verhalten | Jeder Kill im Berserker verlängert ihn um 0,25 s (max. +6 s pro Berserker) | 3 |
   | **Vergeltung** | Verhalten | Erfolgreiche Parade gibt 10 Ausdauer zurück | 3 |
@@ -194,18 +193,18 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 ## 4. Steuerung und Spielgefühl (Juice-Liste)
 
 **Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°, der Spieler wählt frei). Sichtbar: Hände, Unterarme und Schwert, gezeichnet mit festem eigenem Sichtfeld, damit sie bei jedem Regler-Wert gleich im Bild sitzen. Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
-**Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Wurf · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
-**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave und rechts daneben der Abklingzeit-Bogen des Wurfs · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
+**Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Stoß (halten = aufladen) · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
+**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle (bis dahin: Kill-Zähler mit „+N“ für Kills auf einen Schlag, Test-Hilfe auf Fabis Wunsch) · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave und rechts daneben der Bogen des Stoßes (Aufladen, danach Abklingzeit) · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)
 2. Goldenes/rotes Aufblitzen vor gegnerischen Angriffen + Bildrand-Pfeile und Richtungston für Angriffe außerhalb des Sichtfelds
 3. Parade: Funken, metallischer Klang, Hitstop 0,08 s, 0,1 s Zeitlupe, Schwert federt im Bild zurück
-4. Rückstoß: Tap 0,5 m, Cleave 2,5 m, Rückzug-Wurf 1 m, Parade 1 m
+4. Rückstoß: Tap 0,5 m, Cleave 2,5 m, Stoß 1 m, Parade 1 m. Tote Gegner kippen vom Treffer weg um (eingebaut 2026-12-02, Fabi: „sonst sehe ich nicht, ob er tot ist“)
 5. Hitstop nur bei Cleave-Treffer (0,06 s), Konter, kritischem Treffer und Elite-/Boss-Kill; global max. einmal pro 0,15 s
 6. Kamera-Rückstoß **sparsam**: nur kurze Dreh-Kicks (max. 1,5°), kein Positions-Wackeln (Übelkeit in Ego-Perspektive). Stärke im Menü regelbar. Anlässe: Cleave, Konter, Phalanx-Parade, Riese-Stampfer, Berserker-Ausbruch
 7. Schwert und Hände sichtbar schwingen; Lade-Anzeige beim Halten (Klinge glüht und Ring am Fadenkreuz, beides schon da; Ton steigt)
-8. Schwertspur beim Schlag, Wurflinie beim Rückzug
+8. Schwertspur beim Schlag, Staub- oder Windspur beim Stoß-Dash
 9. Treffergeräusch mit zufälliger Tonhöhe ±10 %
 10. Speerkämpfer: Kampfschrei beim Speer-Senken, Staubspur im Ansturm
 11. Frustration ab 80 %: Leiste pulsiert, tiefes Knurren, Bildränder dunkeln ein (Vorwarnung vor dem Ausbruch)
@@ -227,7 +226,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 1. Arena (Graukasten) + Ego-Kamera + Maus-Blick + Fadenkreuz + Bewegung, Regler für Sichtfeld und Mausempfindlichkeit
 2. Gegner-Grundgerüst: Steering, Separation (räumliches Raster), Kontaktschaden als Platzhalter
 3. Performance-Test mit 100 Gegnern
-4. Schwert mit sichtbaren Händen: Tap → Cleave → Wurf/Rückzug, Ausdauer
+4. Schwert mit sichtbaren Händen: Tap → Cleave → Stoß-Dash, Ausdauer
 5. HP, Tod, Neustart
 6. Gegner-Angriffe mit Vorwarnung (golden/rot), Angriffs-Token, Bildrand-Pfeile + Richtungston, Parade + Konter
 7. Wellen-System aus `waves.csv`, Tore
@@ -247,14 +246,14 @@ Premium auf Steam, einmaliger Kaufpreis, keine Mikrotransaktionen. Preis wird na
 ## 8. Analytics (Stub)
 
 Lokale Datei `user://runs.jsonl`, eine Zeile pro Run:
-`{datum, run_nr, dauer_s, welle_erreicht, todesursache, toedlicher_treffer_aus_sichtfeld (ja/nein), narben_vorher{typ:anzahl}, neue_narbe, gewaehlte_upgrades[], treffer_erlitten{im_sichtfeld, ausserhalb}, paraden{erfolg,fehl}, speer_anstuerme{pariert,ausgewichen,getroffen}, berserker_ausbrueche, hp_zurueckgeholt, geschenke{wein,fleisch,trauben}, kills_pro_angriff{tap,cleave,wurf,konter,sprungschlag}}`.
+`{datum, run_nr, dauer_s, welle_erreicht, todesursache, toedlicher_treffer_aus_sichtfeld (ja/nein), narben_vorher{typ:anzahl}, neue_narbe, gewaehlte_upgrades[], treffer_erlitten{im_sichtfeld, ausserhalb}, paraden{erfolg,fehl}, speer_anstuerme{pariert,ausgewichen,getroffen}, berserker_ausbrueche, hp_zurueckgeholt, geschenke{wein,fleisch,trauben}, kills_pro_angriff{tap,cleave,stoss,konter,sprungschlag}}`.
 Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive: Wie viele Treffer kommen von außerhalb des Sichtfelds? Keine Netzwerk-Übertragung in v0.1.
 
 ## 9. Technische Vorgaben
 
 - Engine (F): Godot 4.x (aktuelle stabile Version), GDScript, 3D.
 - Zielplattform: Windows-PC, Maus + Tastatur. Ziel 60 FPS bei 60 Gegnern (Test mit 100 als Reserve).
-- **Kamera als eigenes Modul (F):** eigene Szene `CameraRig`. Alle Ziel-Logik (Wurf, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Saubere Trennung, und Sichtfeld, Augenhöhe und Kamera-Rückstoß lassen sich an einer Stelle tunen.
+- **Kamera als eigenes Modul (F):** eigene Szene `CameraRig`. Alle Ziel-Logik (Stoß-Richtung, Sprungschlag, Parier-Richtung, Bildrand-Pfeile) fragt nur über eine Funktion (`get_aim_ray()`, `get_view_forward()`) ab, nie direkt die Kamera. Saubere Trennung, und Sichtfeld, Augenhöhe und Kamera-Rückstoß lassen sich an einer Stelle tunen.
 - **Animations-Strategie (F):**
   - Spieler: Es gibt nur Hände, Unterarme und Schwert. Im Prototyp ohne Skelett, alle Bewegungen als Keyframes direkt im Godot-`AnimationPlayer`. Ein Ganzkörper-Modell braucht es nur für die Narben-Ansicht im Menü, und dort nur in einer stehenden Pose.
   - Gegner: In der Ego-Perspektive sind Gegner groß im Bild und ihr Ausholen ist das, was man pariert. **Hier liegt der eigentliche Animationsaufwand.** Alle menschlichen Gegnertypen teilen ein Skelett und einen Grund-Satz (Laufen, Taumeln, Treffer, Betäubt, Tod). Nur die Angriffe sind typ-spezifisch. Das goldene/rote Aufblitzen trägt die Lesbarkeit, damit die Animationen einfacher sein dürfen.
@@ -270,7 +269,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 |---|---|---|
 | M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter |
 | M1 | Performance-Test: 100 Kapsel-Gegner verfolgen den Spieler | ≥ 60 FPS mit F4-Anzeige, keine Gegner-Klumpen |
-| M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff trifft Rekruten, keiner tötet sie allein (3 Taps oder voller Cleave + Rückweg); ein Wurf tötet einen Magier; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
+| M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff trifft Rekruten, keiner tötet sie allein (3 Taps oder voller Cleave + Stoß); voller Stoß hält am ersten Gegner und tötet einen Magier; tote Gegner kippen um; Ausdauer leer → Cleave und Stoß gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag; **jeder Angriff von außerhalb des Sichtfelds wird vorher per Pfeil und Ton angezeigt** |
 | M4 | Wellen aus CSV, 4 Gegnertypen, Tore | 8 Wellen laufen ohne Pause durch; Magier halten Abstand; Phalanx-Ansturm mit einer Parade stoppbar; Speerkämpfer stürmt nie von hinten; **Test: in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s** |
 | M5 | XP, Level-up, Frustration + automatischer Berserker + Kill-Heal mit Heil-Reserve | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher |
@@ -299,7 +298,7 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 4 | **Wo stehen die Hofmagier?** (Fabi, 2026-12-02: „relativ weit außen, nie in der Gruppe, immer dahinter“, als Platzhalter umgesetzt: Magier weichen der Menge aus. Offen bleibt, ob sie später „aus der Tribüne“ kommen.) (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten | (a) wie in §3 |
+| 4 | **Wo stehen die Hofmagier?** (Fabi, 2026-12-02: „relativ weit außen, nie in der Gruppe, immer dahinter“, als Platzhalter umgesetzt: Magier weichen der Menge aus. Offen bleibt, ob sie später „aus der Tribüne“ kommen.) (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten (einen Wurf gibt es seit 2026-12-02 nur noch beim Rundschild, #9) | (a) wie in §3 |
 | 5 | **Bogenschütze** als zusätzlicher Fernkämpfer in der Arena: steht ca. 1,8–2× so weit weg wie die Magier, lädt sichtbar auf, der Pfeil trifft immer, außer man pariert rechtzeitig. Hängt an #4: Ziehen die Magier auf die Tribüne, fehlt in der Arena die Fernschaden-Quelle, die das Kiten im Kreis bestraft. Dann würde der Bogenschütze diese Rolle übernehmen. **Fabis Tendenz (M2-Test):** Bogenschützen kommen erst später im Run, wenn der König offen betrügt (Eskalation, siehe PARKPLATZ) | Kein Bogenschütze in v0.1 (Feature-Freeze) |
 | 6 | **Hält die Menge den Spieler fest?** Wer eingekesselt ist, kommt nicht mehr raus und stirbt (Vorbild: späte Stages in Megabonk/Vampire Survivors), statt dass er sie beiseiteschiebt | Spieler schiebt die Menge beiseite (ENTSCHEIDUNGEN, T). Entscheidung, wenn die Gegner-Angriffe stehen (M3/M4) |
 | 7 | **Gegner folgen vereinzelt, Klumpen nur durchs Kiten:** Die Gegner sollen nicht als eine Traube folgen. Große Gruppen entstehen nur, wenn der Spieler sie bewusst im Kreis zusammenführt. Damit ist der Cleave (keine Ziel-Begrenzung) nur bei gutem Spiel stark. Mittel: Wellen auf alle 4 Tore verteilen, mehr Abstand zwischen den Gegnern, Angriffs-Token | Tuning beim Wellen-Bau (M4) |
@@ -308,10 +307,10 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 8 | **Schwert ohne Wurf, dafür Stoß-Dash auf RMB** (Vorbild: Langschwert der Light-Klasse in „The Finals“): RMB halten lädt auf (Schwert nach hinten), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Einzelziel-Schaden. Je länger geladen, desto weiter und stärker. Zweck: an Magier heranstürmen. **Offen:** (1) Ohne Unverwundbarkeit, sonst widerspricht er „Parade statt Dash“ (ENTSCHEIDUNGEN). (2) Stoppt der Dash am ersten Gegner? Dann kommt man nie an Magier hinter der Menge heran. Vorschlag: Er durchdringt die Menge ohne Schaden und trifft nur das Ziel unter dem Fadenkreuz. (3) Überschneidung mit der Karte „Sprungschlag“ (auch ein Heranspringen mit dem Schwert) | Wurf bleibt am Schwert wie in §3 |
+| 8 | ~~Schwert ohne Wurf, dafür Stoß-Dash auf RMB~~ **Entschieden und gebaut (2026-12-02), siehe §3 und ENTSCHEIDUNGEN.** Fabi: hält am ersten Gegner an (nicht durch die Menge). Noch offen: Überschneidung mit der Karte „Sprungschlag“ (auch ein Heranspringen mit dem Schwert), Entscheidung vor M6 | – |
 | 9 | **Rundschild als eigene Waffe** (ersetzt die Bumerang-Idee): LMB tippen = Schildschlag, LMB halten = Schild werfen. Es fliegt geradeaus aufs Ziel und prallt zurück zum Spieler (wie der heutige Schwertwurf, nur ohne Magie-Erklärung). Strategie: neben oder hinter sich werfen und sich so stellen, dass der Rückweg durch die Menge geht. RMB = Schildansturm: kurzer Dash, wenig Schaden, betäubt. Aufgeladen = weiter und längere Betäubung. Schild-Dash weiter als Schwert-Dash. Parade mit Schild etwas stärker | Nicht in v0.1 (Feature-Freeze). Frühestens zusammen mit dem Kettenmesser (v0.2) |
-| 10 | **RMB bei allen Waffen aufladbar:** Tippen geht immer, kostet gleich viel Ausdauer, wirkt aber schwächer (Schwert: weniger Schaden und kürzer, Schild: kürzere Betäubung, Kettenmesser: volle Reichweite, aber kein Kill = kein Reset). Später machen Karten das Tippen stark genug für Kills („Meilenstein-Gefühl“). Dazu 2 Karten für kürzere Aufladezeit (LMB und RMB) | Hängt an #8 |
+| 10 | **RMB bei allen Waffen aufladbar** (beim Schwert so gebaut, siehe §3): Tippen geht immer, kostet gleich viel Ausdauer, wirkt aber schwächer (Schwert: weniger Schaden und kürzer, Schild: kürzere Betäubung, Kettenmesser: volle Reichweite, aber kein Kill = kein Reset). Später machen Karten das Tippen stark genug für Kills („Meilenstein-Gefühl“). Dazu 2 Karten für kürzere Aufladezeit (LMB und RMB) | Für Schild und Kettenmesser beim Bau (v0.2) |
 | 11 | **Blocken + perfekte Parade:** Leertaste halten = Blocken (man nimmt etwas Schaden), Leertaste im richtigen Moment = Parade (kein Schaden, Konterfenster). Für Spieler, die das Timing noch nicht können (Speerkämpfer!). Fabi verwirft das Zurückholen von Leben wie in „Lies of P“: Hier gibt es zu wenig Druck, man würde nur blocken und zurückschlagen. **Offen:** Was kostet Blocken (Ausdauer pro Treffer? sonst stellt man sich blockend in die Menge)? Gilt die Horden-Regel auch beim Blocken? **Entscheidung vor M3**, weil M3 die Parade baut | Parade wie in §3 (nur Timing, Fehlparade 0,4 s Erholung) |
 | 12 | **Erschöpfung:** In den letzten 10–20 % Ausdauer (oder bei 0) läuft der Gladiator langsamer, weil er sich erholen muss. Soll Kiten bestrafen | Nein. Erst prüfen, wenn Magier schießen und Speerkämpfer stürmen (M3/M4). Fehlt dann noch Druck, eher „erschöpft bei 0“ als eine versteckte Schwelle |
-| 13 | **Kettenmesser schon jetzt zum Testen** (Umschalten zwischen Schwert und Messer) | v0.2 wie in §2. Erst bauen, wenn #8–#10 entschieden sind, sonst wird das Messer gegen ein Schwert getestet, das sich gleich wieder ändert |
+| 13 | ~~Kettenmesser schon jetzt zum Testen~~ **Entschieden (Fabi, 2026-12-02): warten**, bleibt v0.2 wie in §2 | – |
 

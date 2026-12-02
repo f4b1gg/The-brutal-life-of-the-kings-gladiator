@@ -43,6 +43,10 @@ var _bars: Array[GeometryInstance3D] = [] # HP-Leiste über dem Kopf
 var _ghosts := PackedFloat32Array() # HP-Stand, bis zu dem der weiße Schadens-Streifen reicht
 var _ghost_timers := PackedFloat32Array() # so lange bleibt der weiße Streifen noch stehen
 var _next_id := 1
+## Tote Gegner, die gerade umkippen. Sie zählen nicht mehr als Gegner (kein Treffer, kein Schaden),
+## ihr Modell geht erst nach dem Umkippen zurück in den Pool.
+## Einträge: {"visual", "type", "time", "from": Vector3, "dir": Vector3, "axis": Vector3}
+var _dying: Array[Dictionary] = []
 
 var _pool := {} # Type -> Array der ausgeblendeten Gegner
 var _grid := {} # Vector2i (Rasterfeld) -> Array der Gegner-Indizes
@@ -76,6 +80,12 @@ var _contact_range: float
 var _max_contact_attackers: int
 var _ghost_hold: float
 var _ghost_shrink: float
+var _first_hit_delay: float
+var _death_fall: float
+var _death_slide: float
+var _death_lie: float
+var _death_sink: float
+var _sink_depth: float
 
 
 func _ready() -> void:
@@ -106,6 +116,13 @@ func _ready() -> void:
 	_max_contact_attackers = Balance.get_int("contact_placeholder.max_attackers")
 	_ghost_hold = Balance.get_float("enemy_bars.ghost_hold")
 	_ghost_shrink = Balance.get_float("enemy_bars.ghost_shrink_per_second")
+	_first_hit_delay = Balance.get_float("contact_placeholder.first_hit_delay")
+	_death_fall = Balance.get_float("enemies.death.fall_time")
+	_death_slide = Balance.get_float("enemies.death.slide")
+	_death_lie = Balance.get_float("enemies.death.lie_time")
+	_death_sink = Balance.get_float("enemies.death.sink_time")
+	# Liegend ist der Körper so dick wie der Kopf: so tief sinkt er, bis er ganz verschwunden ist.
+	_sink_depth = Balance.get_float("enemy_size.head_radius") * 2.0 + _radius
 	_create_pool()
 
 
@@ -131,6 +148,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	if not exact:
 		# Kleiner Zufallsversatz, damit zwei Gegner nie exakt auf demselben Punkt stehen.
 		pos += Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
+	visual.rotation = Vector3.ZERO
 	visual.position = Vector3(pos.x, 0.0, pos.y)
 	visual.visible = true
 	visual.reset_physics_interpolation()
@@ -140,7 +158,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_types.append(type)
 	_healths.append(_max_hp[type])
 	_knockbacks.append(Vector2.ZERO)
-	_attack_timers.append(_recruit_attack_interval)
+	_attack_timers.append(_first_hit_delay)
 	_ids.append(_next_id)
 	_next_id += 1
 	# HP-Leiste erst nach dem ersten Treffer zeigen.
@@ -154,11 +172,15 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	return _ids[_ids.size() - 1]
 
 
-## Gibt Gegner Nummer "index" an den Pool zurück (z. B. wenn er stirbt).
-func despawn(index: int) -> void:
+## Nimmt Gegner Nummer "index" aus dem Spiel. Ohne fall_direction verschwindet er sofort und
+## sein Modell geht zurück in den Pool. Mit fall_direction (er wurde getötet) kippt er erst in
+## diese Richtung um und sinkt in den Boden (siehe _update_dying).
+func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	var visual := _visuals[index]
-	visual.visible = false
-	_pool[_types[index]].append(visual)
+	if fall_direction == Vector2.ZERO:
+		_return_to_pool(visual, _types[index])
+	else:
+		_start_dying(visual, _types[index], fall_direction)
 	# Den letzten Gegner an die freie Stelle setzen, dann das Ende abschneiden (schnell).
 	var last := _visuals.size() - 1
 	_visuals[index] = _visuals[last]
@@ -188,6 +210,14 @@ func despawn(index: int) -> void:
 func clear() -> void:
 	for i in range(_visuals.size() - 1, -1, -1):
 		despawn(i)
+	for entry in _dying:
+		_return_to_pool(entry["visual"], entry["type"])
+	_dying.clear()
+
+
+## Für Tests: Wie viele tote Gegner kippen gerade noch um?
+func get_dying_count() -> int:
+	return _dying.size()
 
 
 ## Anzahl aktiver Gegner, optional nur von einem Typ.
@@ -316,6 +346,7 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 ## Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
 func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array) -> int:
 	var dead := PackedInt32Array()
+	var fall_directions := {} # Index -> Richtung, in die der Tote umkippt (vom Treffer weg)
 	for k in indices.size():
 		var i := indices[k]
 		var origin := push_origins[0] if push_origins.size() == 1 else push_origins[k]
@@ -326,6 +357,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		_healths[i] -= damage
 		if _healths[i] <= 0.0:
 			dead.append(i)
+			fall_directions[i] = away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		else:
 			_show_damage(i)
 	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
@@ -333,7 +365,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 	for k in range(dead.size() - 1, -1, -1):
 		var i := dead[k]
 		enemy_killed.emit(_types[i], Vector3(_positions[i].x, 0.0, _positions[i].y))
-		despawn(i)
+		despawn(i, fall_directions[i])
 	return dead.size()
 
 
@@ -341,7 +373,45 @@ func _physics_process(delta: float) -> void:
 	var start_usec := Time.get_ticks_usec()
 	_update(delta)
 	_update_bars(delta)
+	_update_dying(delta)
 	last_update_ms = (Time.get_ticks_usec() - start_usec) / 1000.0
+
+
+func _return_to_pool(visual: Node3D, type: int) -> void:
+	visual.visible = false
+	visual.rotation = Vector3.ZERO
+	_pool[type].append(visual)
+
+
+func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
+	(visual.get_node("HealthBar") as Node3D).visible = false
+	var dir := Vector3(fall_direction.x, 0.0, fall_direction.y).normalized()
+	_dying.append({
+		"visual": visual,
+		"type": type,
+		"time": 0.0,
+		"from": visual.position,
+		"dir": dir,
+		# Um diese waagerechte Achse an den Füßen kippt er, sodass der Kopf in Richtung "dir" fällt.
+		"axis": Vector3.UP.cross(dir).normalized(),
+	})
+
+
+## Umkippen wie ein gefällter Baum (erst langsam, dann schneller), dabei ein Stück vom Treffer
+## wegrutschen, kurz liegen bleiben, dann in den Boden sinken. Danach zurück in den Pool.
+func _update_dying(delta: float) -> void:
+	for k in range(_dying.size() - 1, -1, -1):
+		var entry: Dictionary = _dying[k]
+		entry["time"] += delta
+		var time: float = entry["time"]
+		var visual: Node3D = entry["visual"]
+		var fall := clampf(time / _death_fall, 0.0, 1.0)
+		var sink := clampf((time - _death_fall - _death_lie) / _death_sink, 0.0, 1.0)
+		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5)
+		visual.position = entry["from"] + entry["dir"] * (_death_slide * fall) + Vector3.DOWN * (_sink_depth * sink)
+		if sink >= 1.0:
+			_dying.remove_at(k)
+			_return_to_pool(visual, entry["type"])
 
 
 ## Treffer anzeigen: HP-Leiste einblenden. Der weiße Streifen bleibt auf dem alten Stand stehen
@@ -405,7 +475,7 @@ func _contact_attacks(delta: float, player_pos: Vector2) -> void:
 		if _types[i] != Type.RECRUIT:
 			continue
 		if _positions[i].distance_squared_to(player_pos) > _contact_range * _contact_range:
-			_attack_timers[i] = _recruit_attack_interval # außer Reichweite: wieder von vorn zählen
+			_attack_timers[i] = _first_hit_delay # außer Reichweite: wieder von vorn zählen
 			continue
 		if attackers >= _max_contact_attackers:
 			continue

@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
 [ext_resource type="Script" path="res://scripts/enemies/endless_spawner.gd" id="7_spawner"]
-[ext_resource type="PackedScene" path="res://scenes/player/thrown_sword.tscn" id="8_thrown"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="9_death"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
@@ -46,8 +45,6 @@ script = ExtResource("3_enemies")
 script = ExtResource("7_spawner")
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
-
-[node name="ThrownSword" parent="." instance=ExtResource("8_thrown")]
 
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
 

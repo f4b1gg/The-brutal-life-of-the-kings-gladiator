@@ -59,4 +59,6 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-02 | Rückholbares Leben beim Blocken wie in „Lies of P“ (Fabi: verworfen, hier fehlt der Druck, man würde nur blocken und zurückschlagen) | geprüft, verworfen |
 | 2026-12-02 | Bogenschützen kommen nach den Magiern (Reihenfolge der Eskalation: erst Magier, später Bogenschützen) | mit KONZEPT §12 #5 |
 | 2026-12-02 | Cleave-Fläche ist evtl. zu groß (zu viele Gegner sterben auf einmal). Fabi: bleibt, wenn die Gegner vereinzelt kommen und man sie aktiv zusammentreiben muss (KONZEPT §12 #7). Mit 70 HP tötet der Cleave allein ohnehin niemanden mehr | nach M4 prüfen |
-| 2026-12-02 | Beobachtung im Check: RMB direkt nach einem Cleave wird verschluckt, solange das Schwert noch nachschwingt. LMB-Klicks werden gemerkt, RMB nicht. Könnte die Kombo „Cleave → Wurf“ stören | Fabi fragen, ob es ihn beim Spielen stört |
+| 2026-12-02 | ~~Beobachtung im Check: RMB direkt nach einem Cleave wird verschluckt~~ → behoben: RMB wird gemerkt (ENTSCHEIDUNGEN) | erledigt |
+| 2026-12-02 | Wurf-Karten aus der Vision sind mit dem Stoß-Dash hinfällig oder wandern zum Rundschild: „Aufgeladener Schwertwurf“, „Bumerang“, „Magnetklinge“, „Wurf-/Zugtempo“ | mit KONZEPT §12 #9 (Schild) |
+| 2026-12-02 | Stoß-Dash: Staub- oder Windspur, Kamera-Kick beim Aufprall, Hitstop beim Treffer | Juice (M8) |

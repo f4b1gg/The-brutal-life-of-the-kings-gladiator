@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/debug_stats.gd" id="2_stats"]
 [ext_resource type="Script" path="res://scripts/ui/status_bars.gd" id="3_bars"]
 [ext_resource type="Script" path="res://scripts/ui/combat_indicator.gd" id="4_indicator"]
+[ext_resource type="Script" path="res://scripts/ui/kill_counter.gd" id="5_kills"]
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -36,6 +37,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_bars")
+
+[node name="KillCounter" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_kills")
 
 [node name="DebugStats" type="Label" parent="."]
 offset_left = 16.0

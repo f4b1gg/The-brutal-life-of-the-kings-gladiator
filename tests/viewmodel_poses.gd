@@ -15,10 +15,9 @@ const SHOTS := [
 	["cleave", 0.05, true],
 	["cleave", 0.1, true],
 	["cleave", 0.16, true],
-	["throw", 0.08, true],
-	["throw", 0.12, true],
-	["throw", 0.25, false],
-	["fist", 0.08, false],
+	["thrust_charge", 0.3, true],
+	["thrust", 0.05, true],
+	["thrust", 0.28, true],
 ]
 
 var _out_dir := "user://poses/"
@@ -72,16 +71,15 @@ func _ready() -> void:
 	await _save("ring_full.png")
 	Input.action_release("attack")
 	await wait(0.7)
-	# Wurf auf einen Gegner und Abklingzeit-Bogen.
-	rig.set_pitch(deg_to_rad(-12.0))
-	Input.action_press("throw")
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	Input.action_release("throw")
+	# Stoß aufladen (Bogen rechts), dann zustoßen: Dash auf den Gegner vorne, danach Abklingzeit.
+	Input.action_press("thrust")
 	await wait(0.4)
-	await _save("throw_flying.png")
+	await _save("thrust_charging.png")
 	await wait(0.5)
-	await _save("throw_stuck.png")
+	await _save("thrust_full.png")
+	Input.action_release("thrust")
+	await wait(0.6)
+	await _save("thrust_cooldown.png")
 	_save_sheet("sheet.png")
 	get_tree().quit()
 

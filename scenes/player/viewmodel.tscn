@@ -68,6 +68,18 @@ tracks/1/keys = {
 "update": 0,
 "values": [Vector3(0.3, 0.26, -0.24)]
 }
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
 [sub_resource type="Animation" id="Anim_tap"]
 resource_name = "tap"
 length = 0.45
@@ -94,6 +106,18 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
 "values": [Vector3(0.3, 0.26, -0.24), Vector3(0.5, 0.22, -0.3), Vector3(-2.1, 0.3, 0.55), Vector3(0.3, 0.26, -0.24)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.15, 0.36, 0.45),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 1.5708, 0), Vector3(0, 1.5708, 0), Vector3(0, 1.5708, 0), Vector3(0, 0, 0)]
 }
 [sub_resource type="Animation" id="Anim_charge"]
 resource_name = "charge"
@@ -122,6 +146,18 @@ tracks/1/keys = {
 "update": 0,
 "values": [Vector3(0.3, 0.26, -0.24), Vector3(0.5, 0.2, -0.42)]
 }
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
 [sub_resource type="Animation" id="Anim_cleave"]
 resource_name = "cleave"
 length = 0.5
@@ -149,74 +185,32 @@ tracks/1/keys = {
 "update": 0,
 "values": [Vector3(0.5, 0.2, -0.42), Vector3(-1.5, -1.15, 0), Vector3(-1.5, 1.3, 0), Vector3(0.3, 0.26, -0.24)]
 }
-[sub_resource type="Animation" id="Anim_throw"]
-resource_name = "throw"
-length = 0.25
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.14, 0.25),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.18, -0.3, -0.62), Vector3(0.26, -0.18, -0.45), Vector3(0.12, -0.26, -0.85), Vector3(0.22, -0.27, -0.55)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.14, 0.25),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.3, 0.26, -0.24), Vector3(0.75, 0.13, -0.27), Vector3(-1.5, 0.05, 0.05), Vector3(-0.6, 0, 0.15)]
-}
-[sub_resource type="Animation" id="Anim_fist"]
-resource_name = "fist"
-length = 0.35
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.35),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector3(0.22, -0.27, -0.55), Vector3(0.06, -0.24, -0.82), Vector3(0.22, -0.27, -0.55)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.35),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.6, 0, 0.15), Vector3(-0.5, 0, 0), Vector3(-0.6, 0, 0.15)]
-}
-[sub_resource type="Animation" id="Anim_catch"]
-resource_name = "catch"
-length = 0.2
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.2),
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.5),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(0.22, -0.27, -0.55), Vector3(0.18, -0.3, -0.62)]
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+[sub_resource type="Animation" id="Anim_thrust_charge"]
+resource_name = "thrust_charge"
+length = 0.3
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Pivot:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0.18, -0.3, -0.62), Vector3(0.24, -0.2, -0.42)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -225,20 +219,70 @@ tracks/1/path = NodePath("Pivot:rotation")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.2),
+"times": PackedFloat32Array(0, 0.3),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-0.6, 0, 0.15), Vector3(0.3, 0.26, -0.24)]
+"values": [Vector3(0.3, 0.26, -0.24), Vector3(-1.45, 0.1, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+[sub_resource type="Animation" id="Anim_thrust"]
+resource_name = "thrust"
+length = 0.42
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Pivot:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.28, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.24, -0.2, -0.42), Vector3(0.13, -0.26, -0.95), Vector3(0.13, -0.26, -0.95), Vector3(0.18, -0.3, -0.62)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Pivot:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.28, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.45, 0.1, 0), Vector3(-1.52, 0.12, 0), Vector3(-1.52, 0.12, 0), Vector3(0.3, 0.26, -0.24)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Pivot/Sword:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.28, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
 }
 [sub_resource type="AnimationLibrary" id="AnimLib_sword"]
 _data = {
-&"catch": SubResource("Anim_catch"),
 &"charge": SubResource("Anim_charge"),
 &"cleave": SubResource("Anim_cleave"),
-&"fist": SubResource("Anim_fist"),
 &"rest": SubResource("Anim_rest"),
 &"tap": SubResource("Anim_tap"),
-&"throw": SubResource("Anim_throw")
+&"thrust": SubResource("Anim_thrust"),
+&"thrust_charge": SubResource("Anim_thrust_charge")
 }
 
 [node name="Viewmodel" type="Node3D"]

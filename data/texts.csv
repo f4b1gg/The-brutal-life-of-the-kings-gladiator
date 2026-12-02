@@ -7,3 +7,5 @@ pause_quit,Quit Game
 death_title,You died
 death_hint,Press any key to fight again
 debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, mages {mages})   |   Physics {physics} ms"
+kill_counter,Kills {kills}
+kill_burst,+{count}

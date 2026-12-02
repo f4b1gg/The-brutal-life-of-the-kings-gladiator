@@ -1,21 +1,21 @@
 class_name Sword
 extends Node3D
 ## Zweihandschwert mit sichtbaren Händen (KONZEPT §3, Meilenstein M2).
-##   LMB kurz     = Tap-Schlag: Einzelziel, kostet nie Ausdauer
-##   LMB halten   = Cleave: ab 0,6 s aufgeladen, voll nach 1,2 s, trifft alle im Bogen vorne, kostet Ausdauer
-##   RMB          = Wurf geradeaus zum Punkt unter dem Fadenkreuz (ohne Reichweitengrenze), kehrt danach zurück
-##   LMB ohne Schwert = Faustschlag
+##   LMB kurz   = Tap-Schlag: Einzelziel, kostet nie Ausdauer
+##   LMB halten = Cleave: ab 0,6 s aufgeladen, voll nach 1,2 s, trifft alle im Bogen vorne, kostet Ausdauer
+##   RMB        = Stoß-Dash: halten lädt auf (Schwert zurückziehen), Loslassen = Stich nach vorne,
+##                die Wucht reißt den Gladiator mit. Je länger geladen, desto weiter und stärker.
+##                Tippen geht immer (kurz und schwach, gleiche Ausdauer). Hält am ersten Gegner an
+##                und trifft nur ihn. Keine Unverwundbarkeit (Parade statt Ausweichen, ENTSCHEIDUNGEN).
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
 
-enum State { READY, CHARGING, SWINGING, THROWN }
+enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING }
 
 const ANIMATION_BLEND := 0.05
 
 @onready var _animation: AnimationPlayer = $AnimationPlayer
-@onready var _pivot: Node3D = $Pivot
-@onready var _sword_in_hand: Node3D = $Pivot/Sword
 @onready var _right_hand: Node3D = $Pivot/RightHand
 @onready var _left_hand: Node3D = $Pivot/LeftHand
 @onready var _right_arm: Node3D = $RightArm
@@ -24,15 +24,10 @@ const ANIMATION_BLEND := 0.05
 @onready var _left_shoulder: Node3D = $LeftShoulder
 
 var _state := State.READY
-var _player: Node3D
+var _player: Player
 var _rig: CameraRig
 var _enemies: EnemyManager
 var _stamina: Stamina
-var _thrown: ThrownSword
-var _arena_half_size: Vector2
-var _wall_height: float
-var _pillars: Array[Vector3] = [] # x, z, Radius
-var _pillar_height: float
 
 var _hold_time := 0.0
 var _charge_shown := false
@@ -41,12 +36,12 @@ var _swing_duration := 0.0
 var _hit_time := 0.0
 var _pending_hit := Callable()
 var _buffered_tap := false
-var _throw_cooldown := 0.0
-var _throw_release_timer := 0.0
-var _throw_target := {}
-var _sword_launched := false
-var _fist_cooldown := 0.0
-var _fist_hit_timer := -1.0
+var _buffered_thrust := false
+var _thrust_cooldown := 0.0
+var _thrust_damage := 0.0
+var _thrust_direction := Vector2.ZERO
+var _thrust_landed := false
+var _thrust_recover := 0.0
 var _blade_material: StandardMaterial3D
 var _glow_max: float
 
@@ -61,33 +56,22 @@ func _ready() -> void:
 	Settings.changed.connect(_apply_viewmodel_fov)
 
 
-func setup(player: Node3D, rig: CameraRig, enemies: EnemyManager, stamina: Stamina, thrown: ThrownSword, arena: Node) -> void:
+func setup(player: Player, rig: CameraRig, enemies: EnemyManager, stamina: Stamina) -> void:
 	_player = player
 	_rig = rig
 	_enemies = enemies
 	_stamina = stamina
-	_thrown = thrown
-	_arena_half_size = arena.get_half_size()
-	_wall_height = Balance.get_float("arena.wall_height")
-	_pillars = arena.get_pillar_circles()
-	_pillar_height = Balance.get_float("arena.pillar_height")
-	_thrown.setup(enemies, self)
-	_thrown.returned.connect(_on_sword_returned)
 
 
-## Neuer Run: Schwert in die Hand, alles zurücksetzen.
+## Neuer Run: alles zurücksetzen.
 func reset() -> void:
 	_state = State.READY
 	_hold_time = 0.0
 	_charge_shown = false
 	_pending_hit = Callable()
 	_buffered_tap = false
-	_throw_cooldown = 0.0
-	_fist_cooldown = 0.0
-	_fist_hit_timer = -1.0
-	if _thrown != null:
-		_thrown.cancel()
-	_sword_in_hand.visible = true
+	_buffered_thrust = false
+	_thrust_cooldown = 0.0
 	_set_glow(0.0)
 	_animation.play("rest")
 
@@ -96,46 +80,47 @@ func get_state() -> State:
 	return _state
 
 
-func get_throw_cooldown() -> float:
-	return _throw_cooldown
-
-
 ## Wie lange LMB schon gehalten wird, oder -1, solange keine Lade-Anzeige gezeigt wird
 ## (kein Aufladen, oder erst so kurz gehalten, dass es noch ein Tap werden soll).
 func get_charge_time() -> float:
 	return _hold_time if _state == State.CHARGING and _charge_shown else -1.0
 
 
+## Ladestand des Stoßes 0..1 (1 = voll), oder -1, solange keine Lade-Anzeige gezeigt wird.
+func get_thrust_charge() -> float:
+	return _thrust_level() if _state == State.THRUST_CHARGING and _charge_shown else -1.0
+
+
+func get_thrust_cooldown() -> float:
+	return _thrust_cooldown
+
+
 func can_afford_cleave() -> bool:
 	return _stamina.has(Balance.get_float("sword.cleave.stamina_cost"))
 
 
-func can_afford_throw() -> bool:
-	return _stamina.has(Balance.get_float("sword.throw.stamina_cost"))
-
-
-## Wo die Hände gerade sind (dorthin fliegt das Schwert zurück).
-func get_hand_position() -> Vector3:
-	return _pivot.global_position
+func can_afford_thrust() -> bool:
+	return _stamina.has(Balance.get_float("sword.thrust.stamina_cost"))
 
 
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
-	_throw_cooldown = maxf(0.0, _throw_cooldown - delta)
-	_fist_cooldown = maxf(0.0, _fist_cooldown - delta)
+	_thrust_cooldown = maxf(0.0, _thrust_cooldown - delta)
 	match _state:
 		State.READY:
-			if Input.is_action_just_pressed("throw"):
-				_try_throw()
+			if Input.is_action_just_pressed("thrust"):
+				_try_start_thrust()
 			elif Input.is_action_just_pressed("attack"):
 				_start_charging()
 		State.CHARGING:
 			_update_charging(delta)
 		State.SWINGING:
 			_update_swinging(delta)
-		State.THROWN:
-			_update_thrown(delta)
+		State.THRUST_CHARGING:
+			_update_thrust_charging(delta)
+		State.THRUSTING:
+			_update_thrusting(delta)
 
 
 func _process(_delta: float) -> void:
@@ -152,7 +137,8 @@ func _start_charging() -> void:
 
 
 func _update_charging(delta: float) -> void:
-	if Input.is_action_just_pressed("throw") and _try_throw():
+	# RMB während des Aufladens: Cleave abbrechen, Stoß aufladen.
+	if Input.is_action_just_pressed("thrust") and _try_start_thrust():
 		return
 	if not Input.is_action_pressed("attack"):
 		_release_charge()
@@ -198,6 +184,7 @@ func _start_swing(animation_name: String, duration: float, hit_time: float, on_h
 	_hit_time = hit_time
 	_pending_hit = on_hit
 	_buffered_tap = false
+	_buffered_thrust = false
 	_play_stretched(animation_name, duration)
 
 
@@ -207,15 +194,31 @@ func _update_swinging(delta: float) -> void:
 		var on_hit := _pending_hit
 		_pending_hit = Callable()
 		on_hit.call()
-	# Klick während des Schlags merken, damit schnelles Klicken nicht verloren geht.
+	# Klicks während des Schlags merken, damit schnelles Klicken nicht verloren geht.
+	# Auch RMB: Cleave → Stoß soll als Kombo gehen (vorher wurde RMB hier verschluckt).
 	if Input.is_action_just_pressed("attack"):
 		_buffered_tap = true
+	if Input.is_action_just_pressed("thrust"):
+		_buffered_thrust = true
 	if _swing_time < _swing_duration:
 		return
 	_state = State.READY
-	if _buffered_tap and Input.is_action_pressed("attack"):
+	_run_buffered_input()
+
+
+## Nach einem Schlag oder Stoß: gemerkte Eingabe ausführen. RMB hat Vorrang.
+func _run_buffered_input() -> void:
+	var thrust := _buffered_thrust
+	var tap := _buffered_tap
+	_buffered_thrust = false
+	_buffered_tap = false
+	if thrust and _try_start_thrust():
+		if not Input.is_action_pressed("thrust"):
+			_release_thrust() # schon losgelassen: getippter Stoß
+		return
+	if tap and Input.is_action_pressed("attack"):
 		_start_charging()
-	elif _buffered_tap:
+	elif tap:
 		_do_tap()
 
 
@@ -231,121 +234,87 @@ func _hit_cleave(damage: float, radius: float) -> void:
 		_enemies.hit(targets, damage, Balance.get_float("sword.cleave.knockback"), PackedVector2Array([_player_flat()]))
 
 
-# --- Wurf und Faust ---
+# --- Stoß-Dash (RMB) ---
 
-func _try_throw() -> bool:
-	if _throw_cooldown > 0.0 or not _stamina.try_spend(Balance.get_float("sword.throw.stamina_cost")):
+## Startet das Aufladen, wenn die Abklingzeit vorbei ist und die Ausdauer reicht.
+func _try_start_thrust() -> bool:
+	if _thrust_cooldown > 0.0 or not can_afford_thrust():
 		return false
-	_throw_cooldown = Balance.get_float("sword.throw.cooldown")
 	_set_glow(0.0)
+	_state = State.THRUST_CHARGING
+	_hold_time = 0.0
 	_charge_shown = false
-	# Das Ziel wird beim Klick festgelegt: Es zählt, worauf man in diesem Moment gezielt hat.
-	_throw_target = find_throw_target()
-	_state = State.THROWN
-	_sword_launched = false
-	_throw_release_timer = Balance.get_float("sword.throw.release_time")
-	_animation.play("throw", ANIMATION_BLEND)
-	_animation.speed_scale = 1.0
 	return true
 
 
-func _update_thrown(delta: float) -> void:
-	if not _sword_launched:
-		_throw_release_timer -= delta
-		if _throw_release_timer <= 0.0:
-			_sword_launched = true
-			var start := _sword_in_hand.global_position
-			_sword_in_hand.visible = false
-			_thrown.launch(start, _throw_target)
+func _update_thrust_charging(delta: float) -> void:
+	if not Input.is_action_pressed("thrust"):
+		_release_thrust()
 		return
-	if _fist_hit_timer >= 0.0:
-		_fist_hit_timer -= delta
-		if _fist_hit_timer < 0.0:
-			_hit_fist()
-	if Input.is_action_just_pressed("attack") and _fist_cooldown <= 0.0:
-		_fist_cooldown = Balance.get_float("sword.fist.interval")
-		_fist_hit_timer = Balance.get_float("sword.fist.hit_time")
-		_play_stretched("fist", _fist_cooldown)
+	_hold_time += delta
+	if not _charge_shown and _hold_time >= Balance.get_float("sword.thrust.show_charge_after"):
+		_charge_shown = true
+		# Das Zurückziehen ist genau dann fertig, wenn der Stoß voll aufgeladen ist.
+		_play_stretched("thrust_charge", Balance.get_float("sword.thrust.full_hold") - Balance.get_float("sword.thrust.show_charge_after"))
+	_set_glow(_thrust_level())
 
 
-func _hit_fist() -> void:
-	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.fist.reach"), Balance.get_float("sword.fist.arc_deg"))
-	if target >= 0:
-		_enemies.hit(PackedInt32Array([target]), Balance.get_float("sword.fist.damage"), Balance.get_float("sword.fist.knockback"), PackedVector2Array([_player_flat()]))
+## 0 = getippt, 1 = voll aufgeladen.
+func _thrust_level() -> float:
+	return clampf(_hold_time / Balance.get_float("sword.thrust.full_hold"), 0.0, 1.0)
 
 
-## Was liegt unter dem Fadenkreuz? Der erste Treffer auf dem Blick-Strahl:
-## ein Gegner, der Boden, eine Säule oder die Mauer. Es gibt keine Reichweitengrenze.
-## Zielt man über die Mauer, fliegt das Schwert hinaus und kommt sofort zurück.
-## Ergebnis: {"point": Zielpunkt, "kind": ThrownSword.Target, "enemy_id": feste id oder 0}
-func find_throw_target() -> Dictionary:
-	var ray := _rig.get_aim_ray()
-	var origin: Vector3 = ray["origin"]
-	var direction: Vector3 = ray["direction"]
-	# Die Mauer umschließt die ganze Arena, also endet jeder Strahl spätestens dort.
-	var best := _ray_to_wall(origin, direction)
-	var kind := ThrownSword.Target.SURFACE
-	if best == INF or origin.y + direction.y * best > _wall_height:
-		kind = ThrownSword.Target.OVER_WALL
-		best = minf(best, Balance.get_float("sword.throw.over_wall_distance"))
-	if direction.y < -0.0001 and -origin.y / direction.y < best:
-		best = -origin.y / direction.y
-		kind = ThrownSword.Target.GROUND
-	var pillar := _ray_to_pillars(origin, direction, best)
-	if pillar < best:
-		best = pillar
-		kind = ThrownSword.Target.SURFACE
-	var enemy_id := 0
-	var enemy_hit := _enemies.raycast(origin, direction, best)
-	if not enemy_hit.is_empty():
-		best = enemy_hit["distance"]
-		kind = ThrownSword.Target.ENEMY
-		enemy_id = _enemies.get_ids()[enemy_hit["index"]]
-	return {"point": origin + direction * best, "kind": kind, "enemy_id": enemy_id}
+func _release_thrust() -> void:
+	_set_glow(0.0)
+	_charge_shown = false
+	if not _stamina.try_spend(Balance.get_float("sword.thrust.stamina_cost")):
+		_state = State.READY
+		_animation.play("rest", ANIMATION_BLEND)
+		return
+	var level := _thrust_level()
+	var distance := lerpf(Balance.get_float("sword.thrust.distance_min"), Balance.get_float("sword.thrust.distance_max"), level)
+	var speed := Balance.get_float("sword.thrust.speed")
+	_thrust_damage = lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level)
+	_thrust_direction = _forward_flat().normalized()
+	_thrust_landed = false
+	_thrust_recover = Balance.get_float("sword.thrust.recover_time")
+	_thrust_cooldown = Balance.get_float("sword.thrust.cooldown")
+	_buffered_tap = false
+	_buffered_thrust = false
+	_state = State.THRUSTING
+	_player.start_dash(Vector3(_thrust_direction.x, 0.0, _thrust_direction.y), distance, speed)
+	_play_stretched("thrust", distance / speed + _thrust_recover)
+	_check_thrust_hit() # steht schon jemand direkt vor uns?
 
 
-## Abstand bis zur Innenseite der Mauer (Ellipse), oder INF bei einem Strahl senkrecht nach oben.
-func _ray_to_wall(origin: Vector3, direction: Vector3) -> float:
-	var a := _arena_half_size.x
-	var b := _arena_half_size.y
-	var qa := pow(direction.x / a, 2.0) + pow(direction.z / b, 2.0)
-	if qa < 0.0000001:
-		return INF
-	var qb := 2.0 * (origin.x * direction.x / (a * a) + origin.z * direction.z / (b * b))
-	var qc := pow(origin.x / a, 2.0) + pow(origin.z / b, 2.0) - 1.0
-	var discriminant := qb * qb - 4.0 * qa * qc
-	if discriminant < 0.0:
-		return INF
-	return (-qb + sqrt(discriminant)) / (2.0 * qa)
-
-
-## Abstand bis zur ersten Säule auf dem Strahl (stehende Zylinder), oder "max_distance".
-func _ray_to_pillars(origin: Vector3, direction: Vector3, max_distance: float) -> float:
-	var best := max_distance
-	var o := Vector2(origin.x, origin.z)
-	var d := Vector2(direction.x, direction.z)
-	var a := d.length_squared()
-	if a < 0.0000001:
-		return best
-	for circle in _pillars:
-		var f := o - Vector2(circle.x, circle.y)
-		var b := 2.0 * f.dot(d)
-		var c := f.length_squared() - circle.z * circle.z
-		var discriminant := b * b - 4.0 * a * c
-		if discriminant < 0.0:
-			continue
-		var t := (-b - sqrt(discriminant)) / (2.0 * a)
-		if t >= 0.0 and t < best and origin.y + direction.y * t <= _pillar_height:
-			best = t
-	return best
-
-
-func _on_sword_returned() -> void:
+func _update_thrusting(delta: float) -> void:
+	if Input.is_action_just_pressed("attack"):
+		_buffered_tap = true
+	if Input.is_action_just_pressed("thrust"):
+		_buffered_thrust = true
+	if _player.is_dashing():
+		_check_thrust_hit()
+		return
+	_thrust_recover -= delta
+	if _thrust_recover > 0.0:
+		return
 	_state = State.READY
-	_fist_hit_timer = -1.0
-	_sword_in_hand.visible = true
-	_animation.play("catch", ANIMATION_BLEND)
+	_animation.play("rest", ANIMATION_BLEND)
 	_animation.speed_scale = 1.0
+	_run_buffered_input()
+
+
+## Der Stich trifft den ersten Gegner vor dem Spieler und beendet den Dash dort.
+func _check_thrust_hit() -> void:
+	if _thrust_landed:
+		return
+	var reach := Balance.get_float("player.body_radius") + _enemies.get_radius() + Balance.get_float("sword.thrust.hit_reach")
+	var target := _enemies.find_best_in_front(_player_flat(), _thrust_direction, reach, Balance.get_float("sword.thrust.hit_arc_deg"))
+	if target < 0:
+		return
+	_thrust_landed = true
+	_player.stop_dash()
+	_enemies.hit(PackedInt32Array([target]), _thrust_damage, Balance.get_float("sword.thrust.knockback"), PackedVector2Array([_player_flat()]))
 
 
 # --- Hilfen ---

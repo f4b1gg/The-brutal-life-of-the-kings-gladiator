@@ -3,6 +3,9 @@ extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
 ## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health) und Ausdauer (Stamina).
+## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
+## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
+## einen Gegner trifft (stop_dash).
 
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
@@ -14,6 +17,9 @@ var _backward_factor: float
 var _acceleration: float
 var _deceleration: float
 var _gravity: float
+var _dash_direction := Vector3.ZERO
+var _dash_left := 0.0 # Meter, die der Dash noch fliegt
+var _dash_speed := 0.0
 
 
 func _ready() -> void:
@@ -27,22 +33,48 @@ func _ready() -> void:
 	_move_to_spawn()
 
 
-## Verbindet das Schwert mit Gegnern, geworfenem Schwert und Arena (ruft main.gd auf).
-func setup_combat(enemies: EnemyManager, thrown_sword: ThrownSword, arena: Node) -> void:
-	sword.setup(self, camera_rig, enemies, stamina, thrown_sword, arena)
+## Verbindet das Schwert mit den Gegnern (ruft main.gd auf).
+func setup_combat(enemies: EnemyManager) -> void:
+	sword.setup(self, camera_rig, enemies, stamina)
 
 
 ## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
 func reset_for_run() -> void:
+	stop_dash()
 	_move_to_spawn()
 	health.reset()
 	stamina.reset()
 	sword.reset()
 
 
+## Fliegt "distance" Meter waagerecht in "direction" mit "speed" m/s.
+func start_dash(direction: Vector3, distance: float, speed: float) -> void:
+	_dash_direction = Vector3(direction.x, 0.0, direction.z).normalized()
+	_dash_left = distance
+	_dash_speed = speed
+
+
+## Bricht den Dash ab (Gegner getroffen). Der Spieler läuft mit normalem Tempo aus.
+func stop_dash() -> void:
+	if _dash_left <= 0.0:
+		return
+	_dash_left = 0.0
+	var carry := _dash_direction * minf(_dash_speed, _walk_speed)
+	velocity.x = carry.x
+	velocity.z = carry.z
+
+
+func is_dashing() -> bool:
+	return _dash_left > 0.0
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+
+	if is_dashing():
+		_dash(delta)
+		return
 
 	# x = links/rechts, y = vor (negativ) / zurück (positiv)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -57,6 +89,23 @@ func _physics_process(delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	move_and_slide()
+
+
+func _dash(delta: float) -> void:
+	# Im letzten Takt nur noch das Reststück fliegen, damit die Strecke genau stimmt.
+	var speed := minf(_dash_speed, _dash_left / delta)
+	velocity.x = _dash_direction.x * speed
+	velocity.z = _dash_direction.z * speed
+	var before := global_position
+	move_and_slide()
+	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	_dash_left -= moved
+	# An Wand oder Säule hängen geblieben (kaum vorangekommen): Dash ist zu Ende.
+	if moved < speed * delta * 0.3:
+		_dash_left = 0.0
+	if _dash_left <= 0.001:
+		_dash_left = 0.001 # damit stop_dash() noch greift
+		stop_dash()
 
 
 func _move_to_spawn() -> void:

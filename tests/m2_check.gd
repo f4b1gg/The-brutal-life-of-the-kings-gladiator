@@ -1,9 +1,11 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für Meilenstein M2 (KONZEPT §10): Schwert mit sichtbaren Händen,
 ## Ausdauer, HP, Tod und Neustart.
-## Abnahme: Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer.
-## Seit Fabis zweitem M2-Test: Rekruten sterben nicht mehr an einem Treffer, sondern an
-## 3 Taps oder an der Kombo voller Cleave + Rückweg. Ein Wurf tötet einen Magier (Einschlag + Rückweg).
+## Abnahme: Ausdauer leer → Cleave und Stoß gesperrt, Tap geht immer.
+## Seit Fabis zweitem M2-Test: Rekruten sterben nicht mehr an einem Treffer (3 Taps, oder voller
+## Cleave + Stoß). Der Wurf ist raus, RMB ist jetzt der Stoß-Dash: hält am ersten Gegner an und trifft
+## nur ihn, voll aufgeladen tötet er einen Magier. Tote Gegner kippen um, ein Kill-Zähler zählt mit,
+## der Tap trifft mit der Schneide, Rekruten treffen schon nach 0,5 s.
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m2_check.tscn
@@ -12,10 +14,14 @@ extends "res://tests/check_base.gd"
 var RECRUIT_HP := Balance.get_float("enemies.recruit.hp")
 var MAGE_HP := Balance.get_float("enemies.mage.hp")
 var TAP := Balance.get_float("sword.tap.damage")
-var FIST := Balance.get_float("sword.fist.damage")
 var CLEAVE_MAX := Balance.get_float("sword.cleave.damage_max")
-var IMPACT := Balance.get_float("sword.throw.impact_damage")
-var RETURN_DAMAGE := Balance.get_float("sword.throw.return_damage")
+var THRUST_MIN := Balance.get_float("sword.thrust.damage_min")
+var THRUST_MAX := Balance.get_float("sword.thrust.damage_max")
+var DASH_MIN := Balance.get_float("sword.thrust.distance_min")
+var DASH_MAX := Balance.get_float("sword.thrust.distance_max")
+var THRUST_FULL := Balance.get_float("sword.thrust.full_hold")
+var THRUST_COST := Balance.get_float("sword.thrust.stamina_cost")
+const SECOND_HIT := 15.0
 
 var _main: Node
 var _manager: EnemyManager
@@ -24,7 +30,6 @@ var _sword: Sword
 var _stamina: Stamina
 var _health: Health
 var _rig: CameraRig
-var _thrown: ThrownSword
 var _death_screen: Node
 
 
@@ -36,7 +41,6 @@ func _ready() -> void:
 	_stamina = _player.stamina
 	_health = _player.health
 	_rig = _player.camera_rig
-	_thrown = _main.get_node("ThrownSword")
 	_death_screen = _main.get_node("DeathScreen")
 	await _run()
 	finish("M2-CHECK")
@@ -49,7 +53,7 @@ func _run() -> void:
 	check("Volle Ausdauer (%.0f)" % _stamina.maximum, is_equal_approx(_stamina.current, _stamina.maximum))
 	check("Schwert in der Hand", _sword.get_state() == Sword.State.READY and _sword.get_node("Pivot/Sword").visible)
 	check("Linke Maustaste -> attack", _mouse_triggers(MOUSE_BUTTON_LEFT, "attack"))
-	check("Rechte Maustaste -> throw", _mouse_triggers(MOUSE_BUTTON_RIGHT, "throw"))
+	check("Rechte Maustaste -> thrust", _mouse_triggers(MOUSE_BUTTON_RIGHT, "thrust"))
 
 	print("--- Tap-Schlag ---")
 	await _reset_scene()
@@ -71,6 +75,21 @@ func _run() -> void:
 		await wait(0.4)
 	check("%d Taps töten den Rekruten (nicht schon einer)" % taps_needed, taps_needed >= 2 and _hp_of(id) < 0.0, "%.1f HP" % _hp_of(id))
 	_manager.frozen = true
+
+	print("--- Tap trifft mit der Schneide, nicht mit der flachen Seite ---")
+	await _reset_scene()
+	var tap_blade := _sword.get_node("Pivot/Sword/Blade") as Node3D
+	Input.action_press("attack")
+	await get_tree().physics_frame
+	Input.action_release("attack")
+	# Den Schwung kurz vor dem Treffer (0,15 s nach dem Auslösen) vermessen.
+	await wait(0.09)
+	var blade_before := tap_blade.global_position
+	await wait(0.04)
+	var swing := (tap_blade.global_position - blade_before).normalized()
+	var flat_side := tap_blade.global_basis.z.normalized() # Die Klinge ist in z ganz dünn: z zeigt aus der flachen Seite
+	check("Tap: Klinge bewegt sich mit der Schneide voran", absf(swing.dot(flat_side)) < 0.5, "Anteil flache Seite %.2f (0 = Schneide, 1 = flach)" % absf(swing.dot(flat_side)))
+	await wait(0.4)
 
 	print("--- Schnelles Klicken ---")
 	await _reset_scene()
@@ -141,107 +160,117 @@ func _run() -> void:
 	check("Tap geht trotzdem: Gegner bei 1,4 m getroffen", is_equal_approx(_hp_of(close), RECRUIT_HP - TAP))
 	check("Keine Ausdauer abgezogen", _stamina.current >= 10.0, "%.1f" % _stamina.current)
 	_stamina.current = 10.0
-	await _press_throw()
-	await wait(0.2)
-	check("Wurf gesperrt", _sword.get_state() != Sword.State.THROWN)
+	var before_blocked := _flat(_player.global_position)
+	await _press_thrust()
+	await wait(0.3)
+	check("Stoß gesperrt (kein Dash)", _flat(_player.global_position).distance_to(before_blocked) < 0.05 and _sword.get_state() != Sword.State.THRUSTING)
 
-	print("--- Wurf ---")
+	print("--- Stoß getippt ---")
 	await _reset_scene()
-	var target := _spawn_polar(6.0, 0.0)
-	var on_line := _spawn_polar(3.0, 0.0)
-	var side := _spawn_polar(1.4, 40.0)
-	# Flach zielen: Der Strahl geht über den Kopf des Rekruten bei 3 m (knapp 2 m hoch)
-	# und trifft den bei 6 m am Kopf. So wirft man über die Menge.
-	_rig.set_pitch(-atan(0.08))
-	await _press_throw()
-	await wait(0.45)
-	check("Wurf trifft den Rekruten bei 6 m (%.0f Schaden)" % IMPACT, is_equal_approx(_hp_of(target), RECRUIT_HP - IMPACT), "%.1f HP" % _hp_of(target))
-	check("Flug ignoriert Gegner auf dem Hinweg", is_equal_approx(_hp_of(on_line), RECRUIT_HP))
-	check("Wurf kostet 20 Ausdauer", _stamina.current > 79.0 and _stamina.current < 86.0, "%.1f" % _stamina.current)
-	check("Schwert steckt in der Welt, Hand ist leer", _sword.get_state() == Sword.State.THROWN and _thrown.visible and not _sword.get_node("Pivot/Sword").visible)
-	var stuck_distance := _flat(_thrown.global_position - _player.global_position).length()
-	check("Schwert steckt beim Ziel", absf(stuck_distance - 5.7) < 1.0, "%.1f m" % stuck_distance)
-	await _click()
-	await wait(0.2)
-	check("Faustschlag ohne Schwert: %.0f Schaden" % FIST, is_equal_approx(_hp_of(side), RECRUIT_HP - FIST), "%.1f HP" % _hp_of(side))
-	await wait(1.0)
-	check("Schwert ist zurück in der Hand", _sword.get_state() == Sword.State.READY and _sword.get_node("Pivot/Sword").visible and not _thrown.visible)
-	check("Rückweg trifft Gegner auf der Linie (%.0f Schaden)" % RETURN_DAMAGE, is_equal_approx(_hp_of(on_line), RECRUIT_HP - RETURN_DAMAGE), "%.1f HP" % _hp_of(on_line))
-	await _press_throw()
-	await wait(0.2)
-	check("Wurf hat Abklingzeit (4 s)", _sword.get_state() != Sword.State.THROWN, "noch %.1f s" % _sword.get_throw_cooldown())
-	while _sword.get_throw_cooldown() > 0.0:
-		await get_tree().physics_frame
-	await _press_throw()
-	await wait(0.2)
-	check("Nach der Abklingzeit geht der Wurf wieder", _sword.get_state() == Sword.State.THROWN)
-
-	print("--- Kombos: Gegner sterben nicht an einem Treffer ---")
-	await _reset_scene()
-	var mage := _spawn_polar(8.0, 0.0, EnemyManager.Type.MAGE)
-	_rig.set_pitch(-atan(1.0 / 8.0)) # auf den Bauch des Magiers in 8 m
-	await _press_throw()
+	var start := _flat(_player.global_position)
+	await _press_thrust()
+	await wait(0.5)
+	var moved := _flat(_player.global_position).distance_to(start)
+	check("Getippter Stoß: Dash %.1f m nach vorne" % DASH_MIN, absf(moved - DASH_MIN) < 0.3, "%.2f m" % moved)
+	check("… in Blickrichtung", _flat(_player.global_position - Vector3(start.x, 0.0, start.z)).normalized().dot(_rig.get_view_forward()) > 0.99)
+	check("Stoß kostet %.0f Ausdauer" % THRUST_COST, _stamina.current > 100.0 - THRUST_COST - 1.0 and _stamina.current < 100.0 - THRUST_COST + 6.0, "%.1f" % _stamina.current)
+	check("Danach wieder bereit", _sword.get_state() == Sword.State.READY)
+	start = _flat(_player.global_position)
+	await _press_thrust()
 	await wait(0.4)
-	check("Wurf-Einschlag allein lässt den Magier leben (%.0f von %.0f HP)" % [MAGE_HP - IMPACT, MAGE_HP], is_equal_approx(_hp_of(mage), MAGE_HP - IMPACT), "%.1f HP" % _hp_of(mage))
-	await wait(1.6)
-	check("Einschlag + Rückweg töten den Magier (ein Wurf pro Magier)", _hp_of(mage) < 0.0, "%.1f HP" % _hp_of(mage))
+	check("Abklingzeit: zweiter Stoß geht nicht sofort", _flat(_player.global_position).distance_to(start) < 0.05, "noch %.1f s" % _sword.get_thrust_cooldown())
+	while _sword.get_thrust_cooldown() > 0.0:
+		await get_tree().physics_frame
+	await _press_thrust()
+	await wait(0.4)
+	check("Nach der Abklingzeit geht der Stoß wieder", _flat(_player.global_position).distance_to(start) > DASH_MIN - 0.3)
+
+	print("--- Stoß voll aufgeladen ---")
+	await _reset_scene()
+	start = _flat(_player.global_position)
+	Input.action_press("thrust")
+	await wait(THRUST_FULL * 0.5)
+	check("Beim Aufladen bewegt sich der Spieler noch nicht", _flat(_player.global_position).distance_to(start) < 0.05)
+	check("Klinge glüht beim Aufladen", _blade_glow() > 0.0)
+	await wait(THRUST_FULL * 0.5 + 0.1)
+	Input.action_release("thrust")
+	await wait(0.6)
+	moved = _flat(_player.global_position).distance_to(start)
+	check("Voll aufgeladen: Dash %.1f m" % DASH_MAX, absf(moved - DASH_MAX) < 0.4, "%.2f m" % moved)
+
+	print("--- Stoß hält am ersten Gegner an und trifft nur ihn ---")
+	await _reset_scene()
+	var first := _spawn_polar(4.0, 0.0)
+	var behind_first := _spawn_polar(5.5, 0.0)
+	start = _flat(_player.global_position)
+	await _hold_thrust(THRUST_FULL + 0.1)
+	await wait(0.6)
+	moved = _flat(_player.global_position).distance_to(start)
+	check("Erster Gegner getroffen (%.0f Schaden, Rekrut überlebt)" % THRUST_MAX, is_equal_approx(_hp_of(first), RECRUIT_HP - THRUST_MAX), "%.1f HP" % _hp_of(first))
+	check("Gegner dahinter unverletzt (kein Durchstoßen)", is_equal_approx(_hp_of(behind_first), RECRUIT_HP))
+	check("Dash hält vor ihm an statt %.1f m weit" % DASH_MAX, moved > 2.0 and moved < 4.0, "%.2f m" % moved)
+
+	print("--- Voller Stoß tötet einen Magier, getippter macht wenig Schaden ---")
+	await _reset_scene()
+	var mage := _spawn_polar(5.0, 0.0, EnemyManager.Type.MAGE)
+	await _hold_thrust(THRUST_FULL + 0.1)
+	await wait(0.5)
+	check("Voll aufgeladener Stoß tötet den Magier (%.0f ≥ %.0f HP)" % [THRUST_MAX, MAGE_HP], _hp_of(mage) < 0.0, "%.1f HP" % _hp_of(mage))
+	await _reset_scene()
+	var near_one := _spawn_polar(2.0, 0.0)
+	await _press_thrust()
+	await wait(0.4)
+	check("Getippter Stoß: %.0f Schaden" % THRUST_MIN, is_equal_approx(_hp_of(near_one), RECRUIT_HP - THRUST_MIN), "%.1f HP" % _hp_of(near_one))
+
+	print("--- Kombo: voller Cleave, dann Stoß ---")
 	await _reset_scene()
 	var victim := _spawn_polar(2.0, 0.0)
 	Input.action_press("attack")
 	await wait(1.25)
 	Input.action_release("attack")
-	await wait(0.5)
+	await wait(0.15)
 	check("Voller Cleave: Rekrut überlebt (%.0f HP übrig)" % (RECRUIT_HP - CLEAVE_MAX), is_equal_approx(_hp_of(victim), RECRUIT_HP - CLEAVE_MAX), "%.1f HP" % _hp_of(victim))
-	# Flach in die Mauer (20 m) werfen: Der Hinflug geht über seinen Kopf, der Rückweg durch ihn durch.
-	while _sword.get_state() != Sword.State.READY:
-		await get_tree().physics_frame
-	_rig.set_pitch(-atan(1.2 / 20.0))
-	await _press_throw()
+	# RMB noch während des Cleaves drücken und halten: wird gemerkt und danach aufgeladen.
+	Input.action_press("thrust")
+	await wait(0.4 + THRUST_FULL)
+	Input.action_release("thrust")
 	await wait(0.6)
-	check("Wurf in die Mauer, Hinflug fliegt über ihn hinweg", _sword.get_state() == Sword.State.THROWN and is_equal_approx(_hp_of(victim), RECRUIT_HP - CLEAVE_MAX), "%.1f HP" % _hp_of(victim))
-	while _sword.get_state() == Sword.State.THROWN:
-		await get_tree().physics_frame
-	check("Voller Cleave + Rückweg töten den Rekruten", _hp_of(victim) < 0.0, "%.1f HP" % _hp_of(victim))
+	check("RMB während des Cleaves wird gemerkt, Stoß tötet den Rest", _hp_of(victim) < 0.0, "%.1f HP" % _hp_of(victim))
 
-	print("--- Wurf ohne Reichweitengrenze ---")
+	print("--- Tote Gegner kippen um ---")
 	await _reset_scene()
-	# 5° nach oben: Der Strahl trifft die Mauer 20 m geradeaus in knapp 4 m Höhe (Mauer 5 m hoch).
-	_rig.set_pitch(deg_to_rad(5.0))
-	var aim := _rig.get_aim_ray()
-	var wall_point: Vector3 = aim["origin"] + aim["direction"] * (20.0 / cos(deg_to_rad(5.0)))
-	await _press_throw()
-	await wait(0.8)
-	var tip := _thrown.get_tip_position()
-	check("Fliegt geradeaus bis zur Mauer (20 m) und steckt dort", _thrown.visible and _flat(tip).length() > 19.5, "Spitze bei %.1f m" % _flat(tip).length())
-	check("… genau an der Stelle unter dem Fadenkreuz (auch nach oben)", tip.distance_to(wall_point) < 0.6, "%.2f m daneben, Höhe %.1f m" % [tip.distance_to(wall_point), tip.y])
-	await wait(1.2)
-	check("Kommt von der Mauer zurück in die Hand", _sword.get_state() == Sword.State.READY)
+	var doomed := _spawn_polar(1.5, 0.0)
+	var doomed_index := _manager.index_of_id(doomed)
+	var corpse: Node3D = _manager._visuals[doomed_index]
+	_manager.hit(PackedInt32Array([doomed_index]), 999.0, 0.0, PackedVector2Array([Vector2(_player.global_position.x, _player.global_position.z)]))
+	check("Tot: zählt sofort nicht mehr als Gegner", _manager.get_count() == 0)
+	check("… bleibt aber sichtbar und kippt um", _manager.get_dying_count() == 1 and corpse.visible)
+	await wait(Balance.get_float("enemies.death.fall_time") + 0.1)
+	var corpse_up := corpse.global_basis.y.normalized()
+	check("Liegt nach dem Umkippen (Körper fast waagerecht)", corpse_up.dot(Vector3.UP) < 0.2, "%.0f° gekippt" % rad_to_deg(acos(clampf(corpse_up.dot(Vector3.UP), -1.0, 1.0))))
+	check("… vom Spieler weg gefallen", _flat(corpse_up).dot(_rig.get_view_forward()) > 0.7)
+	await wait(Balance.get_float("enemies.death.lie_time") + Balance.get_float("enemies.death.sink_time") + 0.2)
+	check("Danach verschwunden, Modell zurück im Pool", _manager.get_dying_count() == 0 and not corpse.visible)
+	var reborn := _spawn_polar(3.0, 0.0)
+	var reborn_visual: Node3D = _manager._visuals[_manager.index_of_id(reborn)]
+	check("Wiederverwendetes Modell steht wieder aufrecht", reborn_visual == corpse and reborn_visual.global_basis.y.normalized().dot(Vector3.UP) > 0.99)
 
-	print("--- Wurf über die Mauer ---")
+	print("--- Kill-Zähler ---")
 	await _reset_scene()
-	_rig.set_pitch(deg_to_rad(20.0))
-	await _press_throw()
-	var highest := 0.0
-	var start_ms := Time.get_ticks_msec()
-	while _sword.get_state() == Sword.State.THROWN and Time.get_ticks_msec() - start_ms < 3000:
-		highest = maxf(highest, _thrown.global_position.y)
-		await get_tree().physics_frame
-	var back_after := (Time.get_ticks_msec() - start_ms) / 1000.0
-	check("Fliegt nach oben über die Mauer (5 m)", highest > 5.0, "höchster Punkt %.1f m" % highest)
-	check("Bleibt nicht stecken, kommt sofort zurück", back_after < 1.5, "%.2f s" % back_after)
-
-	print("--- Wurf auf einen laufenden Gegner ---")
-	await _reset_scene()
-	_manager.frozen = false
-	var runner := _spawn_polar(16.0, 0.0)
-	_rig.set_pitch(-atan(1.2 / 16.0)) # auf den Bauch des Rekruten in 16 m
-	var runner_start := _distance_to(runner)
-	await _press_throw()
+	var counter: Node = _main.get_node("HUD/KillCounter")
+	counter.reset()
+	var trio: Array[int] = []
+	for k in 3:
+		trio.append(_manager.index_of_id(_spawn_polar(2.0 + k * 0.7, -20.0 + k * 20.0)))
+	_manager.hit(PackedInt32Array(trio), 999.0, 0.0, PackedVector2Array([Vector2.ZERO]))
+	await frames(2)
+	check("Drei Kills auf einmal: Zähler 3, daneben +3", counter.get_state()["total"] == 3 and counter.get_state()["burst"] == 3, str(counter.get_state()))
 	await wait(0.6)
-	_manager.frozen = true
-	check("Schwert fliegt ihm nach und trifft trotzdem (%.0f Schaden)" % IMPACT, is_equal_approx(_hp_of(runner), RECRUIT_HP - IMPACT), "%.1f HP" % _hp_of(runner))
-	var landed := _flat(_thrown.global_position - _player.global_position).length()
-	check("… und steckt dort, wo er inzwischen war (nicht beim alten Zielpunkt)", landed < runner_start - 1.0, "%.1f m statt %.1f m" % [landed, runner_start])
+	_manager.hit(PackedInt32Array([_manager.index_of_id(_spawn_polar(2.0, 0.0))]), 999.0, 0.0, PackedVector2Array([Vector2.ZERO]))
+	await frames(2)
+	check("Späterer Kill: Zähler 4, neues +1", counter.get_state()["total"] == 4 and counter.get_state()["burst"] == 1, str(counter.get_state()))
+	await wait(1.5)
+	check("+N verschwindet wieder", counter.get_state()["burst"] == 0)
 
 	print("--- HP-Leiste über dem Kopf ---")
 	await _reset_scene()
@@ -259,11 +288,11 @@ func _run() -> void:
 	check("Weißer Streifen schrumpft nach ca. 1 s weg", is_equal_approx(bar["ghost"], bar["health"]), "%.2f / %.2f" % [bar["ghost"], bar["health"]])
 	# Fabis Test: Ein zweiter Treffer darf nur das neue Stück weiß zeigen, nicht bis zum vollen Balken.
 	var before_second: float = bar["health"]
-	_manager.hit(PackedInt32Array([_manager.index_of_id(id)]), RETURN_DAMAGE, 0.0, PackedVector2Array([Vector2.ZERO]))
+	_manager.hit(PackedInt32Array([_manager.index_of_id(id)]), SECOND_HIT, 0.0, PackedVector2Array([Vector2.ZERO]))
 	await frames(2)
 	bar = _bar_of(id)
 	check("Zweiter Treffer: Weiß reicht nur bis zum alten HP-Stand, nicht bis voll", is_equal_approx(bar["ghost"], before_second) and bar["ghost"] < 0.99, "Weiß bis %.2f, Rot %.2f" % [bar["ghost"], bar["health"]])
-	check("… und Rot zeigt die neuen HP", is_equal_approx(bar["health"], (RECRUIT_HP - TAP - RETURN_DAMAGE) / RECRUIT_HP), "%.2f" % bar["health"])
+	check("… und Rot zeigt die neuen HP", is_equal_approx(bar["health"], (RECRUIT_HP - TAP - SECOND_HIT) / RECRUIT_HP), "%.2f" % bar["health"])
 
 	print("--- Anzeigen am Fadenkreuz ---")
 	await _reset_scene()
@@ -290,16 +319,21 @@ func _run() -> void:
 	await wait(0.5)
 	await _reset_scene()
 	_rig.set_pitch(deg_to_rad(-25.0))
-	check("Wurf bereit: kein Abklingzeit-Bogen", not indicator.get_state()["throw_visible"])
-	await _press_throw()
-	await wait(0.3)
-	check("Nach dem Wurf: Abklingzeit-Bogen sichtbar", indicator.get_state()["throw_visible"])
-	while _sword.get_throw_cooldown() > 0.0:
+	check("Stoß bereit: kein Bogen", not indicator.get_state()["thrust_visible"])
+	Input.action_press("thrust")
+	await wait(0.4)
+	check("RMB halten: Bogen rechts lädt auf", indicator.get_state()["thrust_charging"])
+	await wait(THRUST_FULL - 0.4 + 0.1)
+	check("Voll aufgeladen: Bogen meldet voll und blinkt", indicator.get_state()["thrust_full"] and indicator.get_state()["flashing"])
+	Input.action_release("thrust")
+	await wait(0.6)
+	check("Nach dem Stoß: Bogen zeigt die Abklingzeit", indicator.get_state()["thrust_visible"] and not indicator.get_state()["thrust_charging"])
+	while _sword.get_thrust_cooldown() > 0.0:
 		await get_tree().physics_frame
 	await frames(2)
 	check("Abklingzeit vorbei: Bogen blinkt", indicator.get_state()["flashing"])
 	await wait(0.4)
-	check("… und verschwindet dann", not indicator.get_state()["throw_visible"])
+	check("… und verschwindet dann", not indicator.get_state()["thrust_visible"])
 
 	print("--- Schwert-Haltung und Sichtfeld ---")
 	await _reset_scene()
@@ -336,8 +370,10 @@ func _run() -> void:
 	await _reset_scene()
 	for angle in [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]:
 		_spawn_polar(0.95, angle)
-	await wait(1.1)
-	check("Höchstens 4 Rekruten treffen gleichzeitig: 100 → 68", is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
+	await wait(Balance.get_float("contact_placeholder.first_hit_delay") + 0.1)
+	check("Erster Treffer schon nach %.1f s, höchstens 4 Rekruten gleichzeitig: 100 → 68" % Balance.get_float("contact_placeholder.first_hit_delay"), is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
+	await wait(0.5)
+	check("Danach im Takt (1 s), nicht sofort wieder", is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
 	await wait(3.5)
 	check("HP 0 → Todesbildschirm", _death_screen.is_open(), "%.0f HP" % _health.current)
 	check("Spiel steht still", get_tree().paused)
@@ -370,10 +406,20 @@ func _run() -> void:
 	await save_screenshot(date + "_m2_cleave-aufladen.png")
 	Input.action_release("attack")
 	await wait(0.6)
-	_rig.set_pitch(deg_to_rad(-25.0))
-	await _press_throw()
-	await wait(0.6)
-	await save_screenshot(date + "_m2_wurf.png")
+	Input.action_press("thrust")
+	await wait(THRUST_FULL + 0.1)
+	await save_screenshot(date + "_m2_stoss-aufladen.png")
+	Input.action_release("thrust")
+	await wait(0.07)
+	await save_screenshot(date + "_m2_stoss.png")
+	await wait(0.8)
+	# Mehrere auf einmal töten: Sie kippen um, oben zählt der Kill-Zähler mit.
+	var fallen: Array[int] = []
+	for k in 5:
+		fallen.append(_manager.index_of_id(_spawn_polar(3.0 + k * 0.6, -30.0 + k * 15.0)))
+	_manager.hit(PackedInt32Array(fallen), 999.0, 0.0, PackedVector2Array([Vector2(_player.global_position.x, _player.global_position.z)]))
+	await wait(0.25)
+	await save_screenshot(date + "_m2_umkippen-und-kills.png")
 	await wait(1.5)
 	_health.take_damage(_health.maximum)
 	await frames(3)
@@ -428,11 +474,18 @@ func _hold_attack(seconds: float) -> void:
 	await get_tree().physics_frame
 
 
-func _press_throw() -> void:
-	Input.action_press("throw")
+func _press_thrust() -> void:
+	Input.action_press("thrust")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	Input.action_release("throw")
+	Input.action_release("thrust")
+	await get_tree().physics_frame
+
+
+func _hold_thrust(seconds: float) -> void:
+	Input.action_press("thrust")
+	await wait(seconds)
+	Input.action_release("thrust")
 	await get_tree().physics_frame
 
 

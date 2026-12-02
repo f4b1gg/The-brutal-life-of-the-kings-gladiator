@@ -28,22 +28,22 @@
       "arc_deg": 150.0, "stamina_cost": 30.0,
       "show_charge_after": 0.12, "hit_time": 0.11, "duration": 0.5, "knockback": 2.5
     },
-    "throw": {
-      "_hinweis": "Keine Reichweitengrenze: Das Schwert fliegt geradeaus zum ersten Ding unter dem Fadenkreuz (Gegner, Boden, Säule, Mauer). Über die Mauer geworfen fliegt es over_wall_distance weit und kommt sofort zurück.",
-      "speed": 48.0, "return_speed": 40.0, "over_wall_distance": 40.0,
-      "impact_damage": 40.0, "impact_radius": 0.8,
-      "stuck_time": 0.8, "drop_time": 0.08,
-      "return_damage": 15.0, "return_hit_width": 0.4, "return_knockback": 1.0,
-      "stamina_cost": 20.0, "cooldown": 4.0, "release_time": 0.12,
-      "stick_depth": 0.35, "ground_stick_tilt": 0.35
-    },
-    "fist": { "damage": 12.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.35, "hit_time": 0.08, "knockback": 0.2 }
+    "thrust": {
+      "_hinweis": "RMB = Stoß-Dash (Fabi 2026-12-02, Vorbild Langschwert in The Finals). RMB halten lädt auf, Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Tippen geht immer, kostet gleich viel Ausdauer, ist aber kürzer und schwächer. Hält am ersten Gegner auf dem Weg an und trifft nur ihn. Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
+      "full_hold": 0.8, "show_charge_after": 0.12,
+      "distance_min": 2.5, "distance_max": 7.0, "speed": 28.0,
+      "damage_min": 20.0, "damage_max": 55.0,
+      "hit_reach": 0.4, "hit_arc_deg": 70.0, "knockback": 1.0,
+      "stamina_cost": 20.0, "cooldown": 3.0, "recover_time": 0.18
+    }
   },
 
   "contact_placeholder": {
     "_hinweis": "Nur bis M3: Rekruten in Nahkampf-Reichweite schaden ohne Ausholen. Wird in M3 durch echte Angriffe mit Vorwarnung, Parade und Angriffs-Token ersetzt.",
     "range_gap": 0.2,
-    "max_attackers": 4
+    "max_attackers": 4,
+    "_first_hit": "So lange nach dem Herankommen bis zum ersten Treffer, danach alle attack_interval Sekunden (Fabi: vorher 1,5–2 s, zu lang).",
+    "first_hit_delay": 0.5
   },
 
   "death": {
@@ -86,7 +86,7 @@
     "stamina_color": "#d4a017",
     "bar_back_color": "#00000099",
     "indicator": {
-      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Wurf-Abklingzeit (blinkt, wenn bereit).",
+      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Stoß aufladen (RMB halten, blinkt bei voll), danach Abklingzeit (blinkt, wenn wieder bereit).",
       "ring_radius_px": 17.0, "ring_width_px": 3.0,
       "back_color": "#00000070",
       "charge_color": "#e8e8e8",
@@ -94,9 +94,15 @@
       "full_color": "#ff6a1a",
       "no_stamina_color": "#c0392b",
       "tick_color": "#ffffffd0",
-      "throw_arc_radius_px": 26.0, "throw_arc_width_px": 3.0, "throw_arc_span_deg": 70.0,
-      "throw_cooldown_color": "#e8e8e8c0",
+      "thrust_arc_radius_px": 26.0, "thrust_arc_width_px": 3.0, "thrust_arc_span_deg": 70.0,
+      "thrust_cooldown_color": "#e8e8e8c0",
       "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff"
+    },
+    "kill_counter": {
+      "_hinweis": "Oben in der Mitte: Kills im Run. Kills kurz hintereinander (innerhalb burst_window) werden als +N daneben zusammengezählt, damit man sieht, wie viele ein Schlag getötet hat (Fabi). Test-Hilfe, ob sie bleibt, entscheidet der Playtest.",
+      "top_px": 14.0, "font_size": 26, "burst_font_size": 22, "burst_gap_px": 12.0,
+      "burst_window": 0.35, "burst_show_time": 1.2,
+      "color": "#ffffff", "burst_color": "#ffb52e", "outline_px": 6
     }
   },
 
@@ -153,7 +159,9 @@
     "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 50.0,
       "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
       "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
-    "pool_size": { "recruit": 110, "mage": 12 },
+    "pool_size": { "recruit": 150, "mage": 16 },
+    "_pool": "Mehr als max_alive, weil tote Gegner noch kurz umkippen, bevor ihr Modell zurück in den Pool geht.",
+    "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 0.7, "sink_time": 0.5 },
     "knockback_speed": 12.0,
     "hit_height": 1.8
   },
