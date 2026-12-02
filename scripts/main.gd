@@ -1,5 +1,6 @@
 extends Node3D
-## Hauptszene: Arena, Spieler, Gegner, HUD (mit Kill-Zähler), Pausenmenü und Todesbildschirm.
+## Hauptszene: Arena, Spieler, Gegner, HUD (mit Kill-Zähler und Warnungen am Bildrand),
+## Warntöne, Pausenmenü und Todesbildschirm.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
@@ -12,11 +13,14 @@ func _ready() -> void:
 	_enemy_manager.setup(_player, $Arena)
 	$EndlessSpawner.setup(_enemy_manager, $Arena)
 	_player.setup_combat(_enemy_manager)
+	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
 	$HUD/StatusBars.setup(_player.health, _player.stamina)
 	$HUD/CombatIndicator.setup(_player.sword)
 	$HUD/KillCounter.setup(_enemy_manager)
-	_enemy_manager.player_hit.connect(_player.health.take_damage)
+	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig)
+	$AttackWarningSounds.setup(_enemy_manager)
+	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage, from_type))
 	_player.health.died.connect(_death_screen.open)
 	_death_screen.restart_requested.connect(start_run)
 	if not Settings.autotest:
@@ -30,6 +34,7 @@ func start_run() -> void:
 	$EndlessSpawner.reset()
 	_player.reset_for_run()
 	$HUD/KillCounter.reset()
+	$HUD/ThreatIndicator.clear()
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

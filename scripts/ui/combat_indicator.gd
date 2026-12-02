@@ -6,6 +6,8 @@ extends Control
 ##  - Bogen rechts: Stoß (RMB = rechts). Beim Halten von RMB füllt er sich von unten nach oben und
 ##    blinkt bei voller Ladung. Rot = zu wenig Ausdauer für einen Stoß. Keine Abklingzeit (Fabi
 ##    2026-12-02: alles hängt an der Ausdauer), deshalb ist der Bogen sonst unsichtbar.
+##  - Goldener Ring außen: Konterfenster nach einer Parade (M3). Er läuft in 0,8 s ab. Solange er
+##    da ist, macht LMB den Konter (96 Schaden) auf den nächsten betäubten Gegner vorne.
 ## Bewusst keine Fähigkeiten-Leiste (KONZEPT §4 HUD): Am Fadenkreuz schaut man ohnehin hin.
 
 const ARC_POINTS := 48
@@ -43,6 +45,7 @@ func get_state() -> Dictionary:
 		"thrust_charging": _sword.get_thrust_charge() >= 0.0,
 		"thrust_full": _was_thrust_full,
 		"flashing": _ready_flash > 0.0 or _full_flash > 0.0 or _thrust_flash > 0.0,
+		"counter_visible": _sword.get_counter_time() > 0.0,
 	}
 
 
@@ -75,6 +78,17 @@ func _draw() -> void:
 	var center := size * 0.5
 	_draw_charge_ring(center)
 	_draw_thrust_arc(center)
+	_draw_counter_ring(center)
+
+
+func _draw_counter_ring(center: Vector2) -> void:
+	var left := _sword.get_counter_time()
+	if left <= 0.0:
+		return
+	var radius := Balance.get_float("hud.indicator.counter_ring_radius_px")
+	var fraction := clampf(left / Balance.get_float("parry.counter_window"), 0.0, 1.0)
+	var top := -PI * 0.5
+	draw_arc(center, radius, top, top + TAU * fraction, ARC_POINTS, Balance.get_color("hud.indicator.counter_color"), Balance.get_float("hud.indicator.counter_ring_width_px"), true)
 
 
 func _draw_charge_ring(center: Vector2) -> void:

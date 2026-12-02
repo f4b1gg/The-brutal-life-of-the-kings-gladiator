@@ -82,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	if input.y > 0.0:
 		# Rückwärts ist langsamer (KONZEPT: 80 %). Schräg rückwärts liegt dazwischen.
 		speed *= lerpf(1.0, _backward_factor, input.y / input.length())
+	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo
 
 	var direction := Basis(Vector3.UP, camera_rig.get_yaw()) * Vector3(input.x, 0.0, input.y)
 	var rate := _acceleration if input != Vector2.ZERO else _deceleration

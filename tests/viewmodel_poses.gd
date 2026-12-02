@@ -18,6 +18,7 @@ const SHOTS := [
 	["thrust_charge", 0.3, true],
 	["thrust", 0.05, true],
 	["thrust", 0.28, true],
+	["parry", 0.1, true],
 ]
 
 var _out_dir := "user://poses/"

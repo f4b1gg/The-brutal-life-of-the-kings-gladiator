@@ -5,7 +5,7 @@ extends "res://tests/check_base.gd"
 ## Seit Fabis zweitem M2-Test: Rekruten sterben nicht mehr an einem Treffer (3 Taps, oder voller
 ## Cleave + Stoß). Der Wurf ist raus, RMB ist jetzt der Stoß-Dash: hält am ersten Gegner an und trifft
 ## nur ihn, voll aufgeladen tötet er einen Magier. Tote Gegner kippen um, ein Kill-Zähler zählt mit,
-## der Tap trifft mit der Schneide, Rekruten treffen schon nach 0,5 s.
+## der Tap trifft mit der Schneide. Seit M3 greifen Rekruten mit Ausholen an (Details: m3_check).
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m2_check.tscn
@@ -362,14 +362,16 @@ func _run() -> void:
 	check("Gegenprobe: Die Welt zoomt mit dem Sichtfeld", world_default.distance_to(world_wide) > 30.0, "%.0f px" % world_default.distance_to(world_wide))
 	check("Schwert sitzt bei jedem Sichtfeld gleich im Bild (80/95/110°)", at_default.distance_to(at_wide) < 1.0 and at_default.distance_to(at_narrow) < 1.0, "Abweichung %.2f / %.2f px" % [at_default.distance_to(at_wide), at_default.distance_to(at_narrow)])
 
-	print("--- Kontaktschaden, Tod und Neustart ---")
+	print("--- Gegner-Angriffe, Tod und Neustart ---")
 	await _reset_scene()
 	for angle in [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]:
 		_spawn_polar(0.95, angle)
-	await wait(Balance.get_float("contact_placeholder.first_hit_delay") + 0.1)
-	check("Erster Treffer schon nach %.1f s, höchstens 4 Rekruten gleichzeitig: 100 → 68" % Balance.get_float("contact_placeholder.first_hit_delay"), is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
+	# Spätester erster Treffer: Wartezeit + Ausholen + Aufschlag außerhalb des Sichtfelds.
+	var first_hit := Balance.get_float("enemy_attacks.first_attack_delay") + Balance.get_float("enemy_attacks.windup") + Balance.get_float("enemy_attacks.outside_view_extra")
+	await wait(first_hit + 0.1)
+	check("Nach %.1f s hat jeder Token-Halter einmal getroffen, höchstens 4 von 6: 100 → 68" % first_hit, is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
 	await wait(0.5)
-	check("Danach im Takt (1 s), nicht sofort wieder", is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
+	check("Danach im Takt, nicht sofort wieder", is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
 	await wait(3.5)
 	check("HP 0 → Todesbildschirm", _death_screen.is_open(), "%.0f HP" % _health.current)
 	check("Spiel steht still", get_tree().paused)

@@ -85,6 +85,26 @@ func get_view_forward() -> Vector3:
 	return Vector3(-sin(_yaw), 0.0, -cos(_yaw))
 
 
+## Wo liegt ein Punkt, von oben gesehen, relativ zum Blick? x = Meter nach rechts, y = Meter nach vorne.
+## Dafür gedacht: Bildrand-Pfeile und Treffer-Bogen (vorne = oben am Bildschirm, hinten = unten).
+func to_view_flat(world_pos: Vector3) -> Vector2:
+	var offset := world_pos - global_position
+	var forward := get_view_forward()
+	var right := Vector3(-forward.z, 0.0, forward.x)
+	return Vector2(offset.dot(right), offset.dot(forward))
+
+
+## Steht der Punkt im Sichtfeld (waagerecht gerechnet, wie der Sichtfeld-Regler)?
+## margin_deg > 0: Er muss mindestens so viele Grad innerhalb des Bildrands stehen, damit er zählt.
+## Dafür gedacht: Gegner außerhalb des Sichtfelds holen länger aus und werden per Pfeil angezeigt.
+func is_in_view(world_pos: Vector3, margin_deg: float = 0.0) -> bool:
+	var flat := to_view_flat(world_pos)
+	if flat.length_squared() < 0.0001:
+		return true
+	var angle := rad_to_deg(absf(atan2(flat.x, flat.y)))
+	return angle <= Settings.fov * 0.5 - margin_deg
+
+
 ## Strahl durch das Fadenkreuz: {"origin": Startpunkt, "direction": Richtung (Länge 1)}.
 ## Dafür gedacht: Wurf und Sprungschlag zielen auf den Punkt unter dem Fadenkreuz.
 func get_aim_ray() -> Dictionary:

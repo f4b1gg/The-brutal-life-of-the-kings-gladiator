@@ -16,19 +16,38 @@ extends Node3D
 ## Treffer (ab M2): Das Schwert fragt hier nach, wer getroffen wird (find_...), und ruft dann hit() auf.
 ## Achtung: Stirbt ein Gegner, rückt der letzte Gegner an seine Stelle, die Indizes ändern sich.
 ## Wer sich Gegner über mehrere Takte merken muss, nimmt deshalb die feste id (get_ids()).
+##
+## Angriffe (ab M3, KONZEPT §3): Ein Rekrut in Reichweite braucht ein Angriffs-Token (höchstens 4
+## gleichzeitig), dann holt er aus (WINDUP), blitzt kurz vor dem Treffer golden und schlägt zu.
+## Ob der Schlag pariert wird, entscheidet der "defender" (das Schwert, try_parry). Pariert:
+## Der Angreifer ist betäubt (STUNNED) und fliegt zurück. Danach erholt er sich (RECOVER) und gibt
+## das Token wieder frei. Steht er beim Ausholen außerhalb des Sichtfelds, holt er länger aus und
+## meldet sich per attack_warned (Bildrand-Pfeil und Warnton). Treffer werden nicht unterbrochen:
+## Wer nur draufschlägt, wird trotzdem getroffen (KONZEPT: zerbrechlich, aber tödlich).
 
 enum Type { RECRUIT, MAGE }
+enum AttackState { IDLE, WINDUP, RECOVER, STUNNED }
 
 ## Ein Gegner ist gestorben (für später: XP-Kugeln, Kill-Heal, Gunst).
 signal enemy_killed(type: int, world_pos: Vector3)
-## Ein Gegner hat den Spieler getroffen.
-signal player_hit(damage: float, from_type: int)
+## Ein Gegner hat den Spieler getroffen. from_position = wo der Angreifer stand (für den Treffer-Bogen).
+signal player_hit(damage: float, from_type: int, from_position: Vector3)
+## Ein Gegner holt außerhalb des Sichtfelds aus (Warnton aus seiner Richtung).
+signal attack_warned(world_pos: Vector3, parryable: bool)
+## Ein Schlag wurde pariert, der Angreifer ist betäubt.
+signal attack_parried(world_pos: Vector3)
 
 var player: Node3D
+## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
+var defender: Object
+## Für "steht der Angreifer im Sichtfeld?" (KONZEPT §9: nur über das Kamera-Modul).
+var view: CameraRig
 ## Wie lange die Gegner-Logik im letzten Physik-Takt gebraucht hat (Millisekunden).
 var last_update_ms := 0.0
-## Für Tests: Gegner laufen nicht (Rückstoß und Kontaktschaden wirken trotzdem).
+## Für Tests: Gegner laufen nicht (Rückstoß und Angriffe wirken trotzdem).
 var frozen := false
+## Für Tests: Wie oft ein Gegner außerhalb des Sichtfelds ausgeholt hat (= Warnungen).
+var warnings_sent := 0
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[Node3D] = []
@@ -37,7 +56,11 @@ var _velocities := PackedVector2Array()
 var _types := PackedInt32Array()
 var _healths := PackedFloat32Array()
 var _knockbacks := PackedVector2Array() # noch ausstehender Rückstoß in Metern
-var _attack_timers := PackedFloat32Array()
+var _attack_states := PackedInt32Array() # AttackState
+var _attack_timers := PackedFloat32Array() # Restzeit im Zustand (IDLE: Wartezeit, negativ = wartet schon so lange)
+var _attack_lengths := PackedFloat32Array() # Gesamtdauer des Ausholens (außerhalb des Sichtfelds länger)
+var _flashing := PackedByteArray() # 1 = blitzt gerade golden
+var _arms: Array[Node3D] = [] # Schulter mit Waffe (nur Rekruten, sonst null)
 var _ids := PackedInt32Array()
 var _bars: Array[GeometryInstance3D] = [] # HP-Leiste über dem Kopf
 var _ghosts := PackedFloat32Array() # HP-Stand, bis zu dem der weiße Schadens-Streifen reicht
@@ -75,12 +98,27 @@ var _max_hp := {} # Type -> HP
 var _knockback_speed: float
 var _hit_height: float
 var _recruit_damage: float
-var _recruit_attack_interval: float
-var _contact_range: float
-var _max_contact_attackers: int
+var _start_range: float
+var _hit_range: float
+var _max_tokens: int
+var _first_attack_delay: float
+var _windup: float
+var _warn_time: float
+var _recover: float
+var _outside_view_extra: float
+var _view_margin: float
+var _stun_time: float
+var _parry_knockback: float
+var _stun_lean: float
+var _arm_rest: float
+var _arm_raised: float
+var _arm_strike: float
+var _arm_stunned: float
+var _materials := {} # Type -> normales Material
+var _weapon_material: StandardMaterial3D
+var _flash_material: StandardMaterial3D
 var _ghost_hold: float
 var _ghost_shrink: float
-var _first_hit_delay: float
 var _death_fall: float
 var _death_slide: float
 var _death_lie: float
@@ -111,12 +149,24 @@ func _ready() -> void:
 	_knockback_speed = Balance.get_float("enemies.knockback_speed")
 	_hit_height = Balance.get_float("enemies.hit_height")
 	_recruit_damage = Balance.get_float("enemies.recruit.damage")
-	_recruit_attack_interval = Balance.get_float("enemies.recruit.attack_interval")
-	_contact_range = _stop_distance + Balance.get_float("contact_placeholder.range_gap")
-	_max_contact_attackers = Balance.get_int("contact_placeholder.max_attackers")
+	_start_range = _stop_distance + Balance.get_float("enemy_attacks.start_gap")
+	_hit_range = _stop_distance + Balance.get_float("enemy_attacks.hit_gap")
+	_max_tokens = Balance.get_int("enemy_attacks.max_tokens")
+	_first_attack_delay = Balance.get_float("enemy_attacks.first_attack_delay")
+	_windup = Balance.get_float("enemy_attacks.windup")
+	_warn_time = Balance.get_float("enemy_attacks.warn_time")
+	_recover = Balance.get_float("enemy_attacks.recover")
+	_outside_view_extra = Balance.get_float("enemy_attacks.outside_view_extra")
+	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
+	_stun_time = Balance.get_float("parry.stun_time")
+	_parry_knockback = Balance.get_float("parry.knockback")
+	_stun_lean = deg_to_rad(Balance.get_float("look.stun_lean_deg"))
+	_arm_rest = deg_to_rad(Balance.get_float("enemies.recruit_weapon.rest_deg"))
+	_arm_raised = deg_to_rad(Balance.get_float("enemies.recruit_weapon.raised_deg"))
+	_arm_strike = deg_to_rad(Balance.get_float("enemies.recruit_weapon.strike_deg"))
+	_arm_stunned = deg_to_rad(Balance.get_float("enemies.recruit_weapon.stunned_deg"))
 	_ghost_hold = Balance.get_float("enemy_bars.ghost_hold")
 	_ghost_shrink = Balance.get_float("enemy_bars.ghost_shrink_per_second")
-	_first_hit_delay = Balance.get_float("contact_placeholder.first_hit_delay")
 	_death_fall = Balance.get_float("enemies.death.fall_time")
 	_death_slide = Balance.get_float("enemies.death.slide")
 	_death_lie = Balance.get_float("enemies.death.lie_time")
@@ -135,6 +185,12 @@ func setup(p_player: Node3D, arena: Node) -> void:
 		_pillar_radii.append(circle.z + _radius)
 
 
+## Verbindet die Angriffe mit Parade (Schwert) und Sichtfeld (Kamera). Ruft main.gd beim Start auf.
+func set_combat(p_defender: Object, p_view: CameraRig) -> void:
+	defender = p_defender
+	view = p_view
+
+
 ## Holt einen Gegner aus dem Pool und stellt ihn an "world_pos".
 ## Gibt seine feste id zurück, oder 0, wenn der Pool leer ist.
 ## exact = true: ohne Zufallsversatz (für Tests).
@@ -149,6 +205,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 		# Kleiner Zufallsversatz, damit zwei Gegner nie exakt auf demselben Punkt stehen.
 		pos += Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
 	visual.rotation = Vector3.ZERO
+	_reset_look(visual, type)
 	visual.position = Vector3(pos.x, 0.0, pos.y)
 	visual.visible = true
 	visual.reset_physics_interpolation()
@@ -158,7 +215,11 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_types.append(type)
 	_healths.append(_max_hp[type])
 	_knockbacks.append(Vector2.ZERO)
-	_attack_timers.append(_first_hit_delay)
+	_attack_states.append(AttackState.IDLE)
+	_attack_timers.append(_first_attack_delay)
+	_attack_lengths.append(0.0)
+	_flashing.append(0)
+	_arms.append(visual.get_node_or_null("Arm"))
 	_ids.append(_next_id)
 	_next_id += 1
 	# HP-Leiste erst nach dem ersten Treffer zeigen.
@@ -189,7 +250,11 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_types[index] = _types[last]
 	_healths[index] = _healths[last]
 	_knockbacks[index] = _knockbacks[last]
+	_attack_states[index] = _attack_states[last]
 	_attack_timers[index] = _attack_timers[last]
+	_attack_lengths[index] = _attack_lengths[last]
+	_flashing[index] = _flashing[last]
+	_arms[index] = _arms[last]
 	_ids[index] = _ids[last]
 	_bars[index] = _bars[last]
 	_ghosts[index] = _ghosts[last]
@@ -203,7 +268,11 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_types.remove_at(last)
 	_healths.remove_at(last)
 	_knockbacks.remove_at(last)
+	_attack_states.remove_at(last)
 	_attack_timers.remove_at(last)
+	_attack_lengths.remove_at(last)
+	_flashing.remove_at(last)
+	_arms.remove_at(last)
 	_ids.remove_at(last)
 
 
@@ -262,6 +331,38 @@ func index_of_id(id: int) -> int:
 	return _ids.find(id)
 
 
+## Für Tests und Anzeigen: {"state": AttackState, "time_left": Sekunden im Zustand, "flashing": blitzt golden?}.
+func get_attack_info(index: int) -> Dictionary:
+	return {
+		"state": _attack_states[index],
+		"time_left": _attack_timers[index],
+		"flashing": _flashing[index] == 1,
+	}
+
+
+## Alle Gegner, die gerade ausholen: [{"position": Vector3 (Brusthöhe), "parryable": bool, "time_left": s}].
+## Die Bildrand-Pfeile zeigen davon die, die außerhalb des Sichtfelds stehen.
+func get_threats() -> Array[Dictionary]:
+	var threats: Array[Dictionary] = []
+	for i in _positions.size():
+		if _attack_states[i] == AttackState.WINDUP:
+			threats.append({
+				"position": Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y),
+				"parryable": true, # Rekruten-Schläge sind parierbar. Rot (nicht parierbar) kommt mit den Magiern (M4).
+				"time_left": _attack_timers[i],
+			})
+	return threats
+
+
+## Für Tests: Drehung der Waffe (Bogenmaß, + = nach oben gehoben). 0 bei Gegnern ohne Waffe.
+func get_weapon_angle(index: int) -> float:
+	return _arms[index].rotation.x if _arms[index] != null else 0.0
+
+
+func is_stunned(index: int) -> bool:
+	return _attack_states[index] == AttackState.STUNNED
+
+
 # --- Treffer-Abfragen (vom Schwert benutzt). Alles auf dem Boden (x, z) gerechnet. ---
 
 ## Bester Gegner für einen Einzelziel-Schlag: in Reichweite, im Bogen vor dem Spieler,
@@ -276,6 +377,22 @@ func find_best_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg
 		var angle := absf(forward.angle_to(offset))
 		if angle <= best_angle:
 			best_angle = angle
+			best = i
+	return best
+
+
+## Nächster betäubter Gegner im Bogen vor dem Spieler (Ziel des Konters). -1 = keiner.
+func find_stunned_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg: float) -> int:
+	var best := -1
+	var best_sq := reach * reach
+	var half_arc := deg_to_rad(arc_deg) * 0.5
+	for i in _positions.size():
+		if _attack_states[i] != AttackState.STUNNED:
+			continue
+		var offset := _positions[i] - center
+		var distance_sq := offset.length_squared()
+		if distance_sq <= best_sq and absf(forward.angle_to(offset)) <= half_arc:
+			best_sq = distance_sq
 			best = i
 	return best
 
@@ -380,10 +497,29 @@ func _physics_process(delta: float) -> void:
 func _return_to_pool(visual: Node3D, type: int) -> void:
 	visual.visible = false
 	visual.rotation = Vector3.ZERO
+	_reset_look(visual, type)
 	_pool[type].append(visual)
 
 
+## Normales Material (kein goldenes Aufblitzen) und Waffe in Ruhehaltung.
+func _reset_look(visual: Node3D, type: int) -> void:
+	_set_flash_look(visual, type, false)
+	var arm := visual.get_node_or_null("Arm") as Node3D
+	if arm != null:
+		arm.rotation = Vector3(_arm_rest, 0.0, 0.0)
+
+
+func _set_flash_look(visual: Node3D, type: int, on: bool) -> void:
+	var body_material: Material = _flash_material if on else _materials[type]
+	(visual.get_node("Body") as GeometryInstance3D).material_override = body_material
+	(visual.get_node("Head") as GeometryInstance3D).material_override = body_material
+	var weapon := visual.get_node_or_null("Arm/Weapon") as GeometryInstance3D
+	if weapon != null:
+		weapon.material_override = _flash_material if on else _weapon_material
+
+
 func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
+	_set_flash_look(visual, type, false)
 	(visual.get_node("HealthBar") as Node3D).visible = false
 	var dir := Vector3(fall_direction.x, 0.0, fall_direction.y).normalized()
 	_dying.append({
@@ -451,39 +587,129 @@ func _update(delta: float) -> void:
 			_positions[i] += step
 			_knockbacks[i] -= step
 			continue
-		if frozen:
+		if frozen or _attack_states[i] == AttackState.STUNNED:
 			continue
 		var desired := _steer(i, player_pos)
 		_velocities[i] = _velocities[i].move_toward(desired, _acceleration * delta)
 		_positions[i] += _velocities[i] * delta
 
-	_contact_attacks(delta, player_pos)
+	_update_attacks(delta, player_pos)
 
 	for _iteration in _push_iterations:
 		_resolve_enemy_overlaps()
 	for i in _positions.size():
 		_positions[i] = _resolve_static(_positions[i], player_pos)
 		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y)
+		_update_pose(i, player_pos)
 
 
-## PLATZHALTER bis M3: Rekruten in Nahkampf-Reichweite treffen den Spieler ohne Ausholen
-## (8 Schaden pro Sekunde und Rekrut, höchstens 4 gleichzeitig). In M3 kommen echte Angriffe
-## mit goldener Vorwarnung, Parade und Angriffs-Token.
-func _contact_attacks(delta: float, player_pos: Vector2) -> void:
-	var attackers := 0
+## Angriffe der Rekruten (KONZEPT §3): Token vergeben, ausholen, zuschlagen, erholen, betäubt sein.
+func _update_attacks(delta: float, player_pos: Vector2) -> void:
+	var tokens_used := 0
+	var candidates: Array[int] = []
+	var start_sq := _start_range * _start_range
 	for i in _positions.size():
-		if _types[i] != Type.RECRUIT:
-			continue
-		if _positions[i].distance_squared_to(player_pos) > _contact_range * _contact_range:
-			_attack_timers[i] = _first_hit_delay # außer Reichweite: wieder von vorn zählen
-			continue
-		if attackers >= _max_contact_attackers:
-			continue
-		attackers += 1
-		_attack_timers[i] -= delta
-		if _attack_timers[i] <= 0.0:
-			_attack_timers[i] += _recruit_attack_interval
-			player_hit.emit(_recruit_damage, Type.RECRUIT)
+		match _attack_states[i]:
+			AttackState.WINDUP:
+				tokens_used += 1
+				_attack_timers[i] -= delta
+				_set_flash(i, _attack_timers[i] <= _warn_time)
+				if _attack_timers[i] <= 0.0:
+					_set_flash(i, false)
+					_attack_states[i] = AttackState.RECOVER
+					_attack_timers[i] = _recover
+					_strike(i, player_pos)
+			AttackState.RECOVER:
+				tokens_used += 1
+				_attack_timers[i] -= delta
+				if _attack_timers[i] <= 0.0:
+					_attack_states[i] = AttackState.IDLE
+					_attack_timers[i] = 0.0
+			AttackState.STUNNED:
+				_attack_timers[i] -= delta
+				if _attack_timers[i] <= 0.0:
+					_attack_states[i] = AttackState.IDLE
+					_attack_timers[i] = _first_attack_delay
+			AttackState.IDLE:
+				if _types[i] != Type.RECRUIT:
+					continue
+				if _positions[i].distance_squared_to(player_pos) > start_sq:
+					_attack_timers[i] = _first_attack_delay # außer Reichweite: Wartezeit beginnt von vorn
+					continue
+				_attack_timers[i] -= delta
+				if _attack_timers[i] <= 0.0:
+					candidates.append(i)
+	if candidates.is_empty() or tokens_used >= _max_tokens:
+		return
+	# Freie Token bekommt, wer am längsten wartet (am weitesten unter 0). So kommt jeder mal dran.
+	candidates.sort_custom(func(a: int, b: int) -> bool: return _attack_timers[a] < _attack_timers[b])
+	for i in candidates:
+		if tokens_used >= _max_tokens:
+			break
+		_start_windup(i)
+		tokens_used += 1
+
+
+## Ausholen. Außerhalb des Sichtfelds dauert es länger, und Bildrand-Pfeil und Warnton melden es.
+func _start_windup(i: int) -> void:
+	var length := _windup
+	var chest := Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y)
+	if view != null and not view.is_in_view(chest, _view_margin):
+		length += _outside_view_extra
+		warnings_sent += 1
+		attack_warned.emit(chest, true)
+	_attack_states[i] = AttackState.WINDUP
+	_attack_timers[i] = length
+	_attack_lengths[i] = length
+
+
+## Der Schlag kommt an. Steht der Spieler zu weit weg (zurückgewichen, Angreifer weggestoßen), geht er
+## ins Leere. Sonst fragt der Manager den defender (Parade). Pariert: Angreifer betäubt und zurückgestoßen.
+func _strike(i: int, player_pos: Vector2) -> void:
+	if _positions[i].distance_squared_to(player_pos) > _hit_range * _hit_range:
+		return
+	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
+	if defender != null and defender.try_parry(_positions[i]):
+		_attack_states[i] = AttackState.STUNNED
+		_attack_timers[i] = _stun_time
+		_velocities[i] = Vector2.ZERO
+		var away := _positions[i] - player_pos
+		if away.length_squared() > 0.000001:
+			_knockbacks[i] += away.normalized() * _parry_knockback
+		attack_parried.emit(from)
+		return
+	player_hit.emit(_recruit_damage, _types[i], from)
+
+
+func _set_flash(i: int, on: bool) -> void:
+	var value := 1 if on else 0
+	if _flashing[i] == value:
+		return
+	_flashing[i] = value
+	_set_flash_look(_visuals[i], _types[i], on)
+
+
+## Gegner schauen zum Spieler. Rekruten heben beim Ausholen die Waffe, schlagen zu und senken sie wieder.
+## Betäubte lehnen sich zurück und lassen die Waffe hängen.
+func _update_pose(i: int, player_pos: Vector2) -> void:
+	var to_player := player_pos - _positions[i]
+	var yaw := atan2(-to_player.x, -to_player.y) if to_player.length_squared() > 0.0001 else _visuals[i].rotation.y
+	var stunned := _attack_states[i] == AttackState.STUNNED
+	_visuals[i].rotation = Vector3(_stun_lean if stunned else 0.0, yaw, 0.0)
+	var arm := _arms[i]
+	if arm == null:
+		return
+	var angle := _arm_rest
+	match _attack_states[i]:
+		AttackState.WINDUP:
+			var progress := 1.0 - _attack_timers[i] / _attack_lengths[i]
+			angle = lerpf(_arm_rest, _arm_raised, smoothstep(0.0, 0.7, progress))
+		AttackState.RECOVER:
+			var progress := 1.0 - _attack_timers[i] / _recover
+			angle = lerpf(_arm_strike, _arm_rest, smoothstep(0.3, 1.0, progress))
+		AttackState.STUNNED:
+			angle = _arm_stunned
+	arm.rotation = Vector3(angle, 0.0, 0.0)
 
 
 ## Wunsch-Geschwindigkeit: Ziel (Spieler bzw. Abstand halten) plus sanftes Wegschieben von Nachbarn.
@@ -637,8 +863,9 @@ func _cell_of(pos: Vector2) -> Vector2i:
 	return Vector2i(floori(pos.x / _separation_distance), floori(pos.y / _separation_distance))
 
 
-## Erzeugt alle Gegner einmal beim Start (Graukasten: Kapsel-Körper + Kugel-Kopf).
-## Alle Gegner eines Typs teilen sich Formen und Material, das spart Speicher.
+## Erzeugt alle Gegner einmal beim Start (Graukasten: Kapsel-Körper + Kugel-Kopf, Rekruten mit Schwert).
+## Alle Gegner eines Typs teilen sich Formen und Material, das spart Speicher. Zum goldenen
+## Aufblitzen bekommt ein Gegner kurz das gemeinsame Blitz-Material.
 func _create_pool() -> void:
 	var body_height := Balance.get_float("enemy_size.body_height")
 	var head_radius := Balance.get_float("enemy_size.head_radius")
@@ -653,6 +880,16 @@ func _create_pool() -> void:
 	bar_mesh.size = Vector2(Balance.get_float("enemy_bars.width"), Balance.get_float("enemy_bars.height"))
 	var bar_material := _health_bar_material()
 	var bar_height := head_height + head_radius + Balance.get_float("enemy_bars.above_head")
+	var weapon_length := Balance.get_float("enemies.recruit_weapon.length")
+	var weapon_thickness := Balance.get_float("enemies.recruit_weapon.thickness")
+	var weapon_mesh := BoxMesh.new()
+	weapon_mesh.size = Vector3(weapon_thickness, weapon_thickness, weapon_length)
+	var shoulder := Balance.get_vec3("enemies.recruit_weapon.shoulder")
+	_weapon_material = Greybox.material(Balance.get_color("look.enemy_weapon_color"))
+	_flash_material = Greybox.material(Balance.get_color("look.attack_flash_color"))
+	_flash_material.emission_enabled = true
+	_flash_material.emission = Balance.get_color("look.attack_flash_color")
+	_flash_material.emission_energy_multiplier = Balance.get_float("look.attack_flash_energy")
 
 	var setup_per_type := {
 		Type.RECRUIT: ["Recruit", "look.recruit_color", "enemies.pool_size.recruit"],
@@ -661,6 +898,7 @@ func _create_pool() -> void:
 	for type: int in setup_per_type:
 		var info: Array = setup_per_type[type]
 		var mat := Greybox.material(Balance.get_color(info[1]))
+		_materials[type] = mat
 		_pool[type] = []
 		for n in Balance.get_int(info[2]):
 			var root := Node3D.new()
@@ -668,15 +906,30 @@ func _create_pool() -> void:
 			root.visible = false
 			add_child(root)
 			var body := MeshInstance3D.new()
+			body.name = "Body"
 			body.mesh = capsule
 			body.material_override = mat
 			body.position.y = body_height * 0.5
 			root.add_child(body)
 			var head := MeshInstance3D.new()
+			head.name = "Head"
 			head.mesh = sphere
 			head.material_override = mat
 			head.position.y = head_height
 			root.add_child(head)
+			if type == Type.RECRUIT:
+				# Schulter (dreht sich beim Ausholen) mit Schwert, das in Blickrichtung (-z) zeigt.
+				var arm := Node3D.new()
+				arm.name = "Arm"
+				arm.position = shoulder
+				arm.rotation.x = _arm_rest
+				root.add_child(arm)
+				var weapon := MeshInstance3D.new()
+				weapon.name = "Weapon"
+				weapon.mesh = weapon_mesh
+				weapon.material_override = _weapon_material
+				weapon.position.z = -weapon_length * 0.5
+				arm.add_child(weapon)
 			var bar := MeshInstance3D.new()
 			bar.name = "HealthBar"
 			bar.mesh = bar_mesh

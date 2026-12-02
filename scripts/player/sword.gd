@@ -9,11 +9,19 @@ extends Node3D
 ##                und trifft nur ihn. Keine Unverwundbarkeit (Parade statt Ausweichen, ENTSCHEIDUNGEN).
 ## Keine Abklingzeiten (Fabi 2026-12-02): Alles hängt nur an der Ausdauer. Solange sie reicht,
 ## darf man spammen, z. B. 2–3 Stöße hintereinander, um an einen Magier zu kommen.
+##   Leertaste  = Parade (M3): 0,25 s Parierfenster für den 180°-Bogen vorne. Jeder Schlag von vorne
+##                in diesem Fenster wird pariert (Horden-Regel), der Angreifer ist betäubt. Danach
+##                0,8 s Konterfenster: LMB = Konter (96 Schaden) auf den nächsten Betäubten vorne.
+##                Nichts pariert = Fehlparade: 0,4 s kein Angriff, halbes Lauftempo. Kostet nichts.
+##                Die Gegner fragen per try_parry() nach, ob ihr Schlag pariert wird.
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
 
-enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING }
+enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING, PARRYING, PARRY_RECOVER }
+
+## Eine Parade hat geklappt (für später: Frustration +5 %, Gunst +5, KONZEPT §3).
+signal parried
 
 const ANIMATION_BLEND := 0.05
 
@@ -43,6 +51,14 @@ var _thrust_damage := 0.0
 var _thrust_direction := Vector2.ZERO
 var _thrust_landed := false
 var _thrust_recover := 0.0
+var _buffered_parry := false
+var _parry_left := 0.0 # Restzeit des Parierfensters
+var _counter_left := 0.0 # Restzeit des Konterfensters
+var _parry_recover_left := 0.0 # Restzeit der Fehlparade
+var _last_hitstop_ms := -100000
+## Für Tests: erfolgreiche Paraden und ausgeführte Konter seit dem Start.
+var parries := 0
+var counters := 0
 var _blade_material: StandardMaterial3D
 var _glow_max: float
 
@@ -72,6 +88,11 @@ func reset() -> void:
 	_pending_hit = Callable()
 	_buffered_tap = false
 	_buffered_thrust = false
+	_buffered_parry = false
+	_parry_left = 0.0
+	_counter_left = 0.0
+	_parry_recover_left = 0.0
+	Engine.time_scale = 1.0
 	_set_glow(0.0)
 	_animation.play("rest")
 
@@ -91,6 +112,38 @@ func get_thrust_charge() -> float:
 	return _thrust_level() if _state == State.THRUST_CHARGING and _charge_shown else -1.0
 
 
+## Restzeit des Konterfensters (0 = kein Konter möglich).
+func get_counter_time() -> float:
+	return _counter_left
+
+
+## Laufgeschwindigkeit als Anteil (Fehlparade: halbes Tempo). Der Spieler fragt das jeden Takt ab.
+func get_move_factor() -> float:
+	return Balance.get_float("parry.fail_move_factor") if _state == State.PARRY_RECOVER else 1.0
+
+
+## Fragen die Gegner beim Zuschlagen: Wird dieser Schlag pariert? "from" = Position des Angreifers.
+## Ja, solange das Parierfenster offen ist und er im Bogen vor dem Spieler steht (180°, breiter als
+## das Sichtfeld). Im Fenster klappt das für jeden Schlag von vorne, auch mehrere gleichzeitig.
+func try_parry(from: Vector2) -> bool:
+	if _parry_left <= 0.0:
+		return false
+	var offset := from - _player_flat()
+	var half_arc := deg_to_rad(Balance.get_float("parry.arc_deg")) * 0.5
+	if offset.length_squared() > 0.0001 and absf(_forward_flat().angle_to(offset)) > half_arc:
+		return false
+	parries += 1
+	_counter_left = Balance.get_float("parry.counter_window")
+	if _state == State.PARRYING:
+		# Sofort bereit für den Konter. Das Parierfenster läuft weiter (Horden-Regel).
+		_state = State.READY
+		_animation.play("rest", 0.15)
+		_animation.speed_scale = 1.0
+	_hitstop()
+	parried.emit()
+	return true
+
+
 func can_afford_cleave() -> bool:
 	return _stamina.has(Balance.get_float("sword.cleave.stamina_cost"))
 
@@ -102,12 +155,17 @@ func can_afford_thrust() -> bool:
 func _physics_process(delta: float) -> void:
 	if _player == null:
 		return
+	_parry_left = maxf(0.0, _parry_left - delta)
+	_counter_left = maxf(0.0, _counter_left - delta)
+	if Input.is_action_just_pressed("parry"):
+		_request_parry()
 	match _state:
 		State.READY:
 			if Input.is_action_just_pressed("thrust"):
 				_try_start_thrust()
 			elif Input.is_action_just_pressed("attack"):
-				_start_charging()
+				if not (_counter_left > 0.0 and _try_counter()):
+					_start_charging()
 		State.CHARGING:
 			_update_charging(delta)
 		State.SWINGING:
@@ -116,6 +174,13 @@ func _physics_process(delta: float) -> void:
 			_update_thrust_charging(delta)
 		State.THRUSTING:
 			_update_thrusting(delta)
+		State.PARRYING:
+			if _parry_left <= 0.0:
+				_fail_parry()
+		State.PARRY_RECOVER:
+			_parry_recover_left -= delta
+			if _parry_recover_left <= 0.0:
+				_state = State.READY
 
 
 func _process(_delta: float) -> void:
@@ -180,6 +245,7 @@ func _start_swing(animation_name: String, duration: float, hit_time: float, on_h
 	_pending_hit = on_hit
 	_buffered_tap = false
 	_buffered_thrust = false
+	_buffered_parry = false
 	_play_stretched(animation_name, duration)
 
 
@@ -189,6 +255,9 @@ func _update_swinging(delta: float) -> void:
 		var on_hit := _pending_hit
 		_pending_hit = Callable()
 		on_hit.call()
+		if _buffered_parry:
+			_start_parry() # Leertaste kam während des Schlags: gleich nach dem Treffer parieren
+			return
 	# Klicks während des Schlags merken, damit schnelles Klicken nicht verloren geht.
 	# Auch RMB: Cleave → Stoß soll als Kombo gehen (vorher wurde RMB hier verschluckt).
 	if Input.is_action_just_pressed("attack"):
@@ -227,6 +296,78 @@ func _hit_cleave(damage: float, radius: float) -> void:
 	var targets := _enemies.find_in_arc(_player_flat(), _forward_flat(), radius, Balance.get_float("sword.cleave.arc_deg"))
 	if not targets.is_empty():
 		_enemies.hit(targets, damage, Balance.get_float("sword.cleave.knockback"), PackedVector2Array([_player_flat()]))
+
+
+# --- Parade und Konter (Leertaste) ---
+
+## Leertaste gedrückt. Parieren geht fast immer sofort: Aufladen wird abgebrochen, ein laufender
+## Schlag nach seinem Treffer. Nicht während des Dashs, nicht während Parade und Fehlparade.
+func _request_parry() -> void:
+	match _state:
+		State.READY, State.CHARGING, State.THRUST_CHARGING:
+			_start_parry()
+		State.SWINGING:
+			if _pending_hit.is_valid():
+				_buffered_parry = true
+			else:
+				_start_parry()
+		State.THRUSTING:
+			if not _player.is_dashing():
+				_start_parry()
+
+
+func _start_parry() -> void:
+	_set_glow(0.0)
+	_charge_shown = false
+	_hold_time = 0.0
+	_pending_hit = Callable()
+	_buffered_tap = false
+	_buffered_thrust = false
+	_buffered_parry = false
+	_counter_left = 0.0
+	_state = State.PARRYING
+	_parry_left = Balance.get_float("parry.window")
+	_animation.play("parry", ANIMATION_BLEND)
+	_animation.speed_scale = 1.0
+
+
+## Nichts pariert: kurze Erholung, kein Angriff, halbes Lauftempo (KONZEPT §3).
+func _fail_parry() -> void:
+	_state = State.PARRY_RECOVER
+	_parry_recover_left = Balance.get_float("parry.fail_recover")
+	_animation.play("rest", _parry_recover_left) # Schwert sinkt langsam zurück
+	_animation.speed_scale = 1.0
+
+
+## Konter: trifft den nächsten betäubten Gegner vorne. false = keiner da (dann normaler Schlag).
+func _try_counter() -> bool:
+	var target := _enemies.find_stunned_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.counter.reach"), Balance.get_float("sword.counter.arc_deg"))
+	if target < 0:
+		return false
+	_counter_left = 0.0
+	counters += 1
+	var id := _enemies.get_ids()[target]
+	_start_swing("tap", Balance.get_float("sword.counter.duration"), Balance.get_float("sword.counter.hit_time"), _hit_counter.bind(id))
+	return true
+
+
+func _hit_counter(id: int) -> void:
+	var index := _enemies.index_of_id(id)
+	if index >= 0:
+		_enemies.hit(PackedInt32Array([index]), Balance.get_float("sword.counter.damage"), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
+
+
+## Hitstop: Das Spiel friert ganz kurz fast ein (Treffer fühlt sich wuchtig an). Höchstens einmal pro
+## hitstop_min_gap, damit eine Horden-Parade nicht fünfmal hintereinander einfriert.
+func _hitstop() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_hitstop_ms < int(Balance.get_float("parry.hitstop_min_gap") * 1000.0):
+		return
+	_last_hitstop_ms = now
+	Engine.time_scale = Balance.get_float("parry.hitstop_time_scale")
+	# Der Timer läuft in echter Zeit (ignore_time_scale) und auch im Pausenmenü.
+	var timer := get_tree().create_timer(Balance.get_float("parry.hitstop"), true, false, true)
+	timer.timeout.connect(func() -> void: Engine.time_scale = 1.0)
 
 
 # --- Stoß-Dash (RMB) ---

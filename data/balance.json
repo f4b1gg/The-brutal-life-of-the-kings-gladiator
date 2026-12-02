@@ -20,6 +20,7 @@
 
   "sword": {
     "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft.",
+    "counter": { "_hinweis": "LMB im Konterfenster nach einer Parade: trifft den nächsten betäubten Gegner vorne. 96 = 4× Tap, tötet einen Rekruten.", "damage": 96.0, "reach": 3.0, "arc_deg": 120.0, "duration": 0.35, "hit_time": 0.1, "knockback": 1.5 },
     "tap": { "damage": 24.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.45, "hit_time": 0.15, "knockback": 0.5 },
     "cleave": {
       "min_hold": 0.6, "full_hold": 1.2,
@@ -38,12 +39,34 @@
     }
   },
 
-  "contact_placeholder": {
-    "_hinweis": "Nur bis M3: Rekruten in Nahkampf-Reichweite schaden ohne Ausholen. Wird in M3 durch echte Angriffe mit Vorwarnung, Parade und Angriffs-Token ersetzt.",
-    "range_gap": 0.2,
-    "max_attackers": 4,
-    "_first_hit": "So lange nach dem Herankommen bis zum ersten Treffer, danach alle attack_interval Sekunden (Fabi: vorher 1,5–2 s, zu lang).",
-    "first_hit_delay": 0.5
+  "enemy_attacks": {
+    "_hinweis": "M3 (KONZEPT §3 Grundprinzip Gegner, Parade): Rekruten holen sichtbar aus und schlagen dann zu. Höchstens max_tokens greifen gleichzeitig an (Angriffs-Token), die anderen warten. Die letzten warn_time Sekunden vor dem Treffer blitzt der Angreifer golden (parierbar). Steht er außerhalb des Sichtfelds, holt er outside_view_extra Sekunden länger aus, am Bildrand erscheint ein Pfeil und ein Warnton kommt aus seiner Richtung.",
+    "max_tokens": 4,
+    "_reichweite": "start_gap: so nah (über den Kontaktabstand hinaus) muss er sein, um auszuholen. hit_gap: so weit darf der Spieler beim Zuschlagen weg sein, damit es noch trifft. Wer rechtzeitig zurückweicht oder ihn wegstößt (Cleave), lässt ihn ins Leere schlagen.",
+    "start_gap": 0.2,
+    "hit_gap": 0.6,
+    "_zeiten": "first_attack_delay: Wartezeit nach dem Herankommen (Fabi: erster Treffer früh). windup: Ausholen bis zum Treffer. recover: nach dem Schlag, bis er wieder ausholen darf (windup + recover = 1 s Takt).",
+    "first_attack_delay": 0.1,
+    "windup": 0.5,
+    "warn_time": 0.3,
+    "recover": 0.5,
+    "outside_view_extra": 0.3,
+    "view_margin_deg": 4.0
+  },
+
+  "parry": {
+    "_hinweis": "KONZEPT §3 Parade und Konter. Leertaste: Parierfenster window Sekunden, gilt für den Bogen arc_deg vor dem Spieler (breiter als das Sichtfeld). Horden-Regel: Im Fenster wird jeder Nahkampftreffer von vorne pariert. Fehlparade: fail_recover Sekunden kein Angriff und nur fail_move_factor Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.",
+    "window": 0.25,
+    "arc_deg": 180.0,
+    "fail_recover": 0.4,
+    "fail_move_factor": 0.5,
+    "stun_time": 1.0,
+    "knockback": 1.0,
+    "counter_window": 0.8,
+    "_hitstop": "Kurzes Einfrieren beim Parieren (Spieltempo auf hitstop_time_scale). Höchstens einmal pro hitstop_min_gap Sekunden.",
+    "hitstop": 0.08,
+    "hitstop_time_scale": 0.05,
+    "hitstop_min_gap": 0.15
   },
 
   "death": {
@@ -95,7 +118,17 @@
       "no_stamina_color": "#c0392b",
       "tick_color": "#ffffffd0",
       "thrust_arc_radius_px": 26.0, "thrust_arc_width_px": 3.0, "thrust_arc_span_deg": 70.0,
-      "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff"
+      "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff",
+      "_konter": "Goldener Ring außen = Konterfenster nach einer Parade, läuft ab.",
+      "counter_ring_radius_px": 36.0, "counter_ring_width_px": 4.0, "counter_color": "#ffc21a"
+    },
+    "threats": {
+      "_hinweis": "Warnungen am Bildrand (KONZEPT §3, Pflicht in der Ego-Perspektive): Pfeil zeigt einen Angreifer außerhalb des Sichtfelds, golden = parierbar, rot = nicht parierbar. Roter Bogen = von dort kam ein Treffer, verblasst in hit_show_time Sekunden. edge_x/edge_y = Abstand der Pfeile zur Bildmitte als Anteil der halben Bildbreite/-höhe, hit_arc_radius = Radius des Bogens als Anteil der halben Bildhöhe.",
+      "edge_x": 0.86, "edge_y": 0.78,
+      "arrow_length_px": 50.0, "arrow_width_px": 44.0, "arrow_pulse_px": 8.0,
+      "parryable_color": "#ffc21a", "unparryable_color": "#e8352a", "outline_color": "#000000b0",
+      "hit_arc_radius": 0.85, "hit_arc_span_deg": 46.0, "hit_arc_width_px": 14.0, "hit_show_time": 1.0,
+      "hit_color": "#e8302af0"
     },
     "kill_counter": {
       "_hinweis": "Oben in der Mitte: Kills im Run. Kills kurz hintereinander (innerhalb burst_window) werden als +N daneben zusammengezählt, damit man sieht, wie viele ein Schlag getötet hat (Fabi). Test-Hilfe, ob sie bleibt, entscheidet der Playtest.",
@@ -154,7 +187,10 @@
 
   "enemies": {
     "_hp": "Nicht mit einem Treffer tot (Fabi, 2026-12-02): Rekrut 70 = 3 Taps, voller Cleave (60) lässt 10 übrig, voller Cleave + Rückweg (15) tötet. Magier 50: Wurf-Einschlag (40) + Rückweg (15) tötet.",
-    "recruit": { "speed": 3.5, "hp": 70.0, "damage": 8.0, "attack_interval": 1.0 },
+    "recruit": { "speed": 3.5, "hp": 70.0, "damage": 8.0 },
+    "_waffe": "Graukasten-Schwert der Rekruten: Schulterpunkt und Länge. Drehung (Grad, + = nach oben) in Ruhe, ausgeholt, beim Zuschlagen und betäubt.",
+    "recruit_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 0.75, "thickness": 0.06,
+      "rest_deg": -35.0, "raised_deg": 115.0, "strike_deg": 5.0, "stunned_deg": -70.0 },
     "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 50.0,
       "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
       "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
@@ -187,6 +223,12 @@
     "spawn_inset": 1.5
   },
 
+  "audio": {
+    "_hinweis": "Platzhalter-Töne, per Code erzeugt (keine Sound-Dateien). warning = Richtungston, wenn ein Gegner außerhalb des Sichtfelds ausholt: kurzer, steigender Doppelton aus seiner Richtung (3D).",
+    "warning_freq_start": 620.0, "warning_freq_end": 1040.0, "warning_duration": 0.22,
+    "warning_volume_db": -4.0, "warning_unit_size": 12.0, "warning_players": 6
+  },
+
   "debug": {
     "stats_refresh_interval": 0.25
   },
@@ -204,6 +246,11 @@
     "pillar_color": "#b5ada0",
     "recruit_color": "#6e5a4e",
     "mage_color": "#4a4f8a",
+    "enemy_weapon_color": "#8a8a8a",
+    "_angriff": "Goldenes Aufblitzen vor parierbaren Angriffen (Rekruten). Betäubte Gegner lehnen sich zurück.",
+    "attack_flash_color": "#ffc21a",
+    "attack_flash_energy": 2.2,
+    "stun_lean_deg": 18.0,
     "blade_glow_max_energy": 4.0
   }
 }

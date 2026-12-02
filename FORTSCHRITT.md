@@ -1,29 +1,30 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-02)
-- Aktueller Meilenstein: **M2 fertig, nach Fabis zweitem und drittem Test angepasst.** Automatische Checks bestanden (M0, M1, M2).
-- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena, Ego-Kamera auf 2,2 m, Laufen mit WASD, Pausenmenü mit Reglern. Endloser Gegnerstrom aus den 4 Toren (bis 100, Rekruten 70 HP + bis zu 8 Magier 50 HP, die hinter der Menge bleiben), F4-Anzeige. Zweihandschwert auf der rechten Schulter: LMB kurz = Tap (24, mit der Schneide), LMB halten = Cleave (Lade-Ring am Fadenkreuz), **RMB = Stoß-Dash** (halten = aufladen, Bogen rechts am Fadenkreuz). HP-Leisten über getroffenen Gegnern. Tote Gegner kippen um. Kill-Zähler oben. HP- und Ausdauer-Leiste, Tod → Todesbildschirm → beliebige Taste → neuer Run.
-- **Neu nach Fabis drittem Test:**
-  - **Wurf raus, Stoß-Dash rein:** RMB halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich, man fliegt 2,5 m (getippt) bis 7 m (voll) nach vorne. Hält am ersten Gegner an und trifft nur ihn (20 bis 55 Schaden, voll tötet er einen Magier). 20 Ausdauer, 3 s Abklingzeit.
-  - RMB während eines Schlags wird gemerkt (Kombo Cleave → Stoß).
-  - **Tote Gegner kippen um**, liegen kurz und sinken in den Boden.
-  - **Kill-Zähler** oben in der Mitte, mit „+N“ für Kills auf einen Schlag.
-  - Rekruten treffen schon nach 0,5 s statt nach 1 s.
-  - **Tap trifft mit der Schneide** statt mit der flachen Seite.
-- Was fehlt / bekannte Fehler: **Platzhalter bis M3:** Rekruten in Nahkampf-Reichweite treffen ohne Vorwarnung (8 Schaden pro Sekunde, höchstens 4 gleichzeitig). Magier schießen noch nicht. Noch kein Treffer-Feedback (Aufblitzen, Hitstop, Sounds), das ist Juice in M8.
-- **Offene Entscheidungen:** KONZEPT §12 **#11 Blocken + Parade (vor M3!)**, außerdem #4–#7, #9 (Rundschild), #12 (Erschöpfung) und die Überschneidung Stoß/„Sprungschlag“ (#8).
-- Nächster Schritt: Fabi testet Stoß, Umkippen und Kill-Zähler und entscheidet #11. Danach M3: Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade (und ggf. Blocken) und Konter.
+- Aktueller Meilenstein: **M3 fertig** (Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter). Automatische Checks bestanden (M0, M1, M2, M3), 165 FPS mit 100 Gegnern. Wartet auf Fabis Test.
+- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena, Ego-Kamera auf 2,2 m, Laufen mit WASD, Pausenmenü mit Reglern. Endloser Gegnerstrom aus den 4 Toren (bis 100, Rekruten 70 HP + bis zu 8 Magier 50 HP hinter der Menge), F4-Anzeige. Zweihandschwert: LMB kurz = Tap, LMB halten = Cleave, RMB = Stoß-Dash (**ohne Abklingzeit**, nur Ausdauer), **Leertaste = Parade**. HP-Leisten über getroffenen Gegnern, tote Gegner kippen um, Kill-Zähler. Tod → Todesbildschirm → neuer Run.
+- **Neu in M3:**
+  - **Rekruten greifen richtig an:** Sie heben ihr Schwert (0,5 s), blitzen die letzten 0,3 s golden auf und schlagen dann zu (8 Schaden). Höchstens 4 greifen gleichzeitig an, die anderen warten, bis sie dran sind. Wer zurückweicht oder sie per Cleave wegstößt, lässt sie ins Leere schlagen.
+  - **Parade (Leertaste):** 0,25 s Fenster, gilt für alles vor dir (180°, also auch etwas außerhalb des Bildes). Mehrere Schläge gleichzeitig werden alle pariert. Die Angreifer sind 1 s betäubt (lehnen sich zurück) und fliegen 1 m weg, das Spiel friert ganz kurz ein.
+  - **Konter:** Nach der Parade läuft ein goldener Ring ums Fadenkreuz ab (0,8 s). LMB in dieser Zeit = Konter, tötet einen Rekruten mit einem Schlag.
+  - **Fehlparade:** Leertaste ohne Treffer = 0,4 s kein Angriff und halbes Lauftempo.
+  - **Warnungen:** Holt ein Gegner außerhalb des Sichtfelds aus, holt er 0,3 s länger aus, am Bildrand erscheint ein goldener Pfeil in seine Richtung und ein Warnton kommt von dort. Nach einem Treffer zeigt ein roter Bogen am Bildrand, woher er kam.
+  - **Stoß ohne Abklingzeit** (Fabi): nur noch Ausdauer, 2–3 Stöße hintereinander gehen.
+- Was fehlt / bekannte Fehler: Magier schießen noch nicht (kommt mit den Gegnertypen in M4, dann auch rote Warnungen). Funken, Klang und Zeitlupe bei der Parade sind Juice (M8). Frustration +5 % pro Parade kommt mit der Frustration-Leiste in M5.
+- **Offene Entscheidungen:** KONZEPT §12 **#11 Blocken** (nach deinem M3-Test), **#6 Hält die Menge fest?** und #4, #5, #7 (vor M4), #12 Erschöpfung, Ersatz für die Karte „Stoß-Abklingzeit“ (vor M6), Überschneidung Stoß/„Sprungschlag“ (#8).
+- Nächster Schritt: Fabi testet M3 und entscheidet #11 und #6. Danach M4 (Wellen aus CSV, 4 Gegnertypen, Tore), dafür vorher #4, #5, #7 klären.
 
 ## Testanleitung (für Fabi)
-1. Im Projektordner die Änderungen holen (auf `main`): `git fetch origin`, dann `git merge origin/claude/sleepy-bohr-yne4vu`.
-2. Godot starten: `Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe`, Projekt öffnen, **F5**.
+1. **Godot neu laden:** Die Leertaste ist eine neue Eingabe in `project.godot`. Damit der geöffnete Editor sie nicht beim nächsten Speichern überschreibt: im Editor oben **Projekt → Aktuelles Projekt neu laden** (englisch: Project → Reload Current Project). Oder Godot schließen und neu öffnen.
+2. **F5** drücken.
 3. Prüfen:
-   - **RMB tippen:** kurzer Satz nach vorne (2,5 m). **RMB halten:** Schwert zieht sich zurück, der Bogen rechts am Fadenkreuz füllt sich und blinkt bei voll. Loslassen: weiter Satz (7 m). Steht ein Gegner im Weg, hältst du vor ihm an und triffst nur ihn.
-   - **Voller Stoß auf einen Magier** tötet ihn. Ein Rekrut überlebt mit einem kleinen Rest.
-   - **Kombo:** LMB halten (voller Cleave), noch im Schwung RMB drücken und halten: Der Stoß wird danach aufgeladen.
-   - **Gegner sterben:** Sie kippen vom Schlag weg um und versinken. Oben steht „Kills N“, daneben kurz „+N“ für die Kills eines Schlags.
-   - **Tap:** Die Klinge trifft mit der Schneide, nicht mehr flach.
-   - Rekruten treffen dich jetzt schneller, wenn du in ihnen stehst.
-4. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check.tscn` und `m2_check.tscn`. Alle müssen mit `BESTANDEN` enden.
+   - **Stehen bleiben, Rekruten kommen lassen:** Sie heben das Schwert und blitzen kurz golden auf, dann trifft es. Nie mehr als 4 auf einmal.
+   - **Parieren:** Leertaste drücken, wenn sie golden aufblitzen. Kein Schaden, die Angreifer kippen nach hinten und taumeln weg. Mehrere von vorne auf einmal: eine Parade reicht.
+   - **Kontern:** Direkt danach erscheint ein goldener Ring ums Fadenkreuz. Jetzt LMB: Der Rekrut stirbt mit einem Schlag.
+   - **Fehlparade:** Leertaste ohne Angriff: kurz langsam, kein Schlag möglich.
+   - **Von hinten:** Den Rekruten den Rücken zudrehen. Am Bildrand erscheint ein goldener Pfeil zum Angreifer, dazu ein Piepton aus seiner Richtung. Nach einem Treffer zeigt ein roter Bogen, woher er kam.
+   - **Ausweichen:** Beim goldenen Aufblitzen zurückweichen oder per Cleave wegstoßen: Der Schlag geht ins Leere.
+   - **Stoß:** RMB 2–3 Mal hintereinander geht jetzt (keine Abklingzeit), bis die Ausdauer leer ist.
+4. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check.tscn`, `m2_check.tscn` und `m3_check.tscn`. Alle müssen mit `BESTANDEN` enden.
 
 ## Verlauf
 - 2026-12-01: Projekt eingerichtet (CLAUDE.md, KONZEPT.md, ENTSCHEIDUNGEN.md, FORTSCHRITT.md, PARKPLATZ.md, docs/VISION.md, docs/REVIEW_2026-12-01.md)
@@ -43,3 +44,5 @@
 - 2026-12-02: Fabis Feedback zu M2: Tap fühlt sich wuchtig an. **M2 überarbeitet:** Schwert beidhändig auf der rechten Schulter (neue Haltungen für alle Animationen), festes Sichtfeld für Hände und Schwert (Spieler wählt 80–110° frei), Lade-Ring und Wurf-Abklingzeit am Fadenkreuz, Wurf ohne Reichweitengrenze (flog vorher bei Zielen über den Horizont schräg auf 12 m in den Boden), HP-Leisten über getroffenen Gegnern mit weißem Schadens-Streifen. M2-Check um 25 Prüfungen erweitert, alle bestanden. Brainstorm (Eskalation des Königs, Balance-Kombos) in PARKPLATZ und KONZEPT §12 #5
 - 2026-12-02: Fabis zweiter M2-Test: Rechtsklick-„Bug“ untersucht (kein Programmierfehler, siehe ENTSCHEIDUNGEN). **Gegner nicht mehr mit einem Treffer tot** (Rekrut 70 HP, Magier 50 HP, Tap 24), Magier weichen der Menge aus, HP-Leisten größer. M1- und M2-Check erweitert (Magier nicht in der Menge, zweiter Treffer auf der HP-Leiste, Kombos). Großer Waffen-Brainstorm (Schwert-Stoß, Rundschild, aufladbarer RMB, Blocken, Erschöpfung, Kettenmesser) als offene Fragen in KONZEPT §12 #8–#13 und im PARKPLATZ, nichts davon gebaut
 - 2026-12-02: Fabis dritter M2-Test: **Wurf durch Stoß-Dash ersetzt** (hält am ersten Gegner, Einzelziel, aufladbar), Faust entfernt, RMB wird während Schlägen gemerkt. Tote Gegner kippen um, Kill-Zähler mit „+N“, erster Kontakttreffer nach 0,5 s, Tap trifft mit der Schneide (gemessen 0,74 → 0,27). Kettenmesser wartet (Fabi). M2-Check umgebaut (Stoß, Umkippen, Kill-Zähler, Schneide, Kombo), Screenshots in docs/screenshots/
+- 2026-12-02: Neuen Stand der Cloud-Session (Zweig `claude/sleepy-bohr-yne4vu`) in `main` übernommen. Fabi: **keine Abklingzeiten**, alles hängt an der Ausdauer → Stoß-Abklingzeit entfernt
+- 2026-12-02: **M3 gebaut**: echte Gegner-Angriffe (Ausholen mit Schwert, goldenes Aufblitzen, Angriffs-Token, Schlag ins Leere bei Abstand), Parade auf der Leertaste (Horden-Regel, Betäubung, Hitstop), Konter mit Ring am Fadenkreuz, Fehlparade, Bildrand-Pfeile, Warnton, Treffer-Bogen. Platzhalter-Kontaktschaden entfernt. Check `tests/m3_check.tscn` (40 Prüfungen) bestanden, M0–M2 weiter bestanden, Screenshots in docs/screenshots/
