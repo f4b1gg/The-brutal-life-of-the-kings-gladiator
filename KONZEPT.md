@@ -56,7 +56,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
-- Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 1–3 Treffern.
+- Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 2–3 Treffern.
+- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Rückweg des Wurfs, oder 3 Taps). Einzige Ausnahme ist der Konter. Später im Run wachsen Schaden und Abklingzeiten so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
 - **Größe spürbar machen (F):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
 - **Angriffs-Token (F):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
@@ -79,17 +80,17 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Zweihandschwert (F Bewegungsset, T Zahlen)
 | Aktion | Eingabe | Werte |
 |---|---|---|
-| Tap-Schlag | LMB kurz | 12 Schaden, Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
+| Tap-Schlag | LMB kurz | 24 Schaden (3 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
 | Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 30 → 60 Schaden, Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
 | Wurf | RMB | Fliegt geradeaus zum Punkt unter dem Fadenkreuz, **ohne Reichweitengrenze** (48 m/s): erster Gegner, Boden, Säule oder Mauer, auch nach oben. Auf einen Gegner gezielt, fliegt es ihm nach; über die Mauer geworfen, kommt es sofort zurück. 40 Schaden beim Einschlag, steckt 0,8 s, dann Rückzug (40 m/s) mit 15 Schaden an allem auf der Linie. 20 Ausdauer, Cooldown 4 s |
-| Ohne Schwert | LMB während Wurf | Faustschlag, 6 Schaden |
+| Ohne Schwert | LMB während Wurf | Faustschlag, 12 Schaden |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
 - **Horden-Regel (F):** Im Fenster werden **alle** Nahkampftreffer von vorne pariert, nicht nur einer.
 - Fehlparade (nichts getroffen): 0,4 s Erholung, kein Angriff möglich, 50 % Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.
 - Erfolg: Angreifer 1,0 s betäubt und 1 m zurückgestoßen, Hitstop 0,08 s, **Frustration +5 %** (F), Konterfenster 0,8 s.
-- **Konterschlag:** LMB im Konterfenster = 48 Schaden (4× Tap) auf das nächste betäubte Ziel vorne. Ignoriert den Schild des Schildträgers.
+- **Konterschlag:** LMB im Konterfenster = 96 Schaden (4× Tap) auf das nächste betäubte Ziel vorne. Ignoriert den Schild des Schildträgers.
 - **Lesbarkeit:** Parierbare Angriffe (alle Waffenschläge) blitzen 0,3 s vorher **golden**. Nicht parierbar und **rot** markiert: Magier-Geschosse, Stampfer und Steinwurf des Riesen.
 - **Warnung außerhalb des Sichtfelds (F, Pflicht in Ego-Perspektive):** Holt ein Gegner außerhalb des Sichtfelds zum Angriff aus, erscheint am Bildrand ein goldener bzw. roter Pfeil in seiner Richtung, dazu ein Richtungston (3D-Audio). Nach einem Treffer zeigt ein roter Bogen am Bildrand, woher er kam.
 
@@ -102,7 +103,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ### Kill-Heal (F)
 - **Der Berserker ist die einzige Heilquelle im Spiel.** Heilung pro Kill = Heilfaktor × Max-HP des getöteten Gegners.
-- Heilfaktor je Angriff (T): Tap 40 % · Konter 60 % · Wurf 40 % · Cleave 15 % pro Gegner. Einzelziel heilt mehr pro Kill, Fläche weniger.
+- Heilfaktor je Angriff (T): Tap 40 % · Konter 60 % · Wurf 40 % · Cleave 15 % pro Gegner. Einzelziel heilt mehr pro Kill, Fläche weniger. **In M5 neu tunen:** Rekruten haben seit 2026-12-02 70 statt 20 HP, die Heilung pro Kill wäre sonst 3,5× so hoch. Die Heil-Reserve deckelt sie aber ohnehin.
 - **Heil-Reserve (Anti-Exploit):** Im Berserker kann man höchstens **70 %** (T) des Schadens zurückholen, der seit dem letzten Berserker erlitten wurde. Anzeige: dunkelroter, "zurückholbarer" Abschnitt in der HP-Leiste (Vorbild: Rally-System aus Bloodborne). Solange der Wert unter 100 % liegt, ist absichtlich Schaden nehmen immer ein Netto-Verlust.
 - Rechnung: Pro Frustration-Zyklus verliert man netto `67 × (1 − Reserve)` HP. Bei 70 % sind das 20 HP, also ca. 5 Zyklen bis zum Tod. Ist das im Playtest zu wenig, wird nach der Tuning-Regel die Reserve erhöht (z. B. 80 % → 13 HP pro Zyklus), nicht der Gegnerschaden gesenkt.
 - Keine Begrenzung auf eine Anzahl Ziele: Die Heil-Reserve deckelt die Gesamtheilung, die Ausdauerkosten deckeln das Cleave-Tempo.
@@ -140,11 +141,13 @@ Belohnung für perfektes Spiel, Gegenstück zur Frustration.
 ### Gegner (T)
 | Typ | HP | Tempo | Schaden | Parierbar? | Verhalten |
 |---|---|---|---|---|---|
-| Rekrut (Futter) | 20 | 3,5 m/s | 8 pro Schlag, 1 s | ja | Läuft direkt auf Spieler zu |
+| Rekrut (Futter) | 70 | 3,5 m/s | 8 pro Schlag, 1 s | ja | Läuft direkt auf Spieler zu |
 | Schildträger | 80 | 2,5 m/s | 20 pro Schlag, 1,5 s | ja | Halber Rückstoß, Frontschild halbiert Tap-Schaden |
 | **Speerkämpfer** | 40 | 3,0 m/s, Ansturm 10 m/s | Ansturm 25 + 2 m Rückstoß; danach Stich 10 pro 1,2 s | ja | Siehe unten |
-| Hofmagier (Caster) | 30 | 3,0 m/s | 15 pro Geschoss | nein | Hält 10–14 m Abstand, Geschoss alle 3 s, 8 m/s, gut sichtbar |
+| Hofmagier (Caster) | 50 | 3,0 m/s | 15 pro Geschoss | nein | Hält 10–14 m Abstand und weicht der Menge aus (steht dahinter, nie mittendrin). Geschoss alle 3 s, 8 m/s, gut sichtbar. Ein Wurf tötet ihn (Einschlag 40 + Rückweg 15) |
 | **Der Riese** (Boss) | 1500 | 2,0 m/s | 30–50 | nur Schwung | Stampfer (Kreis 4 m, 1,2 s Vorwarnung, rot), Schwung (Bogen 180°, 0,9 s, golden), Steinwurf (Zielkreis, 1,5 s, rot) |
+
+HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 2026-12-02 (Rekrut 20 HP) und werden beim Bau (M4/M7) an die neuen Rekruten-HP angepasst.
 
 **Speerkämpfer:** Zwingt zum Parieren.
 - Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen, Kampfschrei), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
@@ -267,7 +270,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 |---|---|---|
 | M0 | Projekt, Arena, Ego-Kamera, Maus-Blick, Fadenkreuz, Bewegung, Regler für Sichtfeld und Mausempfindlichkeit | Läuft flüssig, Blick reagiert ohne Verzögerung, man blickt sichtbar über Kopfhöhe der Gegner-Platzhalter |
 | M1 | Performance-Test: 100 Kapsel-Gegner verfolgen den Spieler | ≥ 60 FPS mit F4-Anzeige, keine Gegner-Klumpen |
-| M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff tötet Rekruten; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
+| M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff trifft Rekruten, keiner tötet sie allein (3 Taps oder voller Cleave + Rückweg); ein Wurf tötet einen Magier; Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag; **jeder Angriff von außerhalb des Sichtfelds wird vorher per Pfeil und Ton angezeigt** |
 | M4 | Wellen aus CSV, 4 Gegnertypen, Tore | 8 Wellen laufen ohne Pause durch; Magier halten Abstand; Phalanx-Ansturm mit einer Parade stoppbar; Speerkämpfer stürmt nie von hinten; **Test: in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s** |
 | M5 | XP, Level-up, Frustration + automatischer Berserker + Kill-Heal mit Heil-Reserve | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher |
@@ -296,7 +299,19 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 4 | **Wo stehen die Hofmagier?** (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten | (a) wie in §3 |
+| 4 | **Wo stehen die Hofmagier?** (Fabi, 2026-12-02: „relativ weit außen, nie in der Gruppe, immer dahinter“, als Platzhalter umgesetzt: Magier weichen der Menge aus. Offen bleibt, ob sie später „aus der Tribüne“ kommen.) (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten | (a) wie in §3 |
 | 5 | **Bogenschütze** als zusätzlicher Fernkämpfer in der Arena: steht ca. 1,8–2× so weit weg wie die Magier, lädt sichtbar auf, der Pfeil trifft immer, außer man pariert rechtzeitig. Hängt an #4: Ziehen die Magier auf die Tribüne, fehlt in der Arena die Fernschaden-Quelle, die das Kiten im Kreis bestraft. Dann würde der Bogenschütze diese Rolle übernehmen. **Fabis Tendenz (M2-Test):** Bogenschützen kommen erst später im Run, wenn der König offen betrügt (Eskalation, siehe PARKPLATZ) | Kein Bogenschütze in v0.1 (Feature-Freeze) |
 | 6 | **Hält die Menge den Spieler fest?** Wer eingekesselt ist, kommt nicht mehr raus und stirbt (Vorbild: späte Stages in Megabonk/Vampire Survivors), statt dass er sie beiseiteschiebt | Spieler schiebt die Menge beiseite (ENTSCHEIDUNGEN, T). Entscheidung, wenn die Gegner-Angriffe stehen (M3/M4) |
 | 7 | **Gegner folgen vereinzelt, Klumpen nur durchs Kiten:** Die Gegner sollen nicht als eine Traube folgen. Große Gruppen entstehen nur, wenn der Spieler sie bewusst im Kreis zusammenführt. Damit ist der Cleave (keine Ziel-Begrenzung) nur bei gutem Spiel stark. Mittel: Wellen auf alle 4 Tore verteilen, mehr Abstand zwischen den Gegnern, Angriffs-Token | Tuning beim Wellen-Bau (M4) |
+
+**Neu aus Fabis Brainstorm nach dem M2-Test (2026-12-02, Waffen-Umbau). Nichts davon ist gebaut:**
+
+| # | Frage | Standard bis zur Entscheidung |
+|---|---|---|
+| 8 | **Schwert ohne Wurf, dafür Stoß-Dash auf RMB** (Vorbild: Langschwert der Light-Klasse in „The Finals“): RMB halten lädt auf (Schwert nach hinten), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Einzelziel-Schaden. Je länger geladen, desto weiter und stärker. Zweck: an Magier heranstürmen. **Offen:** (1) Ohne Unverwundbarkeit, sonst widerspricht er „Parade statt Dash“ (ENTSCHEIDUNGEN). (2) Stoppt der Dash am ersten Gegner? Dann kommt man nie an Magier hinter der Menge heran. Vorschlag: Er durchdringt die Menge ohne Schaden und trifft nur das Ziel unter dem Fadenkreuz. (3) Überschneidung mit der Karte „Sprungschlag“ (auch ein Heranspringen mit dem Schwert) | Wurf bleibt am Schwert wie in §3 |
+| 9 | **Rundschild als eigene Waffe** (ersetzt die Bumerang-Idee): LMB tippen = Schildschlag, LMB halten = Schild werfen. Es fliegt geradeaus aufs Ziel und prallt zurück zum Spieler (wie der heutige Schwertwurf, nur ohne Magie-Erklärung). Strategie: neben oder hinter sich werfen und sich so stellen, dass der Rückweg durch die Menge geht. RMB = Schildansturm: kurzer Dash, wenig Schaden, betäubt. Aufgeladen = weiter und längere Betäubung. Schild-Dash weiter als Schwert-Dash. Parade mit Schild etwas stärker | Nicht in v0.1 (Feature-Freeze). Frühestens zusammen mit dem Kettenmesser (v0.2) |
+| 10 | **RMB bei allen Waffen aufladbar:** Tippen geht immer, kostet gleich viel Ausdauer, wirkt aber schwächer (Schwert: weniger Schaden und kürzer, Schild: kürzere Betäubung, Kettenmesser: volle Reichweite, aber kein Kill = kein Reset). Später machen Karten das Tippen stark genug für Kills („Meilenstein-Gefühl“). Dazu 2 Karten für kürzere Aufladezeit (LMB und RMB) | Hängt an #8 |
+| 11 | **Blocken + perfekte Parade:** Leertaste halten = Blocken (man nimmt etwas Schaden), Leertaste im richtigen Moment = Parade (kein Schaden, Konterfenster). Für Spieler, die das Timing noch nicht können (Speerkämpfer!). Fabi verwirft das Zurückholen von Leben wie in „Lies of P“: Hier gibt es zu wenig Druck, man würde nur blocken und zurückschlagen. **Offen:** Was kostet Blocken (Ausdauer pro Treffer? sonst stellt man sich blockend in die Menge)? Gilt die Horden-Regel auch beim Blocken? **Entscheidung vor M3**, weil M3 die Parade baut | Parade wie in §3 (nur Timing, Fehlparade 0,4 s Erholung) |
+| 12 | **Erschöpfung:** In den letzten 10–20 % Ausdauer (oder bei 0) läuft der Gladiator langsamer, weil er sich erholen muss. Soll Kiten bestrafen | Nein. Erst prüfen, wenn Magier schießen und Speerkämpfer stürmen (M3/M4). Fehlt dann noch Druck, eher „erschöpft bei 0“ als eine versteckte Schwelle |
+| 13 | **Kettenmesser schon jetzt zum Testen** (Umschalten zwischen Schwert und Messer) | v0.2 wie in §2. Erst bauen, wenn #8–#10 entschieden sind, sonst wird das Messer gegen ein Schwert getestet, das sich gleich wieder ändert |
+

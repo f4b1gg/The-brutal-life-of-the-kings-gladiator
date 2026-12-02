@@ -1,7 +1,8 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für Meilenstein M1 (KONZEPT §10): 100 Gegner verfolgen den Spieler.
 ## Prüft: Gegner kommen aus den Toren, 100 gleichzeitig, keine Klumpen, niemand steckt in
-## Spieler, Säule oder Mauer, Rekruten umzingeln den Spieler, Magier halten Abstand,
+## Spieler, Säule oder Mauer, Rekruten umzingeln den Spieler, Magier halten Abstand und stehen
+## nicht in der Menge,
 ## Rechenzeit der Physik. Mit Fenster zusätzlich: Bildrate mit 100 Gegnern und Screenshot mit F4-Anzeige.
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
@@ -115,6 +116,19 @@ func _run(main: Node) -> void:
 				mages_in_band += 1
 	check("Rekruten umzingeln den Spieler", close_recruits >= 6, "%d Rekruten in Nahkampf-Reichweite" % close_recruits)
 	check("Magier halten %.0f–%.0f m Abstand" % [band_min, band_max], mage_total > 0 and mages_in_band >= ceili(mage_total * 0.75), "%d von %d" % [mages_in_band, mage_total])
+	# Fabi (M2-Test 2): Magier stehen nie in der Gruppe, sondern dahinter.
+	var avoid := Balance.get_float("enemies.mage.crowd_avoid_radius")
+	var mages_clear := 0
+	for i in positions.size():
+		if types[i] != EnemyManager.Type.MAGE:
+			continue
+		var nearest := INF
+		for j in positions.size():
+			if types[j] == EnemyManager.Type.RECRUIT:
+				nearest = minf(nearest, positions[i].distance_to(positions[j]))
+		if nearest >= avoid * 0.5:
+			mages_clear += 1
+	check("Magier stehen nicht in der Menge (nächster Rekrut ≥ %.1f m)" % (avoid * 0.5), mage_total > 0 and mages_clear >= ceili(mage_total * 0.75), "%d von %d" % [mages_clear, mage_total])
 	check("Gegner-Logik mit %d Gegnern unter 4 ms pro Takt (Median)" % max_alive, logic_ms < 4.0, "Median %.2f ms, schlechtester Takt %.2f ms, Budget pro Takt 16,7 ms" % [logic_ms, logic_worst])
 
 	print("--- Spieler läuft weg, Gegner folgen ---")

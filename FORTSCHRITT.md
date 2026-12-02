@@ -1,23 +1,27 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-02)
-- Aktueller Meilenstein: **M2 gebaut und nach Fabis Test überarbeitet**, automatische Checks bestanden (M0, M1, M2). Fabis Test der Überarbeitung steht noch aus.
-- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena, Ego-Kamera auf 2,2 m, Laufen mit WASD, Pausenmenü mit Reglern. Endloser Gegnerstrom aus den 4 Toren (bis 100, Rekruten + bis zu 8 Magier), F4-Anzeige. Zweihandschwert mit Händen: LMB kurz = Tap (12 Schaden), LMB halten = Cleave (ab 0,6 s, voll nach 1,2 s, 30→60 Schaden, 3→4,5 m, 30 Ausdauer), RMB = Wurf (40 Schaden, Rückweg 15, 20 Ausdauer, 4 s Abklingzeit), LMB ohne Schwert = Faust. HP- und Ausdauer-Leiste, Tod → Todesbildschirm → beliebige Taste → neuer Run.
-- **Neu nach Fabis M2-Test:** Schwert ruht beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. Hände und Schwert sitzen bei jedem Sichtfeld (80–110°) gleich im Bild. Lade-Ring am Fadenkreuz (blinkt bei „bereit“ und „voll“), Abklingzeit-Bogen des Wurfs rechts am Fadenkreuz. Wurf ohne Reichweitengrenze: fliegt geradeaus genau zum Punkt unter dem Fadenkreuz, auch nach oben in die Mauer, folgt einem anvisierten Gegner. HP-Leisten über Gegnern ab dem ersten Treffer, mit weißem Schadens-Streifen.
-- Was fehlt / bekannte Fehler: Keine bekannten Fehler. **Platzhalter bis M3:** Rekruten in Nahkampf-Reichweite treffen ohne Vorwarnung (8 Schaden pro Sekunde, höchstens 4 gleichzeitig). Magier schießen noch nicht. Noch kein Treffer-Feedback (Aufblitzen, Hitstop, Sounds), das ist Juice in M8. Hände und Unterarme sind einfache Quader (Graukasten). Offene Fragen aus Fabis Brainstorm stehen in KONZEPT §12 #4–7 und müssen vor M4 entschieden werden.
-- Nächster Schritt: Fabi spielt die Überarbeitung an (siehe Testanleitung). Danach M3: Gegner-Angriffe mit Vorwarnung (golden/rot), Angriffs-Token, Bildrand-Pfeile mit Richtungston, Parade und Konter.
+- Aktueller Meilenstein: **M2 fertig, nach Fabis zweitem Test angepasst.** Automatische Checks bestanden (M0, M1, M2).
+- Was läuft: Godot-Projekt (Godot 4.7.2) in `C:\ClaudeGames\Kings Gladiator`. Graukasten-Arena, Ego-Kamera auf 2,2 m, Laufen mit WASD, Pausenmenü mit Reglern. Endloser Gegnerstrom aus den 4 Toren (bis 100, Rekruten + bis zu 8 Magier), F4-Anzeige. Zweihandschwert auf der rechten Schulter: LMB kurz = Tap, LMB halten = Cleave (Lade-Ring am Fadenkreuz), RMB = Wurf ohne Reichweitengrenze mit Rückweg durch die Menge, LMB ohne Schwert = Faust. HP-Leisten über getroffenen Gegnern. HP- und Ausdauer-Leiste, Tod → Todesbildschirm → beliebige Taste → neuer Run.
+- **Neu nach Fabis zweitem M2-Test:**
+  - **Gegner nicht mehr mit einem Treffer tot:** Rekrut 70 HP (3 Taps à 24, oder voller Cleave 60 + Rückweg 15), Magier 50 HP (ein Wurf = Einschlag 40 + Rückweg 15).
+  - **Magier weichen der Menge aus** und stehen dahinter statt mittendrin (gemessen: 53 % → 2 % der Zeit in der Menge).
+  - HP-Leisten über den Gegnern etwas größer.
+  - Der gemeldete Rechtsklick-Fehler (weißer Streifen immer bis zum vollen Balken) ist **kein Programmierfehler**: Mit den alten 20 HP hat kein Gegner je einen zweiten Treffer überlebt. Jeder sichtbare weiße Streifen kam vom ersten Treffer bei vollem Leben. Mit 70 HP sieht man jetzt kleine weiße Stücke. Der M2-Check prüft den zweiten Treffer (Screenshot `docs/screenshots/2026-12-02_hp-leiste-zweiter-treffer.png`).
+- Was fehlt / bekannte Fehler: **Platzhalter bis M3:** Rekruten in Nahkampf-Reichweite treffen ohne Vorwarnung (8 Schaden pro Sekunde, höchstens 4 gleichzeitig). Magier schießen noch nicht. Noch kein Treffer-Feedback (Aufblitzen, Hitstop, Sounds), das ist Juice in M8. Beobachtung: RMB direkt nach einem Cleave wird verschluckt, solange das Schwert nachschwingt (PARKPLATZ).
+- **Offene Entscheidungen** aus Fabis Waffen-Brainstorm: KONZEPT §12 #8–#13 (Schwert-Stoß statt Wurf, Rundschild als Waffe, aufladbarer RMB, Blocken + Parade, Erschöpfung, Kettenmesser früher). **#11 (Blocken) muss vor M3 entschieden sein.** Außerdem weiter offen: #4–#7.
+- Nächster Schritt: Fabi spielt die neuen Werte an und entscheidet KONZEPT §12 #11 (und am besten #8). Danach M3: Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade (und ggf. Blocken) und Konter.
 
 ## Testanleitung (für Fabi)
 1. Godot starten: `Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe`. Beim ersten Mal **Importieren** klicken und `C:\ClaudeGames\Kings Gladiator\project.godot` auswählen.
-2. Im Editor **F5** drücken (oder oben rechts auf das Play-Dreieck). Das Spiel startet, die Maus steuert jetzt den Blick.
-3. Prüfen:
-   - Das Schwert liegt beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. **Esc** → Sichtfeld-Regler zwischen 80 und 110 verschieben: Die Arena zoomt, das Schwert bleibt gleich groß an derselben Stelle.
-   - **LMB kurz klicken**: schräger Hieb von rechts oben nach links unten. Getroffene Gegner bekommen eine **HP-Leiste** über dem Kopf. Der weiße Teil zeigt den Schaden und schrumpft nach ca. 1 s weg.
-   - **LMB halten**: Um das Fadenkreuz füllt sich ein **Ring**. Die kleine Markierung unten = ab hier geht der Cleave. Dort blinkt der Ring und wird golden, bei voller Ladung blinkt er noch einmal und wird orange. Rot = zu wenig Ausdauer (dann gibt es beim Loslassen nur einen Tap).
-   - **RMB**: Das Schwert fliegt geradeaus genau dorthin, wo das Fadenkreuz hinzeigt, egal wie weit: auf einen Gegner, in den Sand, in eine Säule oder hoch in die Mauer. Wer über die Mauer zielt, bekommt es sofort zurück. Auf dem Rückweg trifft es alles auf der Linie. Rechts neben dem Fadenkreuz füllt sich ein **Bogen** (Abklingzeit 4 s), der blinkt, sobald der Wurf wieder geht.
-   - Rekruten, die dich berühren, machen Schaden (Platzhalter bis M3). Stirbst du: „You died“, beliebige Taste → neuer Run.
-   - **F4**: Bildrate, Gegnerzahl und Rechenzeit.
-4. Fragen an dich: Passt die Schulterhaltung so (Winkel, wie viel vom Schwert man sieht)? Hilft der Ring, oder lenkt er ab? Sind die HP-Leisten groß genug, oder zu unruhig, wenn viele Gegner getroffen sind? Fühlt sich der Wurf jetzt richtig an?
-5. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check.tscn` und `m2_check.tscn`. Alle müssen mit `BESTANDEN` enden.
+2. Vorher im Projektordner `git pull` (bzw. den Branch `claude/sleepy-bohr-yne4vu` übernehmen, siehe CLAUDE.md).
+3. Im Editor **F5** drücken. Prüfen:
+   - **Tap** auf einen Rekruten: Ein Drittel der Leiste wird weiß und schrumpft weg. Der dritte Tap tötet ihn.
+   - **Voller Cleave** in die Menge: Alle im Bogen behalten ein kleines rotes Stück (10 von 70 HP). Danach **RMB** hinter die Menge werfen und so stehen, dass der Rückweg durch sie fliegt: Alle auf der Linie sterben.
+   - **Zweimal Rückweg** durch dieselben Gegner: Beim zweiten Mal wird nur ein kleines Stück weiß, nicht mehr bis zum vollen Balken.
+   - **Wurf auf einen Magier:** Einschlag + Rückweg töten ihn.
+   - **Magier** stehen hinter der Menge, nicht mittendrin (auch wenn du im Kreis kitest).
+   - Sind die HP-Leisten jetzt groß genug?
+4. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check.tscn` und `m2_check.tscn`. Alle müssen mit `BESTANDEN` enden.
 
 ## Verlauf
 - 2026-12-01: Projekt eingerichtet (CLAUDE.md, KONZEPT.md, ENTSCHEIDUNGEN.md, FORTSCHRITT.md, PARKPLATZ.md, docs/VISION.md, docs/REVIEW_2026-12-01.md)
@@ -35,3 +39,4 @@
 - 2026-12-02: Fabis Feedback zu M1: läuft smooth, Durchlaufen durch die Menge macht Spaß. Brainstorm (Magier auf der Tribüne, Bogenschützen, Menge hält fest?, vereinzelt folgen, 4 Bosse pro Tageszeit, Schwierigkeitskurve) in KONZEPT §12 #4–7 und PARKPLATZ eingetragen, nichts davon gebaut
 - 2026-12-02: **M2 gebaut**: Schwert mit Händen und Keyframe-Animationen (Tap, Aufladen, Cleave, Wurf, Faust, Fangen), Ausdauer, HP, Treffer mit Rückstoß, Kontaktschaden als Platzhalter, Todesbildschirm und Neustart. Check `tests/m2_check.tscn` bestanden. Nach den Screenshots korrigiert: Ruhehaltung verdeckte die Bildmitte, beim Aufladen war die Klinge unsichtbar, die HP-Leiste zeigte beim Tod noch „voll“
 - 2026-12-02: Fabis Feedback zu M2: Tap fühlt sich wuchtig an. **M2 überarbeitet:** Schwert beidhändig auf der rechten Schulter (neue Haltungen für alle Animationen), festes Sichtfeld für Hände und Schwert (Spieler wählt 80–110° frei), Lade-Ring und Wurf-Abklingzeit am Fadenkreuz, Wurf ohne Reichweitengrenze (flog vorher bei Zielen über den Horizont schräg auf 12 m in den Boden), HP-Leisten über getroffenen Gegnern mit weißem Schadens-Streifen. M2-Check um 25 Prüfungen erweitert, alle bestanden. Brainstorm (Eskalation des Königs, Balance-Kombos) in PARKPLATZ und KONZEPT §12 #5
+- 2026-12-02: Fabis zweiter M2-Test: Rechtsklick-„Bug“ untersucht (kein Programmierfehler, siehe ENTSCHEIDUNGEN). **Gegner nicht mehr mit einem Treffer tot** (Rekrut 70 HP, Magier 50 HP, Tap 24), Magier weichen der Menge aus, HP-Leisten größer. M1- und M2-Check erweitert (Magier nicht in der Menge, zweiter Treffer auf der HP-Leiste, Kombos). Großer Waffen-Brainstorm (Schwert-Stoß, Rundschild, aufladbarer RMB, Blocken, Erschöpfung, Kettenmesser) als offene Fragen in KONZEPT §12 #8–#13 und im PARKPLATZ, nichts davon gebaut

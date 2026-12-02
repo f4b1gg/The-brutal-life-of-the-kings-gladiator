@@ -1,13 +1,21 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für Meilenstein M2 (KONZEPT §10): Schwert mit sichtbaren Händen,
 ## Ausdauer, HP, Tod und Neustart.
-## Abnahme: Jeder Angriff tötet Rekruten. Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer.
+## Abnahme: Ausdauer leer → Cleave und Wurf gesperrt, Tap geht immer.
+## Seit Fabis zweitem M2-Test: Rekruten sterben nicht mehr an einem Treffer, sondern an
+## 3 Taps oder an der Kombo voller Cleave + Rückweg. Ein Wurf tötet einen Magier (Einschlag + Rückweg).
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m2_check.tscn
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/m2_check.tscn
 
-const RECRUIT_HP := 20.0
+var RECRUIT_HP := Balance.get_float("enemies.recruit.hp")
+var MAGE_HP := Balance.get_float("enemies.mage.hp")
+var TAP := Balance.get_float("sword.tap.damage")
+var FIST := Balance.get_float("sword.fist.damage")
+var CLEAVE_MAX := Balance.get_float("sword.cleave.damage_max")
+var IMPACT := Balance.get_float("sword.throw.impact_damage")
+var RETURN_DAMAGE := Balance.get_float("sword.throw.return_damage")
 
 var _main: Node
 var _manager: EnemyManager
@@ -50,12 +58,19 @@ func _run() -> void:
 	var start_distance := _distance_to(id)
 	await _click()
 	await wait(0.5)
-	check("Tap trifft: 20 → 8 HP", is_equal_approx(_hp_of(id), RECRUIT_HP - 12.0), "%.1f HP" % _hp_of(id))
+	check("Tap trifft: %.0f → %.0f HP" % [RECRUIT_HP, RECRUIT_HP - TAP], is_equal_approx(_hp_of(id), RECRUIT_HP - TAP), "%.1f HP" % _hp_of(id))
 	check("Tap stößt ca. 0,5 m zurück", absf(_distance_to(id) - start_distance - 0.5) < 0.1, "%.2f m" % (_distance_to(id) - start_distance))
 	check("Tap kostet keine Ausdauer", _stamina.current >= _stamina.maximum - 0.01)
-	await _click()
-	await wait(0.5)
-	check("Zweiter Tap tötet den Rekruten", _hp_of(id) < 0.0)
+	# Der Rekrut darf wieder herankommen (Rückstoß 0,5 m pro Tap, Reichweite 1,8 m).
+	_manager.frozen = false
+	var taps_needed := ceili(RECRUIT_HP / TAP)
+	for k in taps_needed - 1:
+		check("Nach %d Tap(s) lebt er noch" % (k + 1), _hp_of(id) > 0.0, "%.1f HP" % _hp_of(id))
+		await wait(0.3)
+		await _click()
+		await wait(0.4)
+	check("%d Taps töten den Rekruten (nicht schon einer)" % taps_needed, taps_needed >= 2 and _hp_of(id) < 0.0, "%.1f HP" % _hp_of(id))
+	_manager.frozen = true
 
 	print("--- Schnelles Klicken ---")
 	await _reset_scene()
@@ -64,9 +79,9 @@ func _run() -> void:
 	await wait(0.05)
 	await _click() # zweiter Klick, während der erste Schlag noch läuft
 	await wait(0.2)
-	check("Zweiter Klick wartet, bis der erste Schlag fertig ist", is_equal_approx(_hp_of(id), RECRUIT_HP - 12.0), "%.1f HP" % _hp_of(id))
+	check("Zweiter Klick wartet, bis der erste Schlag fertig ist", is_equal_approx(_hp_of(id), RECRUIT_HP - TAP), "%.1f HP" % _hp_of(id))
 	await wait(0.5)
-	check("… und wird dann ausgeführt (Klick wird gemerkt)", _hp_of(id) < 0.0)
+	check("… und wird dann ausgeführt (Klick wird gemerkt)", is_equal_approx(_hp_of(id), RECRUIT_HP - 2.0 * TAP), "%.1f HP" % _hp_of(id))
 
 	print("--- Tap trifft nur vorne und in Reichweite ---")
 	await _reset_scene()
@@ -90,7 +105,9 @@ func _run() -> void:
 	await wait(0.25)
 	Input.action_release("attack")
 	await wait(0.3)
-	check("Cleave tötet alle im Bogen vorne bis 4,5 m", _hp_of(front) < 0.0 and _hp_of(left) < 0.0 and _hp_of(right) < 0.0)
+	var after_cleave := RECRUIT_HP - CLEAVE_MAX
+	check("Voller Cleave trifft alle im Bogen vorne bis 4,5 m (%.0f Schaden)" % CLEAVE_MAX, is_equal_approx(_hp_of(front), after_cleave) and is_equal_approx(_hp_of(left), after_cleave) and is_equal_approx(_hp_of(right), after_cleave), "%.1f / %.1f / %.1f HP" % [_hp_of(front), _hp_of(left), _hp_of(right)])
+	check("… aber tötet nicht (Gegner nicht mit einem Treffer tot)", _hp_of(front) > 0.0)
 	check("Hinter dem Spieler bleibt stehen", is_equal_approx(_hp_of(back), RECRUIT_HP))
 	check("Außerhalb von 4,5 m bleibt stehen", is_equal_approx(_hp_of(outside), RECRUIT_HP))
 	check("Cleave kostet 30 Ausdauer", _stamina.current > 69.0 and _stamina.current < 76.0, "%.1f" % _stamina.current)
@@ -102,7 +119,7 @@ func _run() -> void:
 	var far := _spawn_polar(3.8, 0.0)
 	await _hold_attack(0.7)
 	await wait(0.3)
-	check("Minimaler Cleave (0,7 s) tötet bei 2,8 m", _hp_of(near) < 0.0)
+	check("Minimaler Cleave (0,7 s) trifft bei 2,8 m", _hp_of(near) > 0.0 and _hp_of(near) < RECRUIT_HP, "%.1f HP" % _hp_of(near))
 	check("… aber nicht bei 3,8 m (Radius wächst mit dem Aufladen)", is_equal_approx(_hp_of(far), RECRUIT_HP))
 
 	print("--- Kurz gehalten = Tap ---")
@@ -110,7 +127,7 @@ func _run() -> void:
 	id = _spawn_polar(1.4, 0.0)
 	await _hold_attack(0.3)
 	await wait(0.3)
-	check("0,3 s gehalten ist ein Tap (12 Schaden)", is_equal_approx(_hp_of(id), RECRUIT_HP - 12.0))
+	check("0,3 s gehalten ist ein Tap (%.0f Schaden)" % TAP, is_equal_approx(_hp_of(id), RECRUIT_HP - TAP))
 	check("… und kostet keine Ausdauer", _stamina.current >= _stamina.maximum - 0.01)
 
 	print("--- Ausdauer leer ---")
@@ -121,7 +138,7 @@ func _run() -> void:
 	await _hold_attack(1.25)
 	await wait(0.3)
 	check("Cleave gesperrt: Gegner bei 2,6 m unverletzt", is_equal_approx(_hp_of(mid), RECRUIT_HP))
-	check("Tap geht trotzdem: Gegner bei 1,4 m getroffen", is_equal_approx(_hp_of(close), RECRUIT_HP - 12.0))
+	check("Tap geht trotzdem: Gegner bei 1,4 m getroffen", is_equal_approx(_hp_of(close), RECRUIT_HP - TAP))
 	check("Keine Ausdauer abgezogen", _stamina.current >= 10.0, "%.1f" % _stamina.current)
 	_stamina.current = 10.0
 	await _press_throw()
@@ -138,7 +155,7 @@ func _run() -> void:
 	_rig.set_pitch(-atan(0.08))
 	await _press_throw()
 	await wait(0.45)
-	check("Wurf tötet den Rekruten bei 6 m (40 Schaden)", _hp_of(target) < 0.0)
+	check("Wurf trifft den Rekruten bei 6 m (%.0f Schaden)" % IMPACT, is_equal_approx(_hp_of(target), RECRUIT_HP - IMPACT), "%.1f HP" % _hp_of(target))
 	check("Flug ignoriert Gegner auf dem Hinweg", is_equal_approx(_hp_of(on_line), RECRUIT_HP))
 	check("Wurf kostet 20 Ausdauer", _stamina.current > 79.0 and _stamina.current < 86.0, "%.1f" % _stamina.current)
 	check("Schwert steckt in der Welt, Hand ist leer", _sword.get_state() == Sword.State.THROWN and _thrown.visible and not _sword.get_node("Pivot/Sword").visible)
@@ -146,10 +163,10 @@ func _run() -> void:
 	check("Schwert steckt beim Ziel", absf(stuck_distance - 5.7) < 1.0, "%.1f m" % stuck_distance)
 	await _click()
 	await wait(0.2)
-	check("Faustschlag ohne Schwert: 6 Schaden", is_equal_approx(_hp_of(side), RECRUIT_HP - 6.0), "%.1f HP" % _hp_of(side))
+	check("Faustschlag ohne Schwert: %.0f Schaden" % FIST, is_equal_approx(_hp_of(side), RECRUIT_HP - FIST), "%.1f HP" % _hp_of(side))
 	await wait(1.0)
 	check("Schwert ist zurück in der Hand", _sword.get_state() == Sword.State.READY and _sword.get_node("Pivot/Sword").visible and not _thrown.visible)
-	check("Rückweg trifft Gegner auf der Linie (15 Schaden)", is_equal_approx(_hp_of(on_line), RECRUIT_HP - 15.0), "%.1f HP" % _hp_of(on_line))
+	check("Rückweg trifft Gegner auf der Linie (%.0f Schaden)" % RETURN_DAMAGE, is_equal_approx(_hp_of(on_line), RECRUIT_HP - RETURN_DAMAGE), "%.1f HP" % _hp_of(on_line))
 	await _press_throw()
 	await wait(0.2)
 	check("Wurf hat Abklingzeit (4 s)", _sword.get_state() != Sword.State.THROWN, "noch %.1f s" % _sword.get_throw_cooldown())
@@ -158,6 +175,33 @@ func _run() -> void:
 	await _press_throw()
 	await wait(0.2)
 	check("Nach der Abklingzeit geht der Wurf wieder", _sword.get_state() == Sword.State.THROWN)
+
+	print("--- Kombos: Gegner sterben nicht an einem Treffer ---")
+	await _reset_scene()
+	var mage := _spawn_polar(8.0, 0.0, EnemyManager.Type.MAGE)
+	_rig.set_pitch(-atan(1.0 / 8.0)) # auf den Bauch des Magiers in 8 m
+	await _press_throw()
+	await wait(0.4)
+	check("Wurf-Einschlag allein lässt den Magier leben (%.0f von %.0f HP)" % [MAGE_HP - IMPACT, MAGE_HP], is_equal_approx(_hp_of(mage), MAGE_HP - IMPACT), "%.1f HP" % _hp_of(mage))
+	await wait(1.6)
+	check("Einschlag + Rückweg töten den Magier (ein Wurf pro Magier)", _hp_of(mage) < 0.0, "%.1f HP" % _hp_of(mage))
+	await _reset_scene()
+	var victim := _spawn_polar(2.0, 0.0)
+	Input.action_press("attack")
+	await wait(1.25)
+	Input.action_release("attack")
+	await wait(0.5)
+	check("Voller Cleave: Rekrut überlebt (%.0f HP übrig)" % (RECRUIT_HP - CLEAVE_MAX), is_equal_approx(_hp_of(victim), RECRUIT_HP - CLEAVE_MAX), "%.1f HP" % _hp_of(victim))
+	# Flach in die Mauer (20 m) werfen: Der Hinflug geht über seinen Kopf, der Rückweg durch ihn durch.
+	while _sword.get_state() != Sword.State.READY:
+		await get_tree().physics_frame
+	_rig.set_pitch(-atan(1.2 / 20.0))
+	await _press_throw()
+	await wait(0.6)
+	check("Wurf in die Mauer, Hinflug fliegt über ihn hinweg", _sword.get_state() == Sword.State.THROWN and is_equal_approx(_hp_of(victim), RECRUIT_HP - CLEAVE_MAX), "%.1f HP" % _hp_of(victim))
+	while _sword.get_state() == Sword.State.THROWN:
+		await get_tree().physics_frame
+	check("Voller Cleave + Rückweg töten den Rekruten", _hp_of(victim) < 0.0, "%.1f HP" % _hp_of(victim))
 
 	print("--- Wurf ohne Reichweitengrenze ---")
 	await _reset_scene()
@@ -195,7 +239,7 @@ func _run() -> void:
 	await _press_throw()
 	await wait(0.6)
 	_manager.frozen = true
-	check("Schwert fliegt ihm nach und trifft trotzdem (40 Schaden)", _hp_of(runner) < 0.0, "%.1f HP" % _hp_of(runner))
+	check("Schwert fliegt ihm nach und trifft trotzdem (%.0f Schaden)" % IMPACT, is_equal_approx(_hp_of(runner), RECRUIT_HP - IMPACT), "%.1f HP" % _hp_of(runner))
 	var landed := _flat(_thrown.global_position - _player.global_position).length()
 	check("… und steckt dort, wo er inzwischen war (nicht beim alten Zielpunkt)", landed < runner_start - 1.0, "%.1f m statt %.1f m" % [landed, runner_start])
 
@@ -208,11 +252,18 @@ func _run() -> void:
 	await wait(0.3)
 	bar = _bar_of(id)
 	check("Nach dem Treffer: HP-Leiste sichtbar", bar["visible"])
-	check("Rot zeigt die restlichen HP (8 von 20)", is_equal_approx(bar["health"], 0.4), "%.2f" % bar["health"])
-	check("Weißer Streifen zeigt den Schaden (bis 20 von 20)", is_equal_approx(bar["ghost"], 1.0), "%.2f" % bar["ghost"])
+	check("Rot zeigt die restlichen HP (%.0f von %.0f)" % [RECRUIT_HP - TAP, RECRUIT_HP], is_equal_approx(bar["health"], (RECRUIT_HP - TAP) / RECRUIT_HP), "%.2f" % bar["health"])
+	check("Weißer Streifen zeigt den Schaden (bis %.0f von %.0f)" % [RECRUIT_HP, RECRUIT_HP], is_equal_approx(bar["ghost"], 1.0), "%.2f" % bar["ghost"])
 	await wait(1.8)
 	bar = _bar_of(id)
 	check("Weißer Streifen schrumpft nach ca. 1 s weg", is_equal_approx(bar["ghost"], bar["health"]), "%.2f / %.2f" % [bar["ghost"], bar["health"]])
+	# Fabis Test: Ein zweiter Treffer darf nur das neue Stück weiß zeigen, nicht bis zum vollen Balken.
+	var before_second: float = bar["health"]
+	_manager.hit(PackedInt32Array([_manager.index_of_id(id)]), RETURN_DAMAGE, 0.0, PackedVector2Array([Vector2.ZERO]))
+	await frames(2)
+	bar = _bar_of(id)
+	check("Zweiter Treffer: Weiß reicht nur bis zum alten HP-Stand, nicht bis voll", is_equal_approx(bar["ghost"], before_second) and bar["ghost"] < 0.99, "Weiß bis %.2f, Rot %.2f" % [bar["ghost"], bar["health"]])
+	check("… und Rot zeigt die neuen HP", is_equal_approx(bar["health"], (RECRUIT_HP - TAP - RETURN_DAMAGE) / RECRUIT_HP), "%.2f" % bar["health"])
 
 	print("--- Anzeigen am Fadenkreuz ---")
 	await _reset_scene()
@@ -311,7 +362,7 @@ func _run() -> void:
 		shown_ids.append(_spawn_polar(3.5 + k * 0.8, -20.0 + k * 10.0))
 	# Zwei Gegner anschlagen: HP-Leiste mit weißem Schadens-Streifen.
 	for k in [1, 3]:
-		_manager.hit(PackedInt32Array([_manager.index_of_id(shown_ids[k])]), 9.0, 0.0, PackedVector2Array([Vector2.ZERO]))
+		_manager.hit(PackedInt32Array([_manager.index_of_id(shown_ids[k])]), TAP, 0.0, PackedVector2Array([Vector2.ZERO]))
 	await wait(0.3)
 	await save_screenshot(date + "_m2_schwert.png")
 	Input.action_press("attack")
@@ -338,11 +389,11 @@ func _reset_scene() -> void:
 	await wait(0.4)
 
 
-## Rekrut "distance" Meter vom Spieler entfernt, "angle_deg" Grad links der Blickrichtung (negativ = rechts).
-func _spawn_polar(distance: float, angle_deg: float) -> int:
+## Gegner (Standard: Rekrut) "distance" Meter vom Spieler entfernt, "angle_deg" Grad links der Blickrichtung (negativ = rechts).
+func _spawn_polar(distance: float, angle_deg: float, type: int = EnemyManager.Type.RECRUIT) -> int:
 	var direction := _rig.get_view_forward().rotated(Vector3.UP, deg_to_rad(angle_deg))
 	var pos := _player.global_position + direction * distance
-	return _manager.spawn(EnemyManager.Type.RECRUIT, Vector3(pos.x, 0.0, pos.z), true)
+	return _manager.spawn(type, Vector3(pos.x, 0.0, pos.z), true)
 
 
 ## HP des Gegners mit dieser id, oder -1, wenn er tot ist.

@@ -3,7 +3,8 @@ extends Node3D
 ## Steuert alle Gegner gemeinsam (KONZEPT §6 Schritt 2, §9): Objekt-Pool, Verfolgen, Abstand halten.
 ##
 ## So läuft ein Physik-Takt (60-mal pro Sekunde):
-## 1. Wunsch-Richtung: Rekruten laufen auf den Spieler zu, Magier halten 10–14 m Abstand.
+## 1. Wunsch-Richtung: Rekruten laufen auf den Spieler zu, Magier halten 10–14 m Abstand
+##    und weichen der Menge aus (stehen dahinter, nicht mittendrin).
 ## 2. Abstoßung: Gegner, die sich zu nahe kommen, schieben sich sanft auseinander.
 ##    Damit nicht jeder Gegner alle anderen prüfen muss, liegen sie in einem Raster.
 ##    Geprüft werden nur die 9 Nachbarfelder (räumliches Raster).
@@ -52,6 +53,8 @@ var _player_radius: float
 var _speeds := {} # Type -> m/s
 var _mage_min: float
 var _mage_max: float
+var _mage_avoid_radius: float
+var _mage_avoid_strength: float
 var _acceleration: float
 var _stop_distance: float
 var _slow_down_distance: float
@@ -82,6 +85,8 @@ func _ready() -> void:
 	_speeds[Type.MAGE] = Balance.get_float("enemies.mage.speed")
 	_mage_min = Balance.get_float("enemies.mage.keep_distance_min")
 	_mage_max = Balance.get_float("enemies.mage.keep_distance_max")
+	_mage_avoid_radius = Balance.get_float("enemies.mage.crowd_avoid_radius")
+	_mage_avoid_strength = Balance.get_float("enemies.mage.crowd_avoid_strength")
 	_acceleration = Balance.get_float("steering.acceleration")
 	_stop_distance = _radius + _player_radius + Balance.get_float("steering.contact_gap")
 	_slow_down_distance = Balance.get_float("steering.slow_down_distance")
@@ -454,18 +459,50 @@ func _steer(i: int, player_pos: Vector2) -> Vector2:
 	return desired + push * _separation_strength
 
 
-## Wohin will der Gegner? Rekruten: zum Spieler. Magier: in 10–14 m Abstand bleiben.
+## Wohin will der Gegner? Rekruten: zum Spieler. Magier: in 10–14 m Abstand bleiben
+## und dabei der Menge ausweichen (Fabi: Magier stehen nie in der Gruppe, sondern dahinter).
 func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 	var speed: float = _speeds[_types[i]]
 	if _types[i] == Type.MAGE:
+		var desired := Vector2.ZERO
 		if distance < _mage_min:
-			return -direction * speed
-		if distance > _mage_max:
-			return direction * speed
-		return Vector2.ZERO
+			desired = -direction * speed
+		elif distance > _mage_max:
+			desired = direction * speed
+		var away := _crowd_avoidance(i, direction)
+		if away != Vector2.ZERO:
+			desired += away * speed * _mage_avoid_strength
+		return desired.limit_length(speed)
 	# Rekrut: läuft bis auf Kontaktabstand heran und bremst kurz davor ab.
 	var factor := clampf((distance - _stop_distance) / _slow_down_distance, 0.0, 1.0)
 	return direction * speed * factor
+
+
+## Magier weichen Rekruten im Umkreis von mage.crowd_avoid_radius aus. Zurück gibt es eine Richtung
+## mit Länge 0..1 (je näher die Menge, desto stärker). Nie in Richtung Spieler, sonst würde der Magier
+## vor der Menge landen. Kommt die Menge genau von hinten, weicht er zur Seite aus (feste Seite pro Magier).
+func _crowd_avoidance(i: int, direction: Vector2) -> Vector2:
+	var pos := _positions[i]
+	var radius_sq := _mage_avoid_radius * _mage_avoid_radius
+	var away := Vector2.ZERO
+	for j in _positions.size():
+		if _types[j] != Type.RECRUIT:
+			continue
+		var offset := pos - _positions[j]
+		var distance_sq := offset.length_squared()
+		if distance_sq >= radius_sq or distance_sq < 0.00000001:
+			continue
+		var distance := sqrt(distance_sq)
+		away += offset / distance * (1.0 - distance / _mage_avoid_radius)
+	if away == Vector2.ZERO:
+		return away
+	var strength := minf(1.0, away.length())
+	var toward_player := away.dot(direction)
+	if toward_player > 0.0:
+		away -= direction * toward_player
+	if away.length_squared() < 0.01:
+		away = Vector2(-direction.y, direction.x) * (1.0 if i % 2 == 0 else -1.0)
+	return away.normalized() * strength
 
 
 ## Harte Korrektur: Zwei Gegner, die sich überlappen, werden je zur Hälfte auseinandergeschoben.

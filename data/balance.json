@@ -20,7 +20,7 @@
 
   "sword": {
     "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft.",
-    "tap": { "damage": 12.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.45, "hit_time": 0.15, "knockback": 0.5 },
+    "tap": { "damage": 24.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.45, "hit_time": 0.15, "knockback": 0.5 },
     "cleave": {
       "min_hold": 0.6, "full_hold": 1.2,
       "damage_min": 30.0, "damage_max": 60.0,
@@ -37,7 +37,7 @@
       "stamina_cost": 20.0, "cooldown": 4.0, "release_time": 0.12,
       "stick_depth": 0.35, "ground_stick_tilt": 0.35
     },
-    "fist": { "damage": 6.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.35, "hit_time": 0.08, "knockback": 0.2 }
+    "fist": { "damage": 12.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.35, "hit_time": 0.08, "knockback": 0.2 }
   },
 
   "contact_placeholder": {
@@ -102,7 +102,7 @@
 
   "enemy_bars": {
     "_hinweis": "HP-Leiste über dem Kopf, erst ab dem ersten Treffer. Der weiße Streifen zeigt den gerade verursachten Schaden und schrumpft nach ghost_hold Sekunden weg.",
-    "width": 0.4, "height": 0.05, "above_head": 0.22, "border": 0.18,
+    "width": 0.5, "height": 0.065, "above_head": 0.22, "border": 0.18,
     "_groesse": "width/height gelten in ref_distance Metern Abstand. Bis constant_size_until bleibt die Leiste auf dem Bildschirm gleich groß, danach wird sie kleiner.",
     "ref_distance": 5.0, "constant_size_until": 12.0,
     "ghost_hold": 1.0, "ghost_shrink_per_second": 1.5,
@@ -148,8 +148,11 @@
   },
 
   "enemies": {
-    "recruit": { "speed": 3.5, "hp": 20.0, "damage": 8.0, "attack_interval": 1.0 },
-    "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 30.0 },
+    "_hp": "Nicht mit einem Treffer tot (Fabi, 2026-12-02): Rekrut 70 = 3 Taps, voller Cleave (60) lässt 10 übrig, voller Cleave + Rückweg (15) tötet. Magier 50: Wurf-Einschlag (40) + Rückweg (15) tötet.",
+    "recruit": { "speed": 3.5, "hp": 70.0, "damage": 8.0, "attack_interval": 1.0 },
+    "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 50.0,
+      "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
+      "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
     "pool_size": { "recruit": 110, "mage": 12 },
     "knockback_speed": 12.0,
     "hit_height": 1.8
