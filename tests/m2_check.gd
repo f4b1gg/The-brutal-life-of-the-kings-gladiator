@@ -159,13 +159,127 @@ func _run() -> void:
 	await wait(0.2)
 	check("Nach der Abklingzeit geht der Wurf wieder", _sword.get_state() == Sword.State.THROWN)
 
-	print("--- Wurf ins Leere ---")
+	print("--- Wurf ohne Reichweitengrenze ---")
 	await _reset_scene()
-	_rig.set_pitch(deg_to_rad(10.0)) # leicht nach oben: kein Boden, kein Gegner in 12 m
+	# 5° nach oben: Der Strahl trifft die Mauer 20 m geradeaus in knapp 4 m Höhe (Mauer 5 m hoch).
+	_rig.set_pitch(deg_to_rad(5.0))
+	var aim := _rig.get_aim_ray()
+	var wall_point: Vector3 = aim["origin"] + aim["direction"] * (20.0 / cos(deg_to_rad(5.0)))
 	await _press_throw()
-	await wait(0.45)
-	stuck_distance = _flat(_thrown.global_position - _player.global_position).length()
-	check("Landet 12 m geradeaus auf dem Boden", absf(stuck_distance - 12.0) < 1.0, "%.1f m" % stuck_distance)
+	await wait(0.8)
+	var tip := _thrown.get_tip_position()
+	check("Fliegt geradeaus bis zur Mauer (20 m) und steckt dort", _thrown.visible and _flat(tip).length() > 19.5, "Spitze bei %.1f m" % _flat(tip).length())
+	check("… genau an der Stelle unter dem Fadenkreuz (auch nach oben)", tip.distance_to(wall_point) < 0.6, "%.2f m daneben, Höhe %.1f m" % [tip.distance_to(wall_point), tip.y])
+	await wait(1.2)
+	check("Kommt von der Mauer zurück in die Hand", _sword.get_state() == Sword.State.READY)
+
+	print("--- Wurf über die Mauer ---")
+	await _reset_scene()
+	_rig.set_pitch(deg_to_rad(20.0))
+	await _press_throw()
+	var highest := 0.0
+	var start_ms := Time.get_ticks_msec()
+	while _sword.get_state() == Sword.State.THROWN and Time.get_ticks_msec() - start_ms < 3000:
+		highest = maxf(highest, _thrown.global_position.y)
+		await get_tree().physics_frame
+	var back_after := (Time.get_ticks_msec() - start_ms) / 1000.0
+	check("Fliegt nach oben über die Mauer (5 m)", highest > 5.0, "höchster Punkt %.1f m" % highest)
+	check("Bleibt nicht stecken, kommt sofort zurück", back_after < 1.5, "%.2f s" % back_after)
+
+	print("--- Wurf auf einen laufenden Gegner ---")
+	await _reset_scene()
+	_manager.frozen = false
+	var runner := _spawn_polar(16.0, 0.0)
+	_rig.set_pitch(-atan(1.2 / 16.0)) # auf den Bauch des Rekruten in 16 m
+	var runner_start := _distance_to(runner)
+	await _press_throw()
+	await wait(0.6)
+	_manager.frozen = true
+	check("Schwert fliegt ihm nach und trifft trotzdem (40 Schaden)", _hp_of(runner) < 0.0, "%.1f HP" % _hp_of(runner))
+	var landed := _flat(_thrown.global_position - _player.global_position).length()
+	check("… und steckt dort, wo er inzwischen war (nicht beim alten Zielpunkt)", landed < runner_start - 1.0, "%.1f m statt %.1f m" % [landed, runner_start])
+
+	print("--- HP-Leiste über dem Kopf ---")
+	await _reset_scene()
+	id = _spawn_polar(1.1, 0.0)
+	var bar := _bar_of(id)
+	check("Ungetroffener Gegner: keine HP-Leiste", not bar["visible"])
+	await _click()
+	await wait(0.3)
+	bar = _bar_of(id)
+	check("Nach dem Treffer: HP-Leiste sichtbar", bar["visible"])
+	check("Rot zeigt die restlichen HP (8 von 20)", is_equal_approx(bar["health"], 0.4), "%.2f" % bar["health"])
+	check("Weißer Streifen zeigt den Schaden (bis 20 von 20)", is_equal_approx(bar["ghost"], 1.0), "%.2f" % bar["ghost"])
+	await wait(1.8)
+	bar = _bar_of(id)
+	check("Weißer Streifen schrumpft nach ca. 1 s weg", is_equal_approx(bar["ghost"], bar["health"]), "%.2f / %.2f" % [bar["ghost"], bar["health"]])
+
+	print("--- Anzeigen am Fadenkreuz ---")
+	await _reset_scene()
+	var indicator: Node = _main.get_node("HUD/CombatIndicator")
+	Input.action_press("attack")
+	await wait(0.3)
+	var shown: Dictionary = indicator.get_state()
+	check("Halten: Lade-Ring erscheint", shown["charge_visible"] and not shown["charge_ready"])
+	await wait(0.4)
+	shown = indicator.get_state()
+	check("Ab 0,6 s: Ring meldet bereit und blinkt", shown["charge_ready"] and shown["flashing"])
+	await wait(0.6)
+	shown = indicator.get_state()
+	check("Ab 1,2 s: Ring meldet volle Ladung", shown["charge_full"])
+	Input.action_release("attack")
+	await wait(0.6)
+	check("Nach dem Schlag: kein Ring mehr", not indicator.get_state()["charge_visible"])
+	_stamina.current = 10.0
+	Input.action_press("attack")
+	await wait(0.8)
+	shown = indicator.get_state()
+	check("Zu wenig Ausdauer: Ring meldet nie bereit", shown["charge_visible"] and not shown["charge_ready"])
+	Input.action_release("attack")
+	await wait(0.5)
+	await _reset_scene()
+	_rig.set_pitch(deg_to_rad(-25.0))
+	check("Wurf bereit: kein Abklingzeit-Bogen", not indicator.get_state()["throw_visible"])
+	await _press_throw()
+	await wait(0.3)
+	check("Nach dem Wurf: Abklingzeit-Bogen sichtbar", indicator.get_state()["throw_visible"])
+	while _sword.get_throw_cooldown() > 0.0:
+		await get_tree().physics_frame
+	await frames(2)
+	check("Abklingzeit vorbei: Bogen blinkt", indicator.get_state()["flashing"])
+	await wait(0.4)
+	check("… und verschwindet dann", not indicator.get_state()["throw_visible"])
+
+	print("--- Schwert-Haltung und Sichtfeld ---")
+	await _reset_scene()
+	var camera: Camera3D = _rig.get_node("Pitch/Camera3D")
+	var screen := get_viewport().get_visible_rect().size
+	var blade := _sword.get_node("Pivot/Sword/Blade") as Node3D
+	var tip_local := Vector3(0.0, 0.55, 0.0) # Klingenspitze relativ zur Klingenmitte
+	var tip_screen := camera.unproject_position(blade.global_transform * tip_local)
+	check("Ruhehaltung: Klingenspitze ragt aus dem Bild", not Rect2(Vector2.ZERO, screen).has_point(tip_screen), "Spitze bei %s" % tip_screen)
+	var closest := INF
+	for part in ["Pivot/Sword/Guard", "Pivot/Sword/Blade", "Pivot/RightHand", "Pivot/LeftHand"]:
+		for k in 11:
+			var node := _sword.get_node(part) as Node3D
+			var point := node.global_transform * Vector3(0.0, -0.55 + k * 0.11 if part.ends_with("Blade") else 0.0, 0.0)
+			closest = minf(closest, camera.unproject_position(point).distance_to(screen * 0.5))
+	check("Ruhehaltung: Bildmitte bleibt frei (mind. 150 px)", closest > 150.0, "%.0f px" % closest)
+	var hand := _sword.get_node("Pivot/RightHand") as Node3D
+	# Gegenprobe: Ein Punkt in der Welt (3 m rechts, 10 m vorne) muss sich mit dem Sichtfeld verschieben.
+	var world_point := camera.global_position + camera.global_basis.x * 3.0 - camera.global_basis.z * 10.0
+	var at_default := camera.unproject_position(hand.global_position)
+	var world_default := camera.unproject_position(world_point)
+	Settings.set_fov(Balance.get_float("camera.fov_max"))
+	await frames(2)
+	var at_wide := camera.unproject_position(hand.global_position)
+	var world_wide := camera.unproject_position(world_point)
+	Settings.set_fov(Balance.get_float("camera.fov_min"))
+	await frames(2)
+	var at_narrow := camera.unproject_position(hand.global_position)
+	Settings.use_defaults()
+	check("Gegenprobe: Die Welt zoomt mit dem Sichtfeld", world_default.distance_to(world_wide) > 30.0, "%.0f px" % world_default.distance_to(world_wide))
+	check("Schwert sitzt bei jedem Sichtfeld gleich im Bild (80/95/110°)", at_default.distance_to(at_wide) < 1.0 and at_default.distance_to(at_narrow) < 1.0, "Abweichung %.2f / %.2f px" % [at_default.distance_to(at_wide), at_default.distance_to(at_narrow)])
 
 	print("--- Kontaktschaden, Tod und Neustart ---")
 	await _reset_scene()
@@ -192,8 +306,12 @@ func _run() -> void:
 	print("--- Screenshots ---")
 	var date := Time.get_date_string_from_system()
 	await _reset_scene()
+	var shown_ids: Array[int] = []
 	for k in 5:
-		_spawn_polar(3.5 + k * 0.8, -20.0 + k * 10.0)
+		shown_ids.append(_spawn_polar(3.5 + k * 0.8, -20.0 + k * 10.0))
+	# Zwei Gegner anschlagen: HP-Leiste mit weißem Schadens-Streifen.
+	for k in [1, 3]:
+		_manager.hit(PackedInt32Array([_manager.index_of_id(shown_ids[k])]), 9.0, 0.0, PackedVector2Array([Vector2.ZERO]))
 	await wait(0.3)
 	await save_screenshot(date + "_m2_schwert.png")
 	Input.action_press("attack")
@@ -231,6 +349,10 @@ func _spawn_polar(distance: float, angle_deg: float) -> int:
 func _hp_of(id: int) -> float:
 	var index := _manager.index_of_id(id)
 	return -1.0 if index < 0 else _manager.get_healths()[index]
+
+
+func _bar_of(id: int) -> Dictionary:
+	return _manager.get_bar_state(_manager.index_of_id(id))
 
 
 func _distance_to(id: int) -> float:

@@ -29,11 +29,13 @@
       "show_charge_after": 0.12, "hit_time": 0.11, "duration": 0.5, "knockback": 2.5
     },
     "throw": {
-      "max_distance": 12.0, "flight_time": 0.25,
+      "_hinweis": "Keine Reichweitengrenze: Das Schwert fliegt geradeaus zum ersten Ding unter dem Fadenkreuz (Gegner, Boden, Säule, Mauer). Über die Mauer geworfen fliegt es over_wall_distance weit und kommt sofort zurück.",
+      "speed": 48.0, "return_speed": 40.0, "over_wall_distance": 40.0,
       "impact_damage": 40.0, "impact_radius": 0.8,
-      "stuck_time": 0.8, "return_time": 0.3,
+      "stuck_time": 0.8, "drop_time": 0.08,
       "return_damage": 15.0, "return_hit_width": 0.4, "return_knockback": 1.0,
-      "stamina_cost": 20.0, "cooldown": 4.0, "release_time": 0.12, "stick_depth": 0.35
+      "stamina_cost": 20.0, "cooldown": 4.0, "release_time": 0.12,
+      "stick_depth": 0.35, "ground_stick_tilt": 0.35
     },
     "fist": { "damage": 6.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.35, "hit_time": 0.08, "knockback": 0.2 }
   },
@@ -54,6 +56,8 @@
     "fov_min": 80.0,
     "fov_max": 110.0,
     "fov_step": 1.0,
+    "viewmodel_fov": 95.0,
+    "_viewmodel_fov": "Sichtfeld, mit dem Hände und Schwert gezeichnet werden. Bleibt fest, egal welches Sichtfeld der Spieler einstellt, damit das Schwert immer gleich im Bild sitzt.",
     "pitch_min_deg": -85.0,
     "pitch_max_deg": 85.0,
     "near_clip": 0.05,
@@ -80,7 +84,31 @@
     "bar_spacing_px": 6.0,
     "hp_color": "#c0392b",
     "stamina_color": "#d4a017",
-    "bar_back_color": "#00000099"
+    "bar_back_color": "#00000099",
+    "indicator": {
+      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Wurf-Abklingzeit (blinkt, wenn bereit).",
+      "ring_radius_px": 17.0, "ring_width_px": 3.0,
+      "back_color": "#00000070",
+      "charge_color": "#e8e8e8",
+      "ready_color": "#ffb52e",
+      "full_color": "#ff6a1a",
+      "no_stamina_color": "#c0392b",
+      "tick_color": "#ffffffd0",
+      "throw_arc_radius_px": 26.0, "throw_arc_width_px": 3.0, "throw_arc_span_deg": 70.0,
+      "throw_cooldown_color": "#e8e8e8c0",
+      "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff"
+    }
+  },
+
+  "enemy_bars": {
+    "_hinweis": "HP-Leiste über dem Kopf, erst ab dem ersten Treffer. Der weiße Streifen zeigt den gerade verursachten Schaden und schrumpft nach ghost_hold Sekunden weg.",
+    "width": 0.4, "height": 0.05, "above_head": 0.22, "border": 0.18,
+    "_groesse": "width/height gelten in ref_distance Metern Abstand. Bis constant_size_until bleibt die Leiste auf dem Bildschirm gleich groß, danach wird sie kleiner.",
+    "ref_distance": 5.0, "constant_size_until": 12.0,
+    "ghost_hold": 1.0, "ghost_shrink_per_second": 1.5,
+    "back_color": "#141414",
+    "health_color": "#d0302a",
+    "ghost_color": "#ffffff"
   },
 
   "arena": {

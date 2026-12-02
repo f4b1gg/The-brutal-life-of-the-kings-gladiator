@@ -81,7 +81,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 |---|---|---|
 | Tap-Schlag | LMB kurz | 12 Schaden, Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
 | Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 30 → 60 Schaden, Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
-| Wurf | RMB | Fliegt zum Punkt unter dem Fadenkreuz (max. 12 m, 0,25 s Flug), 40 Schaden beim Einschlag, steckt 0,8 s, dann Rückzug in 0,3 s mit 15 Schaden an allem auf der Linie. 20 Ausdauer, Cooldown 4 s |
+| Wurf | RMB | Fliegt geradeaus zum Punkt unter dem Fadenkreuz, **ohne Reichweitengrenze** (48 m/s): erster Gegner, Boden, Säule oder Mauer, auch nach oben. Auf einen Gegner gezielt, fliegt es ihm nach; über die Mauer geworfen, kommt es sofort zurück. 40 Schaden beim Einschlag, steckt 0,8 s, dann Rückzug (40 m/s) mit 15 Schaden an allem auf der Linie. 20 Ausdauer, Cooldown 4 s |
 | Ohne Schwert | LMB während Wurf | Faustschlag, 6 Schaden |
 
 ### Parade und Konter (F Regeln, T Zahlen)
@@ -190,9 +190,9 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 ## 4. Steuerung und Spielgefühl (Juice-Liste)
 
-**Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°). Sichtbar: Hände, Unterarme und Schwert. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
+**Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°, der Spieler wählt frei). Sichtbar: Hände, Unterarme und Schwert, gezeichnet mit festem eigenem Sichtfeld, damit sie bei jedem Regler-Wert gleich im Bild sitzen. Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
 **Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Wurf · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
-**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt. **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
+**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave und rechts daneben der Abklingzeit-Bogen des Wurfs · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)
@@ -201,7 +201,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 4. Rückstoß: Tap 0,5 m, Cleave 2,5 m, Rückzug-Wurf 1 m, Parade 1 m
 5. Hitstop nur bei Cleave-Treffer (0,06 s), Konter, kritischem Treffer und Elite-/Boss-Kill; global max. einmal pro 0,15 s
 6. Kamera-Rückstoß **sparsam**: nur kurze Dreh-Kicks (max. 1,5°), kein Positions-Wackeln (Übelkeit in Ego-Perspektive). Stärke im Menü regelbar. Anlässe: Cleave, Konter, Phalanx-Parade, Riese-Stampfer, Berserker-Ausbruch
-7. Schwert und Hände sichtbar schwingen; Lade-Anzeige beim Halten (Klinge glüht, Ton steigt)
+7. Schwert und Hände sichtbar schwingen; Lade-Anzeige beim Halten (Klinge glüht und Ring am Fadenkreuz, beides schon da; Ton steigt)
 8. Schwertspur beim Schlag, Wurflinie beim Rückzug
 9. Treffergeräusch mit zufälliger Tonhöhe ±10 %
 10. Speerkämpfer: Kampfschrei beim Speer-Senken, Staubspur im Ansturm
@@ -297,6 +297,6 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
 | 4 | **Wo stehen die Hofmagier?** (a) wie bisher in der Arena: laufen, halten 10–14 m, Geschoss 15 Schaden; (b) kommen einmal rein und bleiben dann als feste „Türme“ stehen; (c) **auf der Tribüne**: Der König betrügt heimlich, das Volk sieht es nicht. Sie verstärken die Gegner (z. B. mehr Reichweite, größer) und schwächen den Spieler, werden ihm markiert angezeigt und lassen sich nur per Wurf ausschalten | (a) wie in §3 |
-| 5 | **Bogenschütze** als zusätzlicher Fernkämpfer in der Arena: steht ca. 1,8–2× so weit weg wie die Magier, lädt sichtbar auf, der Pfeil trifft immer, außer man pariert rechtzeitig. Hängt an #4: Ziehen die Magier auf die Tribüne, fehlt in der Arena die Fernschaden-Quelle, die das Kiten im Kreis bestraft. Dann würde der Bogenschütze diese Rolle übernehmen | Kein Bogenschütze in v0.1 (Feature-Freeze) |
+| 5 | **Bogenschütze** als zusätzlicher Fernkämpfer in der Arena: steht ca. 1,8–2× so weit weg wie die Magier, lädt sichtbar auf, der Pfeil trifft immer, außer man pariert rechtzeitig. Hängt an #4: Ziehen die Magier auf die Tribüne, fehlt in der Arena die Fernschaden-Quelle, die das Kiten im Kreis bestraft. Dann würde der Bogenschütze diese Rolle übernehmen. **Fabis Tendenz (M2-Test):** Bogenschützen kommen erst später im Run, wenn der König offen betrügt (Eskalation, siehe PARKPLATZ) | Kein Bogenschütze in v0.1 (Feature-Freeze) |
 | 6 | **Hält die Menge den Spieler fest?** Wer eingekesselt ist, kommt nicht mehr raus und stirbt (Vorbild: späte Stages in Megabonk/Vampire Survivors), statt dass er sie beiseiteschiebt | Spieler schiebt die Menge beiseite (ENTSCHEIDUNGEN, T). Entscheidung, wenn die Gegner-Angriffe stehen (M3/M4) |
 | 7 | **Gegner folgen vereinzelt, Klumpen nur durchs Kiten:** Die Gegner sollen nicht als eine Traube folgen. Große Gruppen entstehen nur, wenn der Spieler sie bewusst im Kreis zusammenführt. Damit ist der Cleave (keine Ziel-Begrenzung) nur bei gutem Spiel stark. Mittel: Wellen auf alle 4 Tore verteilen, mehr Abstand zwischen den Gegnern, Angriffs-Token | Tuning beim Wellen-Bau (M4) |

@@ -3,10 +3,11 @@ extends Node3D
 ## Zweihandschwert mit sichtbaren Händen (KONZEPT §3, Meilenstein M2).
 ##   LMB kurz     = Tap-Schlag: Einzelziel, kostet nie Ausdauer
 ##   LMB halten   = Cleave: ab 0,6 s aufgeladen, voll nach 1,2 s, trifft alle im Bogen vorne, kostet Ausdauer
-##   RMB          = Wurf zum Punkt unter dem Fadenkreuz, das Schwert kehrt danach zurück
+##   RMB          = Wurf geradeaus zum Punkt unter dem Fadenkreuz (ohne Reichweitengrenze), kehrt danach zurück
 ##   LMB ohne Schwert = Faustschlag
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
+## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
 
 enum State { READY, CHARGING, SWINGING, THROWN }
 
@@ -29,6 +30,9 @@ var _enemies: EnemyManager
 var _stamina: Stamina
 var _thrown: ThrownSword
 var _arena_half_size: Vector2
+var _wall_height: float
+var _pillars: Array[Vector3] = [] # x, z, Radius
+var _pillar_height: float
 
 var _hold_time := 0.0
 var _charge_shown := false
@@ -39,7 +43,7 @@ var _pending_hit := Callable()
 var _buffered_tap := false
 var _throw_cooldown := 0.0
 var _throw_release_timer := 0.0
-var _throw_target := Vector3.ZERO
+var _throw_target := {}
 var _sword_launched := false
 var _fist_cooldown := 0.0
 var _fist_hit_timer := -1.0
@@ -53,15 +57,20 @@ func _ready() -> void:
 	_blade_material = ($Pivot/Sword/Blade as MeshInstance3D).get_surface_override_material(0)
 	_glow_max = Balance.get_float("look.blade_glow_max_energy")
 	_animation.play("rest")
+	_apply_viewmodel_fov()
+	Settings.changed.connect(_apply_viewmodel_fov)
 
 
-func setup(player: Node3D, rig: CameraRig, enemies: EnemyManager, stamina: Stamina, thrown: ThrownSword, arena_half_size: Vector2) -> void:
+func setup(player: Node3D, rig: CameraRig, enemies: EnemyManager, stamina: Stamina, thrown: ThrownSword, arena: Node) -> void:
 	_player = player
 	_rig = rig
 	_enemies = enemies
 	_stamina = stamina
 	_thrown = thrown
-	_arena_half_size = arena_half_size
+	_arena_half_size = arena.get_half_size()
+	_wall_height = Balance.get_float("arena.wall_height")
+	_pillars = arena.get_pillar_circles()
+	_pillar_height = Balance.get_float("arena.pillar_height")
 	_thrown.setup(enemies, self)
 	_thrown.returned.connect(_on_sword_returned)
 
@@ -70,6 +79,7 @@ func setup(player: Node3D, rig: CameraRig, enemies: EnemyManager, stamina: Stami
 func reset() -> void:
 	_state = State.READY
 	_hold_time = 0.0
+	_charge_shown = false
 	_pending_hit = Callable()
 	_buffered_tap = false
 	_throw_cooldown = 0.0
@@ -88,6 +98,20 @@ func get_state() -> State:
 
 func get_throw_cooldown() -> float:
 	return _throw_cooldown
+
+
+## Wie lange LMB schon gehalten wird, oder -1, solange keine Lade-Anzeige gezeigt wird
+## (kein Aufladen, oder erst so kurz gehalten, dass es noch ein Tap werden soll).
+func get_charge_time() -> float:
+	return _hold_time if _state == State.CHARGING and _charge_shown else -1.0
+
+
+func can_afford_cleave() -> bool:
+	return _stamina.has(Balance.get_float("sword.cleave.stamina_cost"))
+
+
+func can_afford_throw() -> bool:
+	return _stamina.has(Balance.get_float("sword.throw.stamina_cost"))
 
 
 ## Wo die Hände gerade sind (dorthin fliegt das Schwert zurück).
@@ -139,12 +163,12 @@ func _update_charging(delta: float) -> void:
 		_animation.play("charge", ANIMATION_BLEND)
 		_animation.speed_scale = 1.0
 	# Die Klinge glüht auf, sobald der Cleave möglich ist. Ohne genug Ausdauer bleibt sie dunkel.
-	var cost := Balance.get_float("sword.cleave.stamina_cost")
-	_set_glow(_charge_level() if _stamina.has(cost) and _hold_time >= Balance.get_float("sword.cleave.min_hold") else 0.0)
+	_set_glow(_charge_level() if can_afford_cleave() and _hold_time >= Balance.get_float("sword.cleave.min_hold") else 0.0)
 
 
 func _release_charge() -> void:
 	_set_glow(0.0)
+	_charge_shown = false
 	var cost := Balance.get_float("sword.cleave.stamina_cost")
 	if _hold_time >= Balance.get_float("sword.cleave.min_hold") and _stamina.try_spend(cost):
 		var level := _charge_level()
@@ -214,7 +238,9 @@ func _try_throw() -> bool:
 		return false
 	_throw_cooldown = Balance.get_float("sword.throw.cooldown")
 	_set_glow(0.0)
-	_throw_target = _find_throw_target()
+	_charge_shown = false
+	# Das Ziel wird beim Klick festgelegt: Es zählt, worauf man in diesem Moment gezielt hat.
+	_throw_target = find_throw_target()
 	_state = State.THROWN
 	_sword_launched = false
 	_throw_release_timer = Balance.get_float("sword.throw.release_time")
@@ -248,33 +274,70 @@ func _hit_fist() -> void:
 		_enemies.hit(PackedInt32Array([target]), Balance.get_float("sword.fist.damage"), Balance.get_float("sword.fist.knockback"), PackedVector2Array([_player_flat()]))
 
 
-## Punkt unter dem Fadenkreuz, höchstens 12 m weit: der erste getroffene Gegner oder der Boden.
-## Zielt man in den Himmel, landet das Schwert 12 m geradeaus auf dem Boden.
-func _find_throw_target() -> Vector3:
+## Was liegt unter dem Fadenkreuz? Der erste Treffer auf dem Blick-Strahl:
+## ein Gegner, der Boden, eine Säule oder die Mauer. Es gibt keine Reichweitengrenze.
+## Zielt man über die Mauer, fliegt das Schwert hinaus und kommt sofort zurück.
+## Ergebnis: {"point": Zielpunkt, "kind": ThrownSword.Target, "enemy_id": feste id oder 0}
+func find_throw_target() -> Dictionary:
 	var ray := _rig.get_aim_ray()
 	var origin: Vector3 = ray["origin"]
 	var direction: Vector3 = ray["direction"]
-	var max_distance := Balance.get_float("sword.throw.max_distance")
-	var best := max_distance
-	var point := Vector3.INF
-	var enemy_hit := _enemies.raycast(origin, direction, max_distance)
+	# Die Mauer umschließt die ganze Arena, also endet jeder Strahl spätestens dort.
+	var best := _ray_to_wall(origin, direction)
+	var kind := ThrownSword.Target.SURFACE
+	if best == INF or origin.y + direction.y * best > _wall_height:
+		kind = ThrownSword.Target.OVER_WALL
+		best = minf(best, Balance.get_float("sword.throw.over_wall_distance"))
+	if direction.y < -0.0001 and -origin.y / direction.y < best:
+		best = -origin.y / direction.y
+		kind = ThrownSword.Target.GROUND
+	var pillar := _ray_to_pillars(origin, direction, best)
+	if pillar < best:
+		best = pillar
+		kind = ThrownSword.Target.SURFACE
+	var enemy_id := 0
+	var enemy_hit := _enemies.raycast(origin, direction, best)
 	if not enemy_hit.is_empty():
 		best = enemy_hit["distance"]
-		point = origin + direction * best
-	if direction.y < -0.0001:
-		var ground_distance := -origin.y / direction.y
-		if ground_distance < best:
-			point = origin + direction * ground_distance
-	if point == Vector3.INF:
-		point = Vector3(origin.x, 0.0, origin.z) + _rig.get_view_forward() * max_distance
-	point.y = 0.0
-	# Nicht hinter der Mauer landen.
-	var inner := _arena_half_size - Vector2(0.5, 0.5)
-	var ellipse := pow(point.x / inner.x, 2.0) + pow(point.z / inner.y, 2.0)
-	if ellipse > 1.0:
-		point.x /= sqrt(ellipse)
-		point.z /= sqrt(ellipse)
-	return point
+		kind = ThrownSword.Target.ENEMY
+		enemy_id = _enemies.get_ids()[enemy_hit["index"]]
+	return {"point": origin + direction * best, "kind": kind, "enemy_id": enemy_id}
+
+
+## Abstand bis zur Innenseite der Mauer (Ellipse), oder INF bei einem Strahl senkrecht nach oben.
+func _ray_to_wall(origin: Vector3, direction: Vector3) -> float:
+	var a := _arena_half_size.x
+	var b := _arena_half_size.y
+	var qa := pow(direction.x / a, 2.0) + pow(direction.z / b, 2.0)
+	if qa < 0.0000001:
+		return INF
+	var qb := 2.0 * (origin.x * direction.x / (a * a) + origin.z * direction.z / (b * b))
+	var qc := pow(origin.x / a, 2.0) + pow(origin.z / b, 2.0) - 1.0
+	var discriminant := qb * qb - 4.0 * qa * qc
+	if discriminant < 0.0:
+		return INF
+	return (-qb + sqrt(discriminant)) / (2.0 * qa)
+
+
+## Abstand bis zur ersten Säule auf dem Strahl (stehende Zylinder), oder "max_distance".
+func _ray_to_pillars(origin: Vector3, direction: Vector3, max_distance: float) -> float:
+	var best := max_distance
+	var o := Vector2(origin.x, origin.z)
+	var d := Vector2(direction.x, direction.z)
+	var a := d.length_squared()
+	if a < 0.0000001:
+		return best
+	for circle in _pillars:
+		var f := o - Vector2(circle.x, circle.y)
+		var b := 2.0 * f.dot(d)
+		var c := f.length_squared() - circle.z * circle.z
+		var discriminant := b * b - 4.0 * a * c
+		if discriminant < 0.0:
+			continue
+		var t := (-b - sqrt(discriminant)) / (2.0 * a)
+		if t >= 0.0 and t < best and origin.y + direction.y * t <= _pillar_height:
+			best = t
+	return best
 
 
 func _on_sword_returned() -> void:
@@ -295,6 +358,15 @@ func _play_stretched(animation_name: String, duration: float) -> void:
 
 func _set_glow(level: float) -> void:
 	_blade_material.emission_energy_multiplier = level * _glow_max
+
+
+## Hände und Schwert sollen bei jedem Sichtfeld gleich im Bild sitzen (Regler im Pausenmenü).
+## Ein breiteres Sichtfeld zeigt alles kleiner und näher an der Bildmitte. Das gleichen wir aus,
+## indem wir Hände und Schwert quer zur Blickrichtung genau um diesen Faktor strecken.
+## Ergebnis: Sie sehen so aus wie mit dem festen "viewmodel_fov" gezeichnet.
+func _apply_viewmodel_fov() -> void:
+	var factor := tan(deg_to_rad(Settings.fov) * 0.5) / tan(deg_to_rad(Balance.get_float("camera.viewmodel_fov")) * 0.5)
+	scale = Vector3(factor, factor, 1.0)
 
 
 ## Unterarm als Quader von der Schulter (unterhalb des Bildes) bis zur Hand.

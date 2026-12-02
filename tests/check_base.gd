@@ -14,6 +14,7 @@ var _frame_drawn := false
 ## invulnerable = true: Der Spieler nimmt keinen Schaden (für Tests ohne Tod).
 func load_main(spawner_enabled: bool = true, invulnerable: bool = false) -> Node:
 	Settings.autotest = true
+	Settings.use_defaults() # unabhängig davon, was der Spieler im Pausenmenü eingestellt hat
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	main.get_node("EndlessSpawner").enabled = spawner_enabled

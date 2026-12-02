@@ -14,6 +14,7 @@ func _ready() -> void:
 	_player.setup_combat(_enemy_manager, $ThrownSword, $Arena)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
 	$HUD/StatusBars.setup(_player.health, _player.stamina)
+	$HUD/CombatIndicator.setup(_player.sword)
 	_enemy_manager.player_hit.connect(_player.health.take_damage)
 	_player.health.died.connect(_death_screen.open)
 	_death_screen.restart_requested.connect(start_run)

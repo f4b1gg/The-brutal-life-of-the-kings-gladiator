@@ -38,6 +38,9 @@ var _healths := PackedFloat32Array()
 var _knockbacks := PackedVector2Array() # noch ausstehender Rückstoß in Metern
 var _attack_timers := PackedFloat32Array()
 var _ids := PackedInt32Array()
+var _bars: Array[GeometryInstance3D] = [] # HP-Leiste über dem Kopf
+var _ghosts := PackedFloat32Array() # HP-Stand, bis zu dem der weiße Schadens-Streifen reicht
+var _ghost_timers := PackedFloat32Array() # so lange bleibt der weiße Streifen noch stehen
 var _next_id := 1
 
 var _pool := {} # Type -> Array der ausgeblendeten Gegner
@@ -68,6 +71,8 @@ var _recruit_damage: float
 var _recruit_attack_interval: float
 var _contact_range: float
 var _max_contact_attackers: int
+var _ghost_hold: float
+var _ghost_shrink: float
 
 
 func _ready() -> void:
@@ -94,6 +99,8 @@ func _ready() -> void:
 	_recruit_attack_interval = Balance.get_float("enemies.recruit.attack_interval")
 	_contact_range = _stop_distance + Balance.get_float("contact_placeholder.range_gap")
 	_max_contact_attackers = Balance.get_int("contact_placeholder.max_attackers")
+	_ghost_hold = Balance.get_float("enemy_bars.ghost_hold")
+	_ghost_shrink = Balance.get_float("enemy_bars.ghost_shrink_per_second")
 	_create_pool()
 
 
@@ -131,6 +138,14 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_attack_timers.append(_recruit_attack_interval)
 	_ids.append(_next_id)
 	_next_id += 1
+	# HP-Leiste erst nach dem ersten Treffer zeigen.
+	var bar: GeometryInstance3D = visual.get_node("HealthBar")
+	bar.visible = false
+	bar.set_instance_shader_parameter(&"health", 1.0)
+	bar.set_instance_shader_parameter(&"ghost", 1.0)
+	_bars.append(bar)
+	_ghosts.append(_max_hp[type])
+	_ghost_timers.append(0.0)
 	return _ids[_ids.size() - 1]
 
 
@@ -149,6 +164,12 @@ func despawn(index: int) -> void:
 	_knockbacks[index] = _knockbacks[last]
 	_attack_timers[index] = _attack_timers[last]
 	_ids[index] = _ids[last]
+	_bars[index] = _bars[last]
+	_ghosts[index] = _ghosts[last]
+	_ghost_timers[index] = _ghost_timers[last]
+	_bars.remove_at(last)
+	_ghosts.remove_at(last)
+	_ghost_timers.remove_at(last)
 	_visuals.remove_at(last)
 	_positions.remove_at(last)
 	_velocities.remove_at(last)
@@ -189,6 +210,16 @@ func get_healths() -> PackedFloat32Array:
 
 func get_ids() -> PackedInt32Array:
 	return _ids
+
+
+## Für Tests und Anzeigen: {"visible": HP-Leiste sichtbar?, "health": 0..1, "ghost": 0..1 (Ende des weißen Streifens)}.
+func get_bar_state(index: int) -> Dictionary:
+	var max_hp: float = _max_hp[_types[index]]
+	return {
+		"visible": _bars[index].visible,
+		"health": maxf(0.0, _healths[index]) / max_hp,
+		"ghost": _ghosts[index] / max_hp,
+	}
 
 
 ## Aktueller Index des Gegners mit dieser id, oder -1 (tot oder nie gespawnt).
@@ -290,6 +321,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		_healths[i] -= damage
 		if _healths[i] <= 0.0:
 			dead.append(i)
+		else:
+			_show_damage(i)
 	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
 	dead.sort()
 	for k in range(dead.size() - 1, -1, -1):
@@ -302,7 +335,31 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 func _physics_process(delta: float) -> void:
 	var start_usec := Time.get_ticks_usec()
 	_update(delta)
+	_update_bars(delta)
 	last_update_ms = (Time.get_ticks_usec() - start_usec) / 1000.0
+
+
+## Treffer anzeigen: HP-Leiste einblenden. Der weiße Streifen bleibt auf dem alten Stand stehen
+## (bei schnellen Treffern hintereinander wächst er), bis ghost_hold Sekunden ohne Treffer vergangen sind.
+func _show_damage(i: int) -> void:
+	var max_hp: float = _max_hp[_types[i]]
+	_ghost_timers[i] = _ghost_hold
+	_bars[i].visible = true
+	_bars[i].set_instance_shader_parameter(&"health", _healths[i] / max_hp)
+	_bars[i].set_instance_shader_parameter(&"ghost", _ghosts[i] / max_hp)
+
+
+## Weißen Schadens-Streifen nach der Wartezeit zügig auf den aktuellen HP-Stand schrumpfen lassen.
+func _update_bars(delta: float) -> void:
+	for i in _positions.size():
+		if _ghosts[i] <= _healths[i]:
+			continue
+		if _ghost_timers[i] > 0.0:
+			_ghost_timers[i] -= delta
+			continue
+		var max_hp: float = _max_hp[_types[i]]
+		_ghosts[i] = maxf(_healths[i], _ghosts[i] - _ghost_shrink * max_hp * delta)
+		_bars[i].set_instance_shader_parameter(&"ghost", _ghosts[i] / max_hp)
 
 
 func _update(delta: float) -> void:
@@ -485,6 +542,10 @@ func _create_pool() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = head_radius
 	sphere.height = head_radius * 2.0
+	var bar_mesh := QuadMesh.new()
+	bar_mesh.size = Vector2(Balance.get_float("enemy_bars.width"), Balance.get_float("enemy_bars.height"))
+	var bar_material := _health_bar_material()
+	var bar_height := head_height + head_radius + Balance.get_float("enemy_bars.above_head")
 
 	var setup_per_type := {
 		Type.RECRUIT: ["Recruit", "look.recruit_color", "enemies.pool_size.recruit"],
@@ -509,4 +570,27 @@ func _create_pool() -> void:
 			head.material_override = mat
 			head.position.y = head_height
 			root.add_child(head)
+			var bar := MeshInstance3D.new()
+			bar.name = "HealthBar"
+			bar.mesh = bar_mesh
+			bar.material_override = bar_material
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Der Shader dreht und vergrößert die Leiste. Ohne Rand würde Godot sie am Bildrand zu früh ausblenden.
+			bar.extra_cull_margin = 3.0
+			bar.position.y = bar_height
+			bar.visible = false
+			root.add_child(bar)
 			_pool[type].append(root)
+
+
+func _health_bar_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/enemy_health_bar.gdshader")
+	material.set_shader_parameter(&"back_color", Balance.get_color("enemy_bars.back_color"))
+	material.set_shader_parameter(&"health_color", Balance.get_color("enemy_bars.health_color"))
+	material.set_shader_parameter(&"ghost_color", Balance.get_color("enemy_bars.ghost_color"))
+	material.set_shader_parameter(&"ref_distance", Balance.get_float("enemy_bars.ref_distance"))
+	material.set_shader_parameter(&"constant_size_until", Balance.get_float("enemy_bars.constant_size_until"))
+	material.set_shader_parameter(&"aspect", Balance.get_float("enemy_bars.width") / Balance.get_float("enemy_bars.height"))
+	material.set_shader_parameter(&"border", Balance.get_float("enemy_bars.border"))
+	return material

@@ -20,6 +20,13 @@ func _ready() -> void:
 	_load()
 
 
+## Für automatische Tests: Startwerte aus balance.json statt der gespeicherten Werte des Spielers.
+func use_defaults() -> void:
+	fov = Balance.get_float("camera.fov_default")
+	mouse_sensitivity = Balance.get_float("mouse.sensitivity_default")
+	changed.emit()
+
+
 func set_fov(value: float) -> void:
 	fov = clampf(value, Balance.get_float("camera.fov_min"), Balance.get_float("camera.fov_max"))
 	_save()

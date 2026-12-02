@@ -29,7 +29,7 @@ func _ready() -> void:
 
 ## Verbindet das Schwert mit Gegnern, geworfenem Schwert und Arena (ruft main.gd auf).
 func setup_combat(enemies: EnemyManager, thrown_sword: ThrownSword, arena: Node) -> void:
-	sword.setup(self, camera_rig, enemies, stamina, thrown_sword, arena.get_half_size())
+	sword.setup(self, camera_rig, enemies, stamina, thrown_sword, arena)
 
 
 ## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
