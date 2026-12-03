@@ -11,9 +11,13 @@ extends Node3D
 ## darf man spammen, z. B. 2–3 Stöße hintereinander, um an einen Magier zu kommen.
 ##   Leertaste  = Parade (M3): 0,25 s Parierfenster für den 180°-Bogen vorne. Jeder Schlag von vorne
 ##                in diesem Fenster wird pariert (Horden-Regel), der Angreifer ist betäubt. Danach
-##                0,8 s Konterfenster: LMB = Konter (96 Schaden) auf den nächsten Betäubten vorne.
+##                0,8 s Konterfenster: LMB = Konter auf den nächsten Betäubten vorne: ein Stich mit
+##                kurzem Ausfallschritt, währenddessen ist der Gladiator unverwundbar (Fabi 2026-12-03).
 ##                Nichts pariert = Fehlparade: 0,4 s kein Angriff, halbes Lauftempo. Kostet nichts.
-##                Die Gegner fragen per try_parry() nach, ob ihr Schlag pariert wird.
+##                Die Gegner fragen per try_parry() und is_invulnerable() nach.
+## Schaden: Werte aus balance.json mal player_damage der Test-Spielphase (Settings.phase).
+## Rage (scripts/player/rage.gd): schneller schlagen, schneller laden, jeder Treffer meldet den
+## verursachten Schaden an die Rage (Lebensraub).
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
@@ -56,6 +60,7 @@ var _parry_left := 0.0 # Restzeit des Parierfensters
 var _counter_left := 0.0 # Restzeit des Konterfensters
 var _parry_recover_left := 0.0 # Restzeit der Fehlparade
 var _last_hitstop_ms := -100000
+var _countering := false # läuft gerade ein Konter (unverwundbar)?
 ## Für Tests: erfolgreiche Paraden und ausgeführte Konter seit dem Start.
 var parries := 0
 var counters := 0
@@ -92,6 +97,7 @@ func reset() -> void:
 	_parry_left = 0.0
 	_counter_left = 0.0
 	_parry_recover_left = 0.0
+	_countering = false
 	Engine.time_scale = 1.0
 	_set_glow(0.0)
 	_animation.play("rest")
@@ -115,6 +121,11 @@ func get_thrust_charge() -> float:
 ## Restzeit des Konterfensters (0 = kein Konter möglich).
 func get_counter_time() -> float:
 	return _counter_left
+
+
+## Während des Konters trifft den Gladiator nichts (die Gegner fragen das beim Zuschlagen).
+func is_invulnerable() -> bool:
+	return _countering
 
 
 ## Laufgeschwindigkeit als Anteil (Fehlparade: halbes Tempo). Der Spieler fragt das jeden Takt ab.
@@ -203,7 +214,7 @@ func _update_charging(delta: float) -> void:
 	if not Input.is_action_pressed("attack"):
 		_release_charge()
 		return
-	_hold_time += delta
+	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Cleave schneller
 	if not _charge_shown and _hold_time >= Balance.get_float("sword.cleave.show_charge_after"):
 		_charge_shown = true
 		_animation.play("charge", ANIMATION_BLEND)
@@ -218,9 +229,10 @@ func _release_charge() -> void:
 	var cost := Balance.get_float("sword.cleave.stamina_cost")
 	if _hold_time >= Balance.get_float("sword.cleave.min_hold") and _stamina.try_spend(cost):
 		var level := _charge_level()
-		var damage := lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level)
+		var damage := _damage(lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level))
 		var radius := lerpf(Balance.get_float("sword.cleave.radius_min"), Balance.get_float("sword.cleave.radius_max"), level)
-		_start_swing("cleave", Balance.get_float("sword.cleave.duration"), Balance.get_float("sword.cleave.hit_time"), _hit_cleave.bind(damage, radius))
+		var speed := _rage().attack_speed()
+		_start_swing("cleave", Balance.get_float("sword.cleave.duration") / speed, Balance.get_float("sword.cleave.hit_time") / speed, _hit_cleave.bind(damage, radius))
 	else:
 		# Zu kurz gehalten oder zu wenig Ausdauer: Es wird ein normaler Tap-Schlag (der geht immer).
 		_do_tap()
@@ -234,7 +246,8 @@ func _charge_level() -> float:
 
 
 func _do_tap() -> void:
-	_start_swing("tap", Balance.get_float("sword.tap.interval"), Balance.get_float("sword.tap.hit_time"), _hit_tap)
+	var speed := _rage().attack_speed()
+	_start_swing("tap", Balance.get_float("sword.tap.interval") / speed, Balance.get_float("sword.tap.hit_time") / speed, _hit_tap)
 
 
 func _start_swing(animation_name: String, duration: float, hit_time: float, on_hit: Callable) -> void:
@@ -246,6 +259,7 @@ func _start_swing(animation_name: String, duration: float, hit_time: float, on_h
 	_buffered_tap = false
 	_buffered_thrust = false
 	_buffered_parry = false
+	_countering = false
 	_play_stretched(animation_name, duration)
 
 
@@ -267,6 +281,7 @@ func _update_swinging(delta: float) -> void:
 	if _swing_time < _swing_duration:
 		return
 	_state = State.READY
+	_countering = false
 	_run_buffered_input()
 
 
@@ -289,13 +304,15 @@ func _run_buffered_input() -> void:
 func _hit_tap() -> void:
 	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.tap.reach"), Balance.get_float("sword.tap.arc_deg"))
 	if target >= 0:
-		_enemies.hit(PackedInt32Array([target]), Balance.get_float("sword.tap.damage"), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]))
+		_enemies.hit(PackedInt32Array([target]), _damage(Balance.get_float("sword.tap.damage")), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]))
+		_rage().on_damage_dealt(_enemies.last_damage_dealt, "tap")
 
 
 func _hit_cleave(damage: float, radius: float) -> void:
 	var targets := _enemies.find_in_arc(_player_flat(), _forward_flat(), radius, Balance.get_float("sword.cleave.arc_deg"))
 	if not targets.is_empty():
 		_enemies.hit(targets, damage, Balance.get_float("sword.cleave.knockback"), PackedVector2Array([_player_flat()]))
+		_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
 
 
 # --- Parade und Konter (Leertaste) ---
@@ -325,6 +342,7 @@ func _start_parry() -> void:
 	_buffered_thrust = false
 	_buffered_parry = false
 	_counter_left = 0.0
+	_countering = false
 	_state = State.PARRYING
 	_parry_left = Balance.get_float("parry.window")
 	_animation.play("parry", ANIMATION_BLEND)
@@ -339,7 +357,8 @@ func _fail_parry() -> void:
 	_animation.speed_scale = 1.0
 
 
-## Konter: trifft den nächsten betäubten Gegner vorne. false = keiner da (dann normaler Schlag).
+## Konter: Stich in den nächsten betäubten Gegner vorne. false = keiner da (dann normaler Schlag).
+## Kurzer Ausfallschritt zu ihm hin (höchstens lunge_max, nie in ihn hinein), unverwundbar bis zum Ende.
 func _try_counter() -> bool:
 	var target := _enemies.find_stunned_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.counter.reach"), Balance.get_float("sword.counter.arc_deg"))
 	if target < 0:
@@ -347,14 +366,22 @@ func _try_counter() -> bool:
 	_counter_left = 0.0
 	counters += 1
 	var id := _enemies.get_ids()[target]
-	_start_swing("tap", Balance.get_float("sword.counter.duration"), Balance.get_float("sword.counter.hit_time"), _hit_counter.bind(id))
+	var speed := _rage().attack_speed()
+	_start_swing("counter", Balance.get_float("sword.counter.duration") / speed, Balance.get_float("sword.counter.hit_time") / speed, _hit_counter.bind(id))
+	_countering = true
+	var offset := _enemies.get_positions()[target] - _player_flat()
+	var contact := Balance.get_float("player.body_radius") + _enemies.get_radius() + Balance.get_float("steering.contact_gap")
+	var lunge := clampf(offset.length() - contact, 0.0, Balance.get_float("sword.counter.lunge_max"))
+	if lunge > 0.05:
+		_player.start_dash(Vector3(offset.x, 0.0, offset.y), lunge, Balance.get_float("sword.counter.lunge_speed"))
 	return true
 
 
 func _hit_counter(id: int) -> void:
 	var index := _enemies.index_of_id(id)
 	if index >= 0:
-		_enemies.hit(PackedInt32Array([index]), Balance.get_float("sword.counter.damage"), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
+		_enemies.hit(PackedInt32Array([index]), _damage(Balance.get_float("sword.counter.damage")), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
+		_rage().on_damage_dealt(_enemies.last_damage_dealt, "counter")
 
 
 ## Hitstop: Das Spiel friert ganz kurz fast ein (Treffer fühlt sich wuchtig an). Höchstens einmal pro
@@ -387,11 +414,11 @@ func _update_thrust_charging(delta: float) -> void:
 	if not Input.is_action_pressed("thrust"):
 		_release_thrust()
 		return
-	_hold_time += delta
+	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Stoß schneller
 	if not _charge_shown and _hold_time >= Balance.get_float("sword.thrust.show_charge_after"):
 		_charge_shown = true
 		# Das Zurückziehen ist genau dann fertig, wenn der Stoß voll aufgeladen ist.
-		_play_stretched("thrust_charge", Balance.get_float("sword.thrust.full_hold") - Balance.get_float("sword.thrust.show_charge_after"))
+		_play_stretched("thrust_charge", (Balance.get_float("sword.thrust.full_hold") - Balance.get_float("sword.thrust.show_charge_after")) * _rage().charge_factor())
 	_set_glow(_thrust_level())
 
 
@@ -410,10 +437,10 @@ func _release_thrust() -> void:
 	var level := _thrust_level()
 	var distance := lerpf(Balance.get_float("sword.thrust.distance_min"), Balance.get_float("sword.thrust.distance_max"), level)
 	var speed := Balance.get_float("sword.thrust.speed")
-	_thrust_damage = lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level)
+	_thrust_damage = _damage(lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level))
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_landed = false
-	_thrust_recover = Balance.get_float("sword.thrust.recover_time")
+	_thrust_recover = Balance.get_float("sword.thrust.recover_time") / _rage().attack_speed()
 	_buffered_tap = false
 	_buffered_thrust = false
 	_state = State.THRUSTING
@@ -450,9 +477,18 @@ func _check_thrust_hit() -> void:
 	_thrust_landed = true
 	_player.stop_dash()
 	_enemies.hit(PackedInt32Array([target]), _thrust_damage, Balance.get_float("sword.thrust.knockback"), PackedVector2Array([_player_flat()]))
+	_rage().on_damage_dealt(_enemies.last_damage_dealt, "thrust")
 
 
 # --- Hilfen ---
+
+## Schaden aus balance.json mal Stärke der Test-Spielphase (Early ×1, Mid ×2,5, Late ×5).
+func _damage(base: float) -> float:
+	return base * Settings.phase_float("player_damage")
+
+
+func _rage() -> Rage:
+	return _player.rage
 
 ## Spielt eine Animation so schnell ab, dass sie genau "duration" Sekunden dauert.
 func _play_stretched(animation_name: String, duration: float) -> void:

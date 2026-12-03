@@ -1,10 +1,15 @@
 extends Control
-## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ausdauer-Leiste.
-## Später kommen darüber die Frustration-Leiste (M5) und in der HP-Leiste der
-## dunkelrote, zurückholbare Abschnitt (Heil-Reserve, M5) dazu.
+## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ausdauer-Leiste,
+## darüber die Rage-Leiste (Experiment 2026-12-03, statt der Frustration-Leiste):
+##  - bereit: voll, dunkelrot, Schrift "RAGE ready"
+##  - aktiv: leuchtend rot, läuft in 8 s ab
+##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
+## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
+## während des Abklingens darunter, pulsiert die HP-Leiste: Rage kann nicht retten, zurückziehen!
 
 var _health: Health
 var _stamina: Stamina
+var _rage: Rage
 var _margin: float
 var _width: float
 var _hp_height: float
@@ -29,9 +34,16 @@ func _ready() -> void:
 	_back_color = Balance.get_color("hud.bar_back_color")
 
 
-func setup(health: Health, stamina: Stamina) -> void:
+func setup(health: Health, stamina: Stamina, rage: Rage) -> void:
 	_health = health
 	_stamina = stamina
+	_rage = rage
+
+
+## Für Tests: was die Rage-Leiste gerade zeigt ("ready", "active" oder "cooldown"), wie voll sie ist
+## und ob die HP-Leiste warnend pulsiert.
+func get_rage_state() -> Dictionary:
+	return {"look": _rage_look(), "fill": _rage_fill(), "text": _rage_text(), "danger": _danger()}
 
 
 func _process(_delta: float) -> void:
@@ -43,8 +55,61 @@ func _draw() -> void:
 		return
 	var stamina_rect := Rect2(_margin, size.y - _margin - _stamina_height, _width, _stamina_height)
 	var hp_rect := Rect2(_margin, stamina_rect.position.y - _spacing - _hp_height, _width, _hp_height)
-	_draw_bar(hp_rect, _health.current / _health.maximum, _hp_color)
+	var hp_color := _hp_color
+	if _danger():
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * Balance.get_float("hud.rage.danger_pulse_hz"))
+		hp_color = _hp_color.lerp(Balance.get_color("hud.rage.danger_color"), pulse)
+	_draw_bar(hp_rect, _health.current / _health.maximum, hp_color)
 	_draw_bar(stamina_rect, _stamina.current / _stamina.maximum, _stamina_color)
+	if _rage == null:
+		return
+	# Strich an der Rage-Schwelle in der HP-Leiste.
+	var threshold_x := hp_rect.position.x + hp_rect.size.x * _rage.get_threshold()
+	draw_line(Vector2(threshold_x, hp_rect.position.y), Vector2(threshold_x, hp_rect.end.y), Balance.get_color("hud.rage.threshold_color"), Balance.get_float("hud.rage.threshold_width_px"))
+	var rage_height := Balance.get_float("hud.rage.bar_height_px")
+	var rage_rect := Rect2(_margin, hp_rect.position.y - _spacing - rage_height, _width, rage_height)
+	_draw_bar(rage_rect, _rage_fill(), Balance.get_color("hud.rage.%s_color" % _rage_look()))
+	var font := ThemeDB.fallback_font
+	var font_size := Balance.get_int("hud.rage.font_size")
+	var text_pos := Vector2(rage_rect.position.x, rage_rect.position.y - Balance.get_float("hud.rage.label_gap_px"))
+	draw_string_outline(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.rage.text_outline_px"), Balance.get_color("hud.rage.text_outline_color"))
+	draw_string(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_color("hud.rage.text_color"))
+
+
+func _rage_look() -> String:
+	if _rage == null:
+		return "ready"
+	match _rage.state:
+		Rage.State.ACTIVE:
+			return "active"
+		Rage.State.COOLDOWN:
+			return "cooldown"
+	return "ready"
+
+
+func _rage_fill() -> float:
+	if _rage == null:
+		return 1.0
+	match _rage.state:
+		Rage.State.ACTIVE:
+			return _rage.time_left / Balance.get_float("rage.duration")
+		Rage.State.COOLDOWN:
+			return 1.0 - _rage.time_left / Balance.get_float("rage.cooldown")
+	return 1.0
+
+
+func _rage_text() -> String:
+	match _rage_look():
+		"active":
+			return Texts.t("rage_active")
+		"cooldown":
+			return Texts.t("rage_cooldown").format({"seconds": ceili(_rage.time_left)})
+	return Texts.t("rage_ready")
+
+
+## Leben unter der Schwelle, aber Rage klingt noch ab: Gefahr.
+func _danger() -> bool:
+	return _rage != null and _rage.state == Rage.State.COOLDOWN and _health.current <= _health.maximum * _rage.get_threshold()
 
 
 func _draw_bar(rect: Rect2, fraction: float, color: Color) -> void:

@@ -21,6 +21,7 @@ func _run(main: Node) -> void:
 	var player: CharacterBody3D = main.get_node("Player")
 	var rig: CameraRig = player.get_node("CameraRig")
 	var stats: Label = main.get_node("HUD/DebugStats")
+	spawner.use_perf_test() # 100 Gegner, unabhängig von der Spielphase
 	var max_alive: int = spawner.max_alive
 	var radius := manager.get_radius()
 
@@ -51,7 +52,8 @@ func _run(main: Node) -> void:
 		waited += 0.25
 	check("%d Gegner gleichzeitig" % max_alive, manager.get_count() == max_alive, "%d" % manager.get_count())
 	var mages := manager.get_count(EnemyManager.Type.MAGE)
-	check("Magier dabei (1 bis %d)" % Balance.get_int("m1_stream.max_mages"), mages >= 1 and mages <= Balance.get_int("m1_stream.max_mages"), "%d Magier" % mages)
+	var max_mages := Balance.get_int("m1_stream.perf_test.max_mages")
+	check("Magier dabei (1 bis %d)" % max_mages, mages >= 1 and mages <= max_mages, "%d Magier" % mages)
 	await wait(2.0)
 	check("Strom hört bei %d auf" % max_alive, manager.get_count() == max_alive, "%d" % manager.get_count())
 

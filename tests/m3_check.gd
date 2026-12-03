@@ -14,7 +14,7 @@ var DAMAGE := Balance.get_float("enemies.recruit.damage")
 var WINDUP := Balance.get_float("enemy_attacks.windup")
 var WARN := Balance.get_float("enemy_attacks.warn_time")
 var EXTRA := Balance.get_float("enemy_attacks.outside_view_extra")
-var TOKENS := Balance.get_int("enemy_attacks.max_tokens")
+var TOKENS := Settings.phase_int("max_tokens") # Phase Early (Standard beim Start)
 var COUNTER := Balance.get_float("sword.counter.damage")
 var TICK := 1.0 / Engine.physics_ticks_per_second
 const CONTACT := 0.95 # Meter: so nah stehen die Test-Gegner, sie holen sofort aus
@@ -153,7 +153,7 @@ func _run() -> void:
 	check("Parade kostet keine Ausdauer", _stamina.current >= stamina_before - 0.01)
 	check("Konterfenster offen, goldener Ring am Fadenkreuz", _sword.get_counter_time() > 0.0 and _indicator.get_state()["counter_visible"])
 	await wait(0.4)
-	check("Betäubte fliegen ca. 1 m zurück", absf(_distance_to(trio[1]) - CONTACT - Balance.get_float("parry.knockback")) < 0.25, "%.2f m" % _distance_to(trio[1]))
+	check("Betäubte taumeln nur ca. %.1f m zurück (bleiben für den Konter vorne)" % Balance.get_float("parry.knockback"), absf(_distance_to(trio[1]) - CONTACT - Balance.get_float("parry.knockback")) < 0.25, "%.2f m" % _distance_to(trio[1]))
 	await wait(Balance.get_float("parry.stun_time"))
 	check("Nach der Betäubung geht es weiter (nicht mehr betäubt)", not _manager.is_stunned(_manager.index_of_id(trio[1])))
 

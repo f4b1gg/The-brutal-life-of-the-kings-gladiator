@@ -233,7 +233,7 @@ func _run() -> void:
 	await wait(0.4 + THRUST_FULL)
 	Input.action_release("thrust")
 	await wait(0.6)
-	check("RMB während des Cleaves wird gemerkt, Stoß tötet den Rest", _hp_of(victim) < 0.0, "%.1f HP" % _hp_of(victim))
+	check("RMB während des Cleaves wird gemerkt, voller Stoß trifft danach (%.0f HP übrig)" % (RECRUIT_HP - CLEAVE_MAX - THRUST_MAX), is_equal_approx(_hp_of(victim), RECRUIT_HP - CLEAVE_MAX - THRUST_MAX), "%.1f HP" % _hp_of(victim))
 
 	print("--- Tote Gegner kippen um ---")
 	await _reset_scene()
@@ -366,14 +366,19 @@ func _run() -> void:
 	await _reset_scene()
 	for angle in [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]:
 		_spawn_polar(0.95, angle)
-	# Spätester erster Treffer: Wartezeit + Ausholen + Aufschlag außerhalb des Sichtfelds.
-	var first_hit := Balance.get_float("enemy_attacks.first_attack_delay") + Balance.get_float("enemy_attacks.windup") + Balance.get_float("enemy_attacks.outside_view_extra")
-	await wait(first_hit + 0.1)
-	check("Nach %.1f s hat jeder Token-Halter einmal getroffen, höchstens 4 von 6: 100 → 68" % first_hit, is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
-	await wait(0.5)
-	check("Danach im Takt, nicht sofort wieder", is_equal_approx(_health.current, 68.0), "%.0f HP" % _health.current)
-	await wait(3.5)
-	check("HP 0 → Todesbildschirm", _death_screen.is_open(), "%.0f HP" % _health.current)
+	_manager.frozen = false # sie sollen nach dem Rage-Schrei wieder herankommen
+	# Nach 1,2 s haben die ersten Token-Halter getroffen, aber nie mehr als max_tokens (Phase Early: 3).
+	var tokens := Settings.phase_int("max_tokens")
+	var hit_damage := Balance.get_float("enemies.recruit.damage") * Settings.phase_float("enemy_damage")
+	await wait(1.2)
+	var lost := _health.maximum - _health.current
+	check("Nach 1,2 s: getroffen, aber höchstens %d Treffer (Token)" % tokens, lost >= hit_damage - 0.01 and lost <= tokens * hit_damage + 0.01, "%.0f HP verloren" % lost)
+	# Bis zum Tod (Rage bricht unterwegs aus und wirft sie kurz zurück, rettet aber nicht ohne Treffer).
+	var waited := 0.0
+	while not _death_screen.is_open() and waited < 20.0:
+		await wait(0.25)
+		waited += 0.25
+	check("HP 0 → Todesbildschirm", _death_screen.is_open(), "nach %.1f s weiteren Sekunden" % waited)
 	check("Spiel steht still", get_tree().paused)
 	await wait(0.6)
 	var restart_start := Time.get_ticks_msec()

@@ -24,6 +24,11 @@ extends Node3D
 ## das Token wieder frei. Steht er beim Ausholen außerhalb des Sichtfelds, holt er länger aus und
 ## meldet sich per attack_warned (Bildrand-Pfeil und Warnton). Treffer werden nicht unterbrochen:
 ## Wer nur draufschlägt, wird trotzdem getroffen (KONZEPT: zerbrechlich, aber tödlich).
+## Salve oder Lücke (Fabi 2026-12-03): Zwei Schläge kommen entweder im selben Takt an (eine Parade
+## wehrt alle ab) oder mindestens strike_gap Sekunden auseinander (Zeit für die nächste Parade).
+## Wie viele gleichzeitig angreifen dürfen und wie viel ein Schlag abzieht, hängt von der
+## Test-Spielphase ab (Settings.phase). Während des Konters ist der Spieler unverwundbar
+## (defender.is_invulnerable()). roar(): Rage-Schrei wirft nahe Gegner zurück und betäubt sie.
 
 enum Type { RECRUIT, MAGE }
 enum AttackState { IDLE, WINDUP, RECOVER, STUNNED }
@@ -48,6 +53,9 @@ var last_update_ms := 0.0
 var frozen := false
 ## Für Tests: Wie oft ein Gegner außerhalb des Sichtfelds ausgeholt hat (= Warnungen).
 var warnings_sent := 0
+## HP, die der letzte Aufruf von hit() tatsächlich abgezogen hat (für den Lebensraub im Rage).
+## Überschüssiger Schaden an einem fast toten Gegner zählt nicht.
+var last_damage_dealt := 0.0
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[Node3D] = []
@@ -100,12 +108,12 @@ var _hit_height: float
 var _recruit_damage: float
 var _start_range: float
 var _hit_range: float
-var _max_tokens: int
 var _first_attack_delay: float
 var _windup: float
 var _warn_time: float
 var _recover: float
 var _outside_view_extra: float
+var _strike_gap: float
 var _view_margin: float
 var _stun_time: float
 var _parry_knockback: float
@@ -151,12 +159,12 @@ func _ready() -> void:
 	_recruit_damage = Balance.get_float("enemies.recruit.damage")
 	_start_range = _stop_distance + Balance.get_float("enemy_attacks.start_gap")
 	_hit_range = _stop_distance + Balance.get_float("enemy_attacks.hit_gap")
-	_max_tokens = Balance.get_int("enemy_attacks.max_tokens")
 	_first_attack_delay = Balance.get_float("enemy_attacks.first_attack_delay")
 	_windup = Balance.get_float("enemy_attacks.windup")
 	_warn_time = Balance.get_float("enemy_attacks.warn_time")
 	_recover = Balance.get_float("enemy_attacks.recover")
 	_outside_view_extra = Balance.get_float("enemy_attacks.outside_view_extra")
+	_strike_gap = Balance.get_float("enemy_attacks.strike_gap")
 	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
 	_stun_time = Balance.get_float("parry.stun_time")
 	_parry_knockback = Balance.get_float("parry.knockback")
@@ -464,6 +472,7 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array) -> int:
 	var dead := PackedInt32Array()
 	var fall_directions := {} # Index -> Richtung, in die der Tote umkippt (vom Treffer weg)
+	last_damage_dealt = 0.0
 	for k in indices.size():
 		var i := indices[k]
 		var origin := push_origins[0] if push_origins.size() == 1 else push_origins[k]
@@ -471,6 +480,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		if away.length_squared() > 0.000001:
 			_knockbacks[i] += away.normalized() * knockback
 		_velocities[i] = Vector2.ZERO
+		last_damage_dealt += clampf(damage, 0.0, maxf(0.0, _healths[i]))
 		_healths[i] -= damage
 		if _healths[i] <= 0.0:
 			dead.append(i)
@@ -605,6 +615,7 @@ func _update(delta: float) -> void:
 
 ## Angriffe der Rekruten (KONZEPT §3): Token vergeben, ausholen, zuschlagen, erholen, betäubt sein.
 func _update_attacks(delta: float, player_pos: Vector2) -> void:
+	var max_tokens := Settings.phase_int("max_tokens")
 	var tokens_used := 0
 	var candidates: Array[int] = []
 	var start_sq := _start_range * _start_range
@@ -639,12 +650,12 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 				_attack_timers[i] -= delta
 				if _attack_timers[i] <= 0.0:
 					candidates.append(i)
-	if candidates.is_empty() or tokens_used >= _max_tokens:
+	if candidates.is_empty() or tokens_used >= max_tokens:
 		return
 	# Freie Token bekommt, wer am längsten wartet (am weitesten unter 0). So kommt jeder mal dran.
 	candidates.sort_custom(func(a: int, b: int) -> bool: return _attack_timers[a] < _attack_timers[b])
 	for i in candidates:
-		if tokens_used >= _max_tokens:
+		if tokens_used >= max_tokens:
 			break
 		_start_windup(i)
 		tokens_used += 1
@@ -658,15 +669,48 @@ func _start_windup(i: int) -> void:
 		length += _outside_view_extra
 		warnings_sent += 1
 		attack_warned.emit(chest, true)
+	length = _fit_strike_time(length)
 	_attack_states[i] = AttackState.WINDUP
 	_attack_timers[i] = length
 	_attack_lengths[i] = length
 
 
+## Salve oder Lücke: Wann darf ein neuer Schlag frühestens ankommen ("wanted" Sekunden ab jetzt)?
+## Entweder genau gleichzeitig mit einem schon geplanten Schlag (eine Parade wehrt beide ab) oder
+## mindestens strike_gap Sekunden neben allen anderen. Gewählt wird der früheste erlaubte Zeitpunkt.
+## Die Restzeiten laufen für alle gleich ab, gleiche Werte treffen deshalb im selben Takt.
+func _fit_strike_time(wanted: float) -> float:
+	var planned := PackedFloat32Array()
+	for j in _positions.size():
+		if _attack_states[j] == AttackState.WINDUP:
+			planned.append(_attack_timers[j])
+	if planned.is_empty():
+		return wanted
+	var options := PackedFloat32Array([wanted])
+	for time in planned:
+		if time >= wanted:
+			options.append(time) # in die Salve einreihen
+		if time + _strike_gap >= wanted:
+			options.append(time + _strike_gap) # mit Lücke dahinter
+	options.sort()
+	for option in options:
+		var fits := true
+		for time in planned:
+			if option != time and absf(option - time) < _strike_gap - 0.0001:
+				fits = false
+				break
+		if fits:
+			return option
+	return options[options.size() - 1]
+
+
 ## Der Schlag kommt an. Steht der Spieler zu weit weg (zurückgewichen, Angreifer weggestoßen), geht er
-## ins Leere. Sonst fragt der Manager den defender (Parade). Pariert: Angreifer betäubt und zurückgestoßen.
+## ins Leere, ebenso während des Konters (unverwundbar). Sonst fragt der Manager den defender (Parade).
+## Pariert: Angreifer betäubt und taumelt ein Stück zurück.
 func _strike(i: int, player_pos: Vector2) -> void:
 	if _positions[i].distance_squared_to(player_pos) > _hit_range * _hit_range:
+		return
+	if defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable():
 		return
 	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
 	if defender != null and defender.try_parry(_positions[i]):
@@ -678,7 +722,22 @@ func _strike(i: int, player_pos: Vector2) -> void:
 			_knockbacks[i] += away.normalized() * _parry_knockback
 		attack_parried.emit(from)
 		return
-	player_hit.emit(_recruit_damage, _types[i], from)
+	player_hit.emit(_recruit_damage * Settings.phase_float("enemy_damage"), _types[i], from)
+
+
+## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
+## "stun" Sekunden betäubt. Wer gerade ausholt, bricht ab.
+func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
+	for i in _positions.size():
+		var away := _positions[i] - center
+		if away.length_squared() > radius * radius:
+			continue
+		var direction := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
+		_knockbacks[i] += direction * push
+		_velocities[i] = Vector2.ZERO
+		_set_flash(i, false)
+		_attack_states[i] = AttackState.STUNNED
+		_attack_timers[i] = stun
 
 
 func _set_flash(i: int, on: bool) -> void:

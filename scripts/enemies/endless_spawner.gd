@@ -1,6 +1,7 @@
 extends Node
-## NUR FÜR M1: endloser Gegnerstrom aus den 4 normalen Toren ("unendliche Welle", Fabis Wunsch).
+## Platzhalter bis M4: endloser Gegnerstrom aus den 4 normalen Toren ("unendliche Welle", Fabis Wunsch).
 ## Rekruten und ein paar Magier kommen abwechselnd aus den Toren, bis max_alive erreicht ist.
+## Wie viele, wie schnell und wie viele Magier, hängt von der Test-Spielphase ab (Settings.phase).
 ## Wird in M4 durch die festen Wellen aus data/waves.csv ersetzt.
 
 var max_alive: int
@@ -16,10 +17,23 @@ var _max_mages: int
 
 
 func _ready() -> void:
-	max_alive = Balance.get_int("m1_stream.max_alive")
-	spawn_interval = Balance.get_float("m1_stream.spawn_interval")
-	_mage_chance = Balance.get_float("m1_stream.mage_chance")
-	_max_mages = Balance.get_int("m1_stream.max_mages")
+	_apply_phase()
+
+
+## Werte der aktuellen Spielphase übernehmen (Early: wenige Gegner, Late: viele).
+func _apply_phase() -> void:
+	max_alive = Settings.phase_int("max_alive")
+	spawn_interval = Settings.phase_float("spawn_interval")
+	_mage_chance = Settings.phase_float("mage_chance")
+	_max_mages = Settings.phase_int("max_mages")
+
+
+## Für den Performance-Test im M1-Check: 100 Gegner, egal welche Phase.
+func use_perf_test() -> void:
+	max_alive = Balance.get_int("m1_stream.perf_test.max_alive")
+	spawn_interval = Balance.get_float("m1_stream.perf_test.spawn_interval")
+	_mage_chance = Balance.get_float("m1_stream.perf_test.mage_chance")
+	_max_mages = Balance.get_int("m1_stream.perf_test.max_mages")
 
 
 func setup(manager: EnemyManager, arena: Node) -> void:
@@ -27,8 +41,9 @@ func setup(manager: EnemyManager, arena: Node) -> void:
 	_spawn_points = arena.get_spawn_points(Balance.get_float("m1_stream.spawn_inset"))
 
 
-## Neuer Run: Der Strom beginnt wieder beim ersten Tor.
+## Neuer Run: Der Strom beginnt wieder beim ersten Tor, mit den Werten der aktuellen Phase.
 func reset() -> void:
+	_apply_phase()
 	_timer = 0.0
 	_next_gate = 0
 

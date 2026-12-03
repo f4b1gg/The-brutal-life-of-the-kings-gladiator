@@ -57,10 +57,12 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Grundprinzip Gegner (F)
 - **Zerbrechlich, aber tödlich:** Wer unbedacht in die Menge rennt und nur draufschlägt, überlebt keine 5 Sekunden.
 - Gefahr kommt über **hohen Schaden und Masse**, nicht über viel HP. Gegner sterben in 2–3 Treffern.
-- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos (z. B. voller Cleave + Stoß oder Tap, oder 3 Taps). Ausnahmen: der Konter, und ein voll aufgeladener Stoß tötet einen Magier. Später im Run wächst der Schaden so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
+- **Am Anfang nicht mit einem Treffer tot (F, Fabi 2026-12-02):** Kein einzelner Angriff tötet einen Rekruten, erst Kombos. Ausnahmen: der Konter, und ein voll aufgeladener Stoß tötet einen Magier. Später im Run wächst der Schaden so, dass Kombos kürzer werden (siehe PARKPLATZ "Balance-Idee").
+  - **Experiment 2026-12-03 (Zweig `experiment/rage-balance`): früh noch zäher.** Fabi: „Am Anfang 5 Cleaves für einen normalen Soldaten.“ Rekrut 100 HP = 5 Taps oder 5 volle Cleaves (der volle Cleave macht so viel wie ein Tap, trifft aber alle im Bogen). Der Konter tötet weiterhin. Erst mit mehr Schaden im Lauf des Runs (Test-Phasen Mid/Late, später Level-ups) tötet ein voller Cleave. Grund: Kiten und Cleave-Spammen war von Anfang an zu stark und nach 5 Minuten langweilig.
 - **Größe spürbar machen (F):** Gegner blicken zum Spieler hoch, ihre Schläge zielen auf Brust- und Bauchhöhe, getroffene Gegner fliegen sichtbar nach hinten weg.
 - **Angriff (T, gebaut in M3):** Ein Rekrut holt 0,5 s sichtbar aus (Waffe hoch), die letzten 0,3 s blitzt er golden, dann schlägt er zu (1 s Takt). Wer beim Zuschlagen außer Reichweite ist (zurückgewichen oder vom Cleave weggestoßen), wird nicht getroffen. Eigene Treffer unterbrechen das Ausholen **nicht**: Wer nur draufschlägt, wird trotzdem getroffen.
-- **Angriffs-Token (F):** Höchstens 4 Gegner greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Ein freies Token bekommt, wer am längsten wartet. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
+- **Salve oder Lücke (Experiment 2026-12-03):** Zwei Gegner-Schläge kommen entweder im selben Moment an (eine Parade wehrt alle ab, Horden-Regel) oder mindestens 0,4 s auseinander (Zeit für die nächste Parade). Wer sonst dazwischen träfe, holt etwas länger aus. Grund (Fabi): „Ich pariere einen und werde vom nächsten getroffen.“
+- **Angriffs-Token (F):** Höchstens 4 Gegner (Experiment: Early 3, Mid/Late 4) greifen gleichzeitig im Nahkampf an, die anderen kreisen und drängen nach. Ein freies Token bekommt, wer am längsten wartet. Gegner außerhalb des Sichtfelds holen 0,3 s länger aus. Grund: In der Ego-Perspektive sieht man nicht, was hinter einem ist. Ohne diese Regel stirbt man an Treffern, die man nie sehen konnte. Rechnung: 4 Rekruten × 8 Schaden/s = 32 Schaden/s, man ist also nach ca. 3 s tot. Das Grundprinzip bleibt erfüllt.
 
 ### Arena (F)
 - Ovale, geschlossene Fläche, ca. 60 × 40 m, flacher Boden, 2–4 Säulen als Hindernisse (T).
@@ -82,19 +84,38 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 ### Zweihandschwert (F Bewegungsset, T Zahlen)
 | Aktion | Eingabe | Werte |
 |---|---|---|
-| Tap-Schlag | LMB kurz | 24 Schaden (3 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
-| Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 30 → 60 Schaden, Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
-| Stoß-Dash | RMB (halten = aufladen) | Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 20 Schaden, voll 7 m und 55 Schaden (tötet einen Magier, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
+| Tap-Schlag | LMB kurz | 20 Schaden (Experiment, früher 24; 5 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
+| Aufgeladener Cleave | LMB halten | Mindestens 0,6 s halten, voll nach 1,2 s. 12 → 20 Schaden (Experiment, früher 30 → 60), Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
+| Stoß-Dash | RMB (halten = aufladen) | Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 15 Schaden, voll 7 m und 35 Schaden (Experiment, früher 20/55; tötet einen Magier mit 30 HP, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
 - **Horden-Regel (F):** Im Fenster werden **alle** Nahkampftreffer von vorne pariert, nicht nur einer.
 - Fehlparade (nichts getroffen): 0,4 s Erholung, kein Angriff möglich, 50 % Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.
-- Erfolg: Angreifer 1,0 s betäubt und 1 m zurückgestoßen, Hitstop 0,08 s, **Frustration +5 %** (F), Konterfenster 0,8 s.
-- **Konterschlag:** LMB im Konterfenster = 96 Schaden (4× Tap) auf das nächste betäubte Ziel vorne (bis 3 m). Ignoriert den Schild des Schildträgers. Ein Konter pro Parade. Das Konterfenster zeigt ein goldener Ring am Fadenkreuz, der abläuft.
+- Erfolg: Angreifer 1,0 s betäubt und 1 m zurückgestoßen, Hitstop 0,08 s, **Frustration +5 %** (F), Konterfenster 0,8 s. **Experiment 2026-12-03:** Er taumelt nur 0,3 m zurück (bleibt vorne stehen, damit die Menge nicht dazwischen läuft), statt Frustration +5 % verkürzt jede Parade das Rage-Abklingen um 3 s.
+- **Konterschlag:** LMB im Konterfenster = 96 Schaden (4× Tap) auf das nächste betäubte Ziel vorne (bis 3 m). **Experiment 2026-12-03 (Fabi): Konter-Stich.** Ein Stich (eigene Animation) mit kurzem Ausfallschritt zum Betäubten (höchstens 1,2 m, nie in ihn hinein), bis 2,5 m Reichweite, 100 Schaden (tötet in der frühen Phase). Während des ganzen Konters (0,4 s) ist der Gladiator unverwundbar. Ignoriert den Schild des Schildträgers. Ein Konter pro Parade. Das Konterfenster zeigt ein goldener Ring am Fadenkreuz, der abläuft.
 - Parieren geht auch aus dem Aufladen heraus (bricht es ab) und direkt nach dem Treffer eines eigenen Schlags. Nach einer erfolgreichen Parade ist man sofort bereit für den Konter, das Parierfenster läuft trotzdem zu Ende (Horden-Regel).
 - **Lesbarkeit:** Parierbare Angriffe (alle Waffenschläge) blitzen 0,3 s vorher **golden**. Nicht parierbar und **rot** markiert: Magier-Geschosse, Stampfer und Steinwurf des Riesen.
 - **Warnung außerhalb des Sichtfelds (F, Pflicht in Ego-Perspektive):** Holt ein Gegner außerhalb des Sichtfelds zum Angriff aus, erscheint am Bildrand ein goldener bzw. roter Pfeil in seiner Richtung, dazu ein Richtungston (3D-Audio). Nach einem Treffer zeigt ein roter Bogen am Bildrand, woher er kam.
+
+### Rage-Modus (Experiment 2026-12-03, Zweig `experiment/rage-balance`, Fabis Idee)
+Ersetzt auf diesem Zweig Frustration, Berserker, Kill-Heal und Heil-Reserve (die drei Abschnitte darunter). Übernimmt Fabi das Experiment, werden sie gestrichen. Ziel: das „Hauptcharakter“-Gefühl, sich durch die Menge zu schlachten und dabei Schaden und Heilung auszubalancieren.
+- **Auslöser:** Ein Treffer drückt das Leben auf **20 %** (T) oder weniger, und Rage ist bereit. Keine Taste. Ein tödlicher Treffer löst keine Rage aus.
+- **Rage (8 s, T):** Beim Ausbruch ein Schrei: Gegner im Umkreis von 4 m fliegen 3 m weg und sind 0,6 s betäubt. Ausdauer sofort voll und lädt 2,5× so schnell. Schläge 30 % schneller, Cleave und Stoß laden in 60 % der Zeit, 15 % schneller laufen. Roter Bildrand mit Herzschlag-Pulsieren.
+- **Lebensraub (einzige Heilung im Spiel):** Jeder Treffer im Rage heilt einen Anteil des verursachten Schadens: Tap 40 % · Stoß 40 % · Konter 50 % · Cleave 15 % pro getroffenem Gegner. Überschüssiger Schaden an einem fast toten Gegner zählt nicht. **Pro Treffer statt pro Kill**, weil frühe Gegner 5 Treffer brauchen: Man sieht die HP mit jedem Schlag steigen, und es funktioniert auch gegen Bosse. Über einen ganzen Gegner gerechnet heilt es gleich viel wie die alte Kill-Heal-Tabelle.
+- **Abklingen (25 s, T):** Danach keine Rage und keine Heilung. Fällt man jetzt unter 20 %, rettet nichts: zurückziehen, während Magier und Bogenschützen weiter schießen. Die HP-Leiste pulsiert dann als Warnung. **Jede gelungene Parade verkürzt das Abklingen um 3 s** (Grund zum Parieren).
+- Danach wieder bereit: Der nächste Treffer unter 20 % löst Rage aus (man kann bewusst einen Treffer nehmen, um sie zu zünden).
+- **Anti-Exploit:** Statt der Heil-Reserve begrenzt das Abklingen, wie oft man heilen kann. Absichtlich auf 20 % fallen ist riskant, weil der nächste Fehler im Abklingen tödlich sein kann.
+- Gilt für alle Waffen (Tempo, Laden, Lebensraub), Narben bleiben die Meta-Progression.
+- HUD: Rage-Leiste über der HP-Leiste (bereit = dunkelrot „RAGE ready“, aktiv = leuchtend rot und läuft ab, Abklingen = grau mit Sekunden). In der HP-Leiste ein Strich an der 20-%-Schwelle.
+
+### Test-Spielphasen (Experiment 2026-12-03, nur zum Testen)
+Knöpfe **Early / Mid / Late** im Pausenmenü. Bis es Wellen (M4) und Level-ups (M5) gibt, simulieren sie, wie stark man früh, in der Mitte und spät im Run ist. Ein Klick startet den Run neu. Jedes Spiel beginnt in Early.
+| Phase | Spieler-Schaden | Gegner-Schaden | Gegner gleichzeitig | Magier | Angreifer gleichzeitig |
+|---|---|---|---|---|---|
+| Early | ×1 (Rekrut: 5 Taps) | ×1 (8) | 8 | keine | 3 |
+| Mid | ×2,5 (2 Taps) | ×1,5 (12) | 30 | bis 3 | 4 |
+| Late | ×5 (1 Tap, voller Cleave tötet) | ×2 (16) | 60 | bis 6 | 4 |
 
 ### Frustration (Leiste im Run) und Berserker (F Regeln, T Zahlen)
 - Leiste 0–100 %, startet jeden Run bei 0.
@@ -197,7 +218,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 **Kamera (F): Ego-Perspektive.** Augenhöhe 2,2 m, Sichtfeld 95° (Regler 80–110°, der Spieler wählt frei). Sichtbar: Hände, Unterarme und Schwert, gezeichnet mit festem eigenem Sichtfeld, damit sie bei jedem Regler-Wert gleich im Bild sitzen. Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild. Fadenkreuz in Bildmitte. Kein Head-Bob (Übelkeit).
 **Steuerung:** WASD laufen (relativ zur Blickrichtung) · Maus = Blick · LMB tippen/halten · RMB Stoß (halten = aufladen) · Leertaste Parade · Esc Pause/Narben-Ansicht. (Berserker hat keine Taste, er bricht automatisch aus.)
-**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste, darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle (bis dahin: Kill-Zähler mit „+N“ für Kills auf einen Schlag, Test-Hilfe auf Fabis Wunsch) · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave, rechts daneben der Bogen des Stoßes (Aufladen; rot = zu wenig Ausdauer) und außen der goldene Ring des Konterfensters · Pfeile am Bildrand für Angreifer außerhalb des Sichtfelds, roter Bogen für die Richtung eines Treffers · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
+**HUD (F):** Unten links HP-Leiste (rot, am Ende der dunkelrote zurückholbare Abschnitt), darüber die Frustration-Leiste (Experiment: Rage-Leiste, HP-Leiste mit 20-%-Strich, ohne zurückholbaren Abschnitt), darunter die Ausdauer-Leiste · oben rechts Gunst-Anzeige (Lorbeerkranz, der sich füllt) · oben Mitte Welle (bis dahin: Kill-Zähler mit „+N“ für Kills auf einen Schlag, Test-Hilfe auf Fabis Wunsch) · unten am Bildrand dünne XP-Leiste · Fadenkreuz als kleiner Punkt, darum der Lade-Ring des Cleave, rechts daneben der Bogen des Stoßes (Aufladen; rot = zu wenig Ausdauer) und außen der goldene Ring des Konterfensters · Pfeile am Bildrand für Angreifer außerhalb des Sichtfelds, roter Bogen für die Richtung eines Treffers · über Gegnern eine HP-Leiste ab dem ersten Treffer (rot, weißer Streifen = gerade verursachter Schaden). **Nicht:** Kompass, Minikarte, Währung, Fähigkeiten-Leiste.
 
 **Juice (in dieser Reihenfolge einbauen):**
 1. Gegner blitzen weiß bei Treffer (0,08 s)
@@ -275,7 +296,7 @@ Dient dem Playtest-Abgleich mit §1. Besonders wichtig für die Ego-Perspektive:
 | M2 | Schwert mit sichtbaren Händen + Ausdauer + HP/Tod/Neustart | Jeder Angriff trifft Rekruten, keiner tötet sie allein (3 Taps oder voller Cleave + Stoß); voller Stoß hält am ersten Gegner und tötet einen Magier; tote Gegner kippen um; Ausdauer leer → Cleave und Stoß gesperrt, Tap geht immer |
 | M3 | Gegner-Angriffe mit Vorwarnung, Angriffs-Token, Bildrand-Pfeile, Parade, Konter | Parade blockt mehrere gleichzeitige Treffer von vorne; Fehlparade wird spürbar bestraft; Konter tötet Rekruten mit einem Schlag; **jeder Angriff von außerhalb des Sichtfelds wird vorher per Pfeil und Ton angezeigt** |
 | M4 | Wellen aus CSV, 4 Gegnertypen, Tore | 8 Wellen laufen ohne Pause durch; Magier halten Abstand; Phalanx-Ansturm mit einer Parade stoppbar; Speerkämpfer stürmt nie von hinten; **Test: in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s** |
-| M5 | XP, Level-up, Frustration + automatischer Berserker + Kill-Heal mit Heil-Reserve | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher |
+| M5 | XP, Level-up, Frustration + automatischer Berserker + Kill-Heal mit Heil-Reserve (Experiment: Rage-Modus ist schon gebaut, siehe §12 #14) | Level-ups ca. 10× pro Run; Test "absichtlich Schaden nehmen bis zum Ausbruch" endet **immer** mit weniger HP als vorher (gilt mit Rage nicht mehr, dort begrenzt das Abklingen) |
 | M6 | Gunst + Geschenke, Verhaltens-Karten | Ein Treffer halbiert die Gunst sichtbar und hörbar; jedes Geschenk wirkt messbar; jede Verhaltens-Karte sichtbar wirksam |
 | M7 | Riese + Riesentor + Rekruten-Nachschub, Narben + Hass gespeichert, Todesbildschirm, Haupt-/Pausenmenü mit Narben-Ansicht, Run-Log | Riese besiegbar; Heilung im Berserker auch im Boss-Kampf möglich; Narben bleiben nach Neustart des Spiels erhalten; Rekruten-Narben an den eigenen Händen sichtbar; Narben-Ansicht zeigt jede Narbe mit Infokasten; Tod vor Welle 3 gibt keine Narbe; `runs.jsonl` wird geschrieben |
 | M8 | Juice-Pass, Playtest-Build (.exe) | Alle 14 Juice-Punkte drin; Build startet auf einem fremden PC |
@@ -316,4 +337,12 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 11 | **Blocken + perfekte Parade:** Leertaste halten = Blocken (man nimmt etwas Schaden), Leertaste im richtigen Moment = Parade (kein Schaden, Konterfenster). Für Spieler, die das Timing noch nicht können (Speerkämpfer!). Fabi verwirft das Zurückholen von Leben wie in „Lies of P“: Hier gibt es zu wenig Druck, man würde nur blocken und zurückschlagen. **Offen:** Was kostet Blocken (Ausdauer pro Treffer? sonst stellt man sich blockend in die Menge)? Gilt die Horden-Regel auch beim Blocken? **M3 ist mit dem Standard gebaut** (Parade nur per Timing). Blocken ließe sich ohne Umbau ergänzen (Leertaste gehalten nach dem Parierfenster). Entscheidung nach Fabis M3-Test | Parade wie in §3 (nur Timing, Fehlparade 0,4 s Erholung) |
 | 12 | **Erschöpfung:** In den letzten 10–20 % Ausdauer (oder bei 0) läuft der Gladiator langsamer, weil er sich erholen muss. Soll Kiten bestrafen | Nein. Erst prüfen, wenn Magier schießen und Speerkämpfer stürmen (M3/M4). Fehlt dann noch Druck, eher „erschöpft bei 0“ als eine versteckte Schwelle |
 | 13 | ~~Kettenmesser schon jetzt zum Testen~~ **Entschieden (Fabi, 2026-12-02): warten**, bleibt v0.2 wie in §2 | – |
+
+**Neu aus Fabis Nachricht nach dem M3-Test (2026-12-03). Gebaut auf dem Zweig `experiment/rage-balance`, `main` ist unverändert:**
+
+| # | Frage | Standard bis zur Entscheidung |
+|---|---|---|
+| 14 | **Experiment übernehmen?** Rage-Modus statt Frustration/Berserker, frühe Balance (5 Taps), Salve oder Lücke, Konter-Stich, Test-Phasen im Pausenmenü (alles in §3 als „Experiment“ markiert). Ja = Merge in `main`, die alten Abschnitte Frustration/Berserker/Kill-Heal werden gestrichen, M5 wird angepasst | `main` bleibt beim alten Stand, bis Fabi entscheidet |
+| 15 | **Lebensraub pro Treffer oder pro Kill?** Fabi war unentschieden | Pro Treffer (Begründung in §3 Rage-Modus) |
+| 16 | **Ist Rage zu stark oder zu schwach?** Rechnung Early: 8 s Rage mit Taps (≈ 3 Taps/s × 8 HP) heilt bis zu ca. 60 HP, wenn man ununterbrochen trifft. Stellschrauben in balance.json unter `rage` | Startwerte wie in §3, im Playtest tunen |
 

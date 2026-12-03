@@ -2,8 +2,12 @@ extends Node
 ## Spieler-Einstellungen: Sichtfeld und Mausempfindlichkeit.
 ## Werden in user://settings.cfg gespeichert und beim nächsten Start wieder geladen.
 ## Startwerte und Grenzen stehen in data/balance.json.
+## Dazu die Test-Spielphase (Early/Mid/Late, Knöpfe im Pausenmenü): Sie wird nicht gespeichert,
+## jedes Spiel beginnt mit phases.default. Werte der Phase über phase_float()/phase_int().
 
 signal changed
+## Eine andere Spielphase wurde gewählt (main.gd startet dann den Run neu).
+signal phase_changed
 
 const PATH := "user://settings.cfg"
 
@@ -12,6 +16,9 @@ var autotest := false
 
 var fov: float
 var mouse_sensitivity: float
+## Name der aktuellen Spielphase ("early", "mid" oder "late", siehe phases.order).
+## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist (z. B. in Tests).
+var phase: String = String(Balance.get_value("phases.default"))
 
 
 func _ready() -> void:
@@ -24,7 +31,30 @@ func _ready() -> void:
 func use_defaults() -> void:
 	fov = Balance.get_float("camera.fov_default")
 	mouse_sensitivity = Balance.get_float("mouse.sensitivity_default")
+	phase = String(Balance.get_value("phases.default"))
 	changed.emit()
+
+
+## Alle Spielphasen in ihrer Reihenfolge (für die Knöpfe im Pausenmenü).
+func get_phases() -> Array:
+	return Balance.get_array("phases.order")
+
+
+func set_phase(value: String) -> void:
+	if not get_phases().has(value):
+		push_error("Unbekannte Spielphase: " + value)
+		return
+	phase = value
+	phase_changed.emit()
+
+
+## Ein Wert der aktuellen Spielphase, z. B. phase_float("player_damage").
+func phase_float(key: String) -> float:
+	return Balance.get_float("phases.%s.%s" % [phase, key])
+
+
+func phase_int(key: String) -> int:
+	return Balance.get_int("phases.%s.%s" % [phase, key])
 
 
 func set_fov(value: float) -> void:

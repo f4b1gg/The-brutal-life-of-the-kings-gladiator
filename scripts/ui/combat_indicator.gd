@@ -7,7 +7,7 @@ extends Control
 ##    blinkt bei voller Ladung. Rot = zu wenig Ausdauer für einen Stoß. Keine Abklingzeit (Fabi
 ##    2026-12-02: alles hängt an der Ausdauer), deshalb ist der Bogen sonst unsichtbar.
 ##  - Goldener Ring außen: Konterfenster nach einer Parade (M3). Er läuft in 0,8 s ab. Solange er
-##    da ist, macht LMB den Konter (96 Schaden) auf den nächsten betäubten Gegner vorne.
+##    da ist, macht LMB den Konter-Stich auf den nächsten betäubten Gegner vorne.
 ## Bewusst keine Fähigkeiten-Leiste (KONZEPT §4 HUD): Am Fadenkreuz schaut man ohnehin hin.
 
 const ARC_POINTS := 48

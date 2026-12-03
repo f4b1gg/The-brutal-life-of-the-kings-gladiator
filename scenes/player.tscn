@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/player/health.gd" id="3_health"]
 [ext_resource type="Script" path="res://scripts/player/stamina.gd" id="4_stamina"]
 [ext_resource type="PackedScene" path="res://scenes/player/viewmodel.tscn" id="5_viewmodel"]
+[ext_resource type="Script" path="res://scripts/player/rage.gd" id="6_rage"]
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
@@ -18,3 +19,6 @@ script = ExtResource("3_health")
 
 [node name="Stamina" type="Node" parent="."]
 script = ExtResource("4_stamina")
+
+[node name="Rage" type="Node" parent="."]
+script = ExtResource("6_rage")

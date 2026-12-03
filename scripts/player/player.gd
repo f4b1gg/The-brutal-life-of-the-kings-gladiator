@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
-## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health) und Ausdauer (Stamina).
+## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health), Ausdauer (Stamina) und Rage.
 ## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
 ## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
 ## einen Gegner trifft (stop_dash).
@@ -10,6 +10,7 @@ extends CharacterBody3D
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
 @onready var stamina: Stamina = $Stamina
+@onready var rage: Rage = $Rage
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -33,9 +34,11 @@ func _ready() -> void:
 	_move_to_spawn()
 
 
-## Verbindet das Schwert mit den Gegnern (ruft main.gd auf).
+## Verbindet Schwert und Rage mit den Gegnern (ruft main.gd auf).
 func setup_combat(enemies: EnemyManager) -> void:
 	sword.setup(self, camera_rig, enemies, stamina)
+	rage.setup(self, health, stamina, enemies)
+	sword.parried.connect(rage.on_parried)
 
 
 ## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
@@ -44,6 +47,7 @@ func reset_for_run() -> void:
 	_move_to_spawn()
 	health.reset()
 	stamina.reset()
+	rage.reset()
 	sword.reset()
 
 
@@ -83,6 +87,7 @@ func _physics_process(delta: float) -> void:
 		# Rückwärts ist langsamer (KONZEPT: 80 %). Schräg rückwärts liegt dazwischen.
 		speed *= lerpf(1.0, _backward_factor, input.y / input.length())
 	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo
+	speed *= rage.move_factor() # Rage: schneller
 
 	var direction := Basis(Vector3.UP, camera_rig.get_yaw()) * Vector3(input.x, 0.0, input.y)
 	var rate := _acceleration if input != Vector2.ZERO else _deceleration

@@ -1,5 +1,7 @@
 extends CanvasLayer
 ## Pausenmenü (Esc) mit Reglern für Sichtfeld und Mausempfindlichkeit (KONZEPT §10, M0).
+## Dazu die Test-Spielphasen Early / Mid / Late (Fabi 2026-12-03): Ein Klick schließt das Menü und
+## startet einen neuen Run mit der Stärke dieser Phase (Werte in balance.json unter "phases").
 ## Läuft auch weiter, wenn das Spiel pausiert ist (process_mode = Always).
 ## Später kommt hier die Narben-Ansicht dazu (M7).
 
@@ -10,6 +12,9 @@ extends CanvasLayer
 @onready var _sensitivity_label: Label = %SensitivityLabel
 @onready var _sensitivity_slider: HSlider = %SensitivitySlider
 @onready var _sensitivity_value: Label = %SensitivityValue
+@onready var _phase_label: Label = %PhaseLabel
+@onready var _phase_buttons: HBoxContainer = %PhaseButtons
+@onready var _phase_hint: Label = %PhaseHint
 @onready var _resume_button: Button = %ResumeButton
 @onready var _quit_button: Button = %QuitButton
 
@@ -21,7 +26,10 @@ func _ready() -> void:
 	_title.text = Texts.t("pause_title")
 	_fov_label.text = Texts.t("pause_fov")
 	_sensitivity_label.text = Texts.t("pause_mouse_sensitivity")
+	_phase_label.text = Texts.t("pause_phase")
+	_phase_hint.text = Texts.t("pause_phase_hint")
 	_resume_button.text = Texts.t("pause_resume")
+	_create_phase_buttons()
 	_quit_button.text = Texts.t("pause_quit")
 
 	_fov_slider.min_value = Balance.get_float("camera.fov_min")
@@ -63,6 +71,7 @@ func open() -> void:
 	_fov_slider.set_value_no_signal(Settings.fov)
 	_sensitivity_slider.set_value_no_signal(Settings.mouse_sensitivity)
 	_update_value_labels()
+	_update_phase_buttons()
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -74,6 +83,36 @@ func close() -> void:
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Ein Knopf pro Phase. Der Knopf der aktuellen Phase ist gedrückt.
+func _create_phase_buttons() -> void:
+	var group := ButtonGroup.new()
+	for phase: String in Settings.get_phases():
+		var button := Button.new()
+		button.name = phase
+		button.text = Texts.t("phase_" + phase)
+		button.toggle_mode = true
+		button.button_group = group
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_phase_pressed.bind(phase))
+		_phase_buttons.add_child(button)
+	_update_phase_buttons()
+
+
+func _update_phase_buttons() -> void:
+	for button: Button in _phase_buttons.get_children():
+		button.set_pressed_no_signal(button.name == Settings.phase)
+
+
+## Für Tests: Klick auf den Knopf einer Phase.
+func press_phase(phase: String) -> void:
+	(_phase_buttons.get_node(phase) as Button).pressed.emit()
+
+
+func _on_phase_pressed(phase: String) -> void:
+	close()
+	Settings.set_phase(phase) # main.gd startet daraufhin einen neuen Run
 
 
 func _on_fov_changed(value: float) -> void:

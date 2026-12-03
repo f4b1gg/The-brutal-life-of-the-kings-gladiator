@@ -1,7 +1,7 @@
 class_name Health
 extends Node
 ## Lebenspunkte des Spielers (KONZEPT §3: 100 HP).
-## Heilen kann man nur im Berserker (kommt in M5), deshalb gibt es hier noch keine Heilung.
+## Heilen kann man nur im Rage (Lebensraub, scripts/player/rage.gd), dafür gibt es heal().
 
 signal changed(current: float, maximum: float)
 signal died
@@ -24,6 +24,14 @@ func take_damage(amount: float, _source_type: int = -1) -> void:
 	changed.emit(current, maximum)
 	if current <= 0.0:
 		died.emit()
+
+
+## Heilt um "amount", höchstens bis zum Maximum. Tote heilen nicht.
+func heal(amount: float) -> void:
+	if current <= 0.0 or amount <= 0.0 or current >= maximum:
+		return
+	current = minf(maximum, current + amount)
+	changed.emit(current, maximum)
 
 
 func is_alive() -> bool:

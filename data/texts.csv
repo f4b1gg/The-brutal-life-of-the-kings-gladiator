@@ -9,3 +9,11 @@ death_hint,Press any key to fight again
 debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, mages {mages})   |   Physics {physics} ms"
 kill_counter,Kills {kills}
 kill_burst,+{count}
+pause_phase,Test phase
+pause_phase_hint,Simulates how strong you are early / mid / late in a run. Restarts the run.
+phase_early,Early
+phase_mid,Mid
+phase_late,Late
+rage_ready,RAGE ready
+rage_active,RAGE
+rage_cooldown,RAGE in {seconds}s
