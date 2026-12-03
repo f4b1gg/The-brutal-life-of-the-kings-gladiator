@@ -8,9 +8,13 @@
   - **Salve oder Lücke:** Gegner-Schläge kommen entweder gleichzeitig (eine Parade wehrt alle ab) oder mindestens 0,4 s nacheinander (Zeit für die nächste Parade). Kein „pariert und sofort vom nächsten getroffen“ mehr.
   - **Konter-Stich:** Nach der Parade taumelt der Gegner nur kurz zurück. LMB = Stich mit kurzem Ausfallschritt zu ihm, während des Konters bist du unverwundbar.
   - **Rage-Modus** (statt Frustration/Berserker): Fällt das Leben durch einen Treffer auf 20 % oder weniger, bricht Rage aus: Schrei wirft nahe Gegner weg, 8 s schneller schlagen, schneller laden, schneller laufen, volle Ausdauer, jeder Treffer heilt (Lebensraub). Danach 25 s Abklingen ohne Heilung. Jede Parade verkürzt das Abklingen um 3 s. Leiste über der HP-Leiste, Strich bei 20 %, roter Bildrand.
+- **Nach Fabis zweitem Test (2026-12-03, auch auf dem Zweig):**
+  - **Aufladen = stehen bleiben:** Sobald Cleave oder Stoß sichtbar aufgeladen werden, steht der Gladiator (Umsehen geht). Tap und getippter Stoß bleiben beweglich.
+  - **Gegner greifen früher und schneller an:** Sie holen schon beim Heranlaufen aus (1 m vor dem Körperkontakt), treffen bis 0,9 m, schlagen im 0,8-s-Takt statt 1 s. In Early greifen 4 statt 3 gleichzeitig an.
+  - Fabis große Ideen sind aufgeschrieben, nicht gebaut: Gunst als Pflicht-Leiste, die ständig sinkt (KONZEPT §12 #17), Magier-Regel Nahkampf → Buffs / Kiten → Flüche (#18), Bogenschützen (#19), Loop = Gefangenschaft mit Implantat statt Zeitschleife (docs/STORY.md). Magier bleiben in der Arena (#4 entschieden).
 - Was fehlt / bekannte Fehler: Magier schießen noch nicht (M4), dadurch bestraft noch nichts das Kiten aus der Ferne. Rage hat noch keinen Ton (Schrei, Herzschlag). Funken, Klang und Zeitlupe bei der Parade sind Juice (M8).
 - **Offene Entscheidungen:** KONZEPT §12 **#14 Experiment übernehmen?**, #15 Lebensraub pro Treffer oder pro Kill, #16 Rage-Stärke, dazu weiter #11 Blocken, #6 Hält die Menge fest?, #4, #5, #7 (vor M4), #12, #8.
-- Nächster Schritt: Fabi testet den Zweig (Anleitung unten) und sagt, ob er übernommen wird. Danach M4 (Wellen aus CSV, 4 Gegnertypen, Tore).
+- Nächster Schritt: Fabi testet die zwei neuen Änderungen. Danach Vorschlag: zuerst die Magier mit der Nahkampf-Regel (#18) bauen, dann die Gunst-Pflicht-Leiste (#17), dann prüfen, ob Kiten noch geht. Danach M4 (Wellen, Gegnertypen, Tore).
 
 ## Testanleitung (für Fabi)
 1. **Den Experiment-Stand holen** (PowerShell im Projektordner): `git fetch` und dann `git checkout experiment/rage-balance`. Zurück zum alten Stand: `git checkout main`.
@@ -19,6 +23,8 @@
    - **Early (Start):** Ein Rekrut braucht 5 Taps oder 5 volle Cleaves. Nur ca. 8 Gegner gleichzeitig. Fühlt sich der Anfang zäh, aber fair an?
    - **Parieren gegen mehrere:** Mehrere Rekruten anlaufen lassen. Entweder blitzen sie zusammen auf (eine Parade reicht) oder kurz nacheinander (zweimal Leertaste). Wirst du noch „durch die Parade hindurch“ getroffen?
    - **Konter-Stich:** Nach der Parade LMB: Stich mit kleinem Schritt nach vorne, der Rekrut stirbt. Treffer von hinten während des Stichs machen nichts.
+   - **Aufladen im Stand:** LMB oder RMB halten, bis der Ring am Fadenkreuz erscheint: Du bleibst stehen. Zu nah an der Menge aufgeladen = Treffer. Weit genug weg aufgeladen = sicher.
+   - **Gegner-Tempo:** Laufen sie heran und schlagen sofort zu, statt sich erst zu sammeln? Ist der 0,8-s-Takt zu hektisch für die Parade?
    - **Rage:** Treffer nehmen, bis das Leben unter den weißen Strich fällt (20 %). Bildrand wird rot, Leiste oben zeigt „RAGE“. Jetzt reinhauen: Jeder Treffer heilt. Danach graue Leiste „RAGE in 25s“: Wer jetzt unter 20 % fällt, muss weg. Parieren verkürzt das Abklingen.
    - **Esc → Test phase → Mid oder Late:** stärker, mehr Gegner. Late: Cleave tötet alles im Bogen, Gegner treffen härter.
 4. Automatische Checks (optional, im Projektordner): `Godot_v4.7.2-stable_win64_console.exe --headless --path . res://tests/m0_check.tscn`, dasselbe mit `m1_check`, `m2_check`, `m3_check` und `rage_check`. Alle müssen mit `BESTANDEN` enden.
@@ -44,3 +50,4 @@
 - 2026-12-02: Neuen Stand der Cloud-Session (Zweig `claude/sleepy-bohr-yne4vu`) in `main` übernommen. Fabi: **keine Abklingzeiten**, alles hängt an der Ausdauer → Stoß-Abklingzeit entfernt
 - 2026-12-02: **M3 gebaut**: echte Gegner-Angriffe (Ausholen mit Schwert, goldenes Aufblitzen, Angriffs-Token, Schlag ins Leere bei Abstand), Parade auf der Leertaste (Horden-Regel, Betäubung, Hitstop), Konter mit Ring am Fadenkreuz, Fehlparade, Bildrand-Pfeile, Warnton, Treffer-Bogen. Platzhalter-Kontaktschaden entfernt. Check `tests/m3_check.tscn` (40 Prüfungen) bestanden, M0–M2 weiter bestanden, Screenshots in docs/screenshots/
 - 2026-12-03: Fabis M3-Feedback (Parade gegen normale Gegner nutzlos, Kiten + Cleave zu leicht, Rage-Idee, Test-Knöpfe). **Experiment auf Zweig `experiment/rage-balance` gebaut:** frühe Balance (5 Taps), Test-Phasen Early/Mid/Late im Pausenmenü, Salve oder Lücke, Konter-Stich (unverwundbar, Ausfallschritt), Rage-Modus mit Lebensraub, Abklingen und Rage-Leiste. Neuer Check `tests/rage_check.tscn`, alte Checks angepasst, alle bestanden. `main` unverändert
+- 2026-12-03: (Experiment-Zweig) Nach Fabis zweitem Test: Aufladen = stehen bleiben, Gegner holen schon beim Heranlaufen aus und schlagen im 0,8-s-Takt. Ideen aufgeschrieben: Gunst als Pflicht-Leiste (§12 #17), Magier-Regel Nahkampf/Flüche (#18), Bogenschützen (#19), Loop = Gefangenschaft (STORY). Magier bleiben in der Arena

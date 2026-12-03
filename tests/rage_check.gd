@@ -5,6 +5,8 @@ extends "res://tests/check_base.gd"
 ##  - Salve oder Lücke: Gegner-Schläge kommen gleichzeitig oder mit mindestens 0,4 s Abstand
 ##  - Konter-Stich: kurzer Ausfallschritt, unverwundbar, tötet in Early
 ##  - Rage: Ausbruch bei 20 % HP, Schrei, Lebensraub, Tempo, Abklingen, Parade verkürzt es
+##  - Druck (Fabi 2026-12-03, zweiter Test): Cleave und Stoß aufladen = stehen bleiben, Gegner holen
+##    schon beim Heranlaufen aus und schlagen im schnelleren Takt
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/rage_check.tscn
@@ -52,6 +54,7 @@ func _ready() -> void:
 	await _check_phases()
 	await _check_volley_or_gap()
 	await _check_counter_stab()
+	await _check_pressure()
 	await _check_rage()
 	if is_windowed():
 		await _screenshots()
@@ -352,6 +355,65 @@ func _screenshots() -> void:
 
 
 # --- Hilfen ---
+
+# --- Druck: Aufladen im Stand, Gegner greifen früher und schneller an ---
+
+func _check_pressure() -> void:
+	print("--- Aufladen = stehen bleiben ---")
+	await _reset_scene()
+	var walk := Balance.get_float("player.walk_speed")
+	var show_after := Balance.get_float("sword.cleave.show_charge_after")
+	Input.action_press("move_forward")
+	await wait(0.3)
+	check("Normal laufen (%.1f m/s)" % walk, absf(_flat_speed() - walk) < 0.2, "%.2f m/s" % _flat_speed())
+	Input.action_press("attack")
+	await wait(show_after * 0.5)
+	check("Tap im Laufen: man bleibt in Bewegung", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	await wait(show_after + 0.2)
+	check("Cleave aufladen: der Gladiator steht", _sword.is_charge_rooted() and _flat_speed() < 0.3, "%.2f m/s" % _flat_speed())
+	Input.action_release("attack")
+	await wait(0.7)
+	check("Nach dem Cleave läuft er wieder", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	_stamina.current = 0.0
+	Input.action_press("attack")
+	await wait(show_after + 0.3)
+	check("Ohne Ausdauer für den Cleave: LMB halten bremst nicht", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	Input.action_release("attack")
+	await wait(0.6)
+	_stamina.current = _stamina.maximum
+	Input.action_press("thrust")
+	await wait(Balance.get_float("sword.thrust.show_charge_after") + 0.2)
+	check("Stoß aufladen: der Gladiator steht", _sword.is_charge_rooted() and _flat_speed() < 0.3, "%.2f m/s" % _flat_speed())
+	Input.action_release("thrust")
+	await wait(0.1)
+	check("Loslassen: der Stoß-Dash reißt ihn trotzdem nach vorne", _flat_speed() > walk, "%.2f m/s" % _flat_speed())
+	Input.action_release("move_forward")
+	await wait(0.6)
+
+	print("--- Gegner greifen früher und schneller an ---")
+	await _reset_scene()
+	var stop := Balance.get_float("player.body_radius") + _manager.get_radius() + Balance.get_float("steering.contact_gap")
+	var start_gap := Balance.get_float("enemy_attacks.start_gap")
+	var gap_out := minf(start_gap, Balance.get_float("enemy_attacks.hit_gap")) - 0.1
+	var early := _spawn_polar(stop + gap_out, 0.0)
+	await wait(0.1)
+	check("Holt schon %.1f m vor dem Körperkontakt aus (vorher 0,2 m)" % gap_out, _info(early)["state"] == EnemyManager.AttackState.WINDUP)
+	var hp_before := _health.current
+	var hit_frames: Array[int] = []
+	for frame in int(3.0 / TICK):
+		await get_tree().physics_frame
+		if _health.current < hp_before:
+			hit_frames.append(frame)
+			hp_before = _health.current
+			if hit_frames.size() >= 3:
+				break
+	check("Trifft aus %.1f m Abstand" % gap_out, hit_frames.size() >= 1)
+	var cycle := Balance.get_float("enemy_attacks.windup") + Balance.get_float("enemy_attacks.recover")
+	var measured := (hit_frames[2] - hit_frames[1]) * TICK if hit_frames.size() >= 3 else -1.0
+	check("Schlag-Takt %.2f s (vorher 1,0 s)" % cycle, absf(measured - cycle) < 0.05, "%.2f s" % measured)
+	_manager.clear()
+	await _reset_scene()
+
 
 func _reset_scene() -> void:
 	_manager.clear()

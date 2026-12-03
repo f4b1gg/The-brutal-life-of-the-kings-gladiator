@@ -70,8 +70,15 @@ Technik: 4–5 Posen bzw. kurze Animationen für eine einzige Figur, umgeschalte
 - Der Loop bricht.
 - Danach Endlos-Modus: "The King is dead. The crowd wants more." Ein neuer Tag beginnt (siehe Parkplatz).
 
+## Der Loop: Gefangenschaft statt Zeitschleife **[Fabi, 2026-12-03]**
+- Es gibt **keinen Zeitloop**. Der König hat dem Gladiator etwas eingebaut (ein Implantat, das ihn auf Knopfdruck lähmt). Er hält ihn gefangen und zwingt ihn, zu töten und das Publikum zu unterhalten.
+- **Sinkt die Gunst des Publikums auf 0** (KONZEPT §12 #17), drückt der König den Knopf: Schock, der Gladiator bricht zusammen, Wachen schleifen ihn in die Zelle, der König lässt ihn foltern. Am nächsten Tag geht es von vorne los. Das ist der Loop.
+- **[Claude]** Das passt zu den Narben: Die Narben aus jedem Run (Meta-Progression) sind dann auch Spuren der Folter und der Kämpfe, und der Hass wächst mit jedem Mal. Der Todesbildschirm wird ein „Zusammenbruch“-Bildschirm.
+- **[Claude] Offen:** Was passiert bei 0 HP? Vorschlag: Der König lässt seinen Gladiator nicht sterben, er ist sein Spielzeug. Bei 0 HP bricht er ebenso zusammen und landet in der Zelle. Beide Wege enden gleich, nur der Text ist anders („The crowd grew bored.“ / „You fell.“).
+- Damit ist der Vorschlag oben (König verursacht einen Zeitloop) hinfällig.
+
 ## Offene Fragen
 1. Wie sieht die Verwandlung aus?
-2. Erklärt der König den Timeloop (Vorschlag oben) oder bleibt der Loop unerklärt?
+2. ~~Erklärt der König den Timeloop?~~ **Fabi: kein Timeloop, Gefangenschaft mit Implantat** (Abschnitt oben). Offen: Was passiert bei 0 HP?
 3. Was passiert mit dem Kettenmesser in der Fang-Szene? Fängt er das Messer und zieht dich an der Kette zu sich?
 4. Wie viele Bosse gibt es vor dem König (Vision: ~5 Boss-Tore)?

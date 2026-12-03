@@ -128,9 +128,23 @@ func is_invulnerable() -> bool:
 	return _countering
 
 
-## Laufgeschwindigkeit als Anteil (Fehlparade: halbes Tempo). Der Spieler fragt das jeden Takt ab.
+## Laufgeschwindigkeit als Anteil. Der Spieler fragt das jeden Takt ab.
+## Fehlparade: halbes Tempo. Cleave oder Stoß sichtbar aufladen: stehen bleiben (Fabi 2026-12-03),
+## damit schweres Aufladen ein Risiko ist. Tap und getippter Stoß bleiben beweglich.
 func get_move_factor() -> float:
-	return Balance.get_float("parry.fail_move_factor") if _state == State.PARRY_RECOVER else 1.0
+	if _state == State.PARRY_RECOVER:
+		return Balance.get_float("parry.fail_move_factor")
+	if is_charge_rooted():
+		return Balance.get_float("sword.charge_move_factor")
+	return 1.0
+
+
+## Steht der Gladiator gerade zum Aufladen still? Nur wenn die Lade-Anzeige läuft und (beim Cleave)
+## die Ausdauer reicht. Sonst wäre langes Halten ohne Ausdauer eine Falle.
+func is_charge_rooted() -> bool:
+	if not _charge_shown:
+		return false
+	return _state == State.THRUST_CHARGING or (_state == State.CHARGING and can_afford_cleave())
 
 
 ## Fragen die Gegner beim Zuschlagen: Wird dieser Schlag pariert? "from" = Position des Angreifers.
