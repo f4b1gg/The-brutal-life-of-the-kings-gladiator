@@ -6,12 +6,14 @@ extends Control
 ##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
 ## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
 ## während des Abklingens darunter, pulsiert die HP-Leiste: Rage kann nicht retten, zurückziehen!
-## Darüber stehen die aktiven Flüche der Hofmagier mit Restzeit (lila), z. B. "Burning 4s".
+## Darüber stehen die aktiven Flüche der Hofmagier mit Restzeit (lila), z. B. "Burning 4s", und ein
+## aktives Geschenk des Publikums (grün), z. B. "Wine: stamina x2 9s".
 
 var _health: Health
 var _stamina: Stamina
 var _rage: Rage
 var _curses: Curses
+var _favor: Favor
 var _margin: float
 var _width: float
 var _hp_height: float
@@ -36,11 +38,19 @@ func _ready() -> void:
 	_back_color = Balance.get_color("hud.bar_back_color")
 
 
-func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null) -> void:
+func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null, favor: Favor = null) -> void:
 	_health = health
 	_stamina = stamina
 	_rage = rage
 	_curses = curses
+	_favor = favor
+
+
+## Für Tests: Zeile des aktiven Geschenks ("" = keins).
+func get_gift_line() -> String:
+	if _favor == null or _favor.gift == Favor.Gift.NONE:
+		return ""
+	return Texts.t("gift_" + Favor.GIFT_KEYS[_favor.gift]).format({"seconds": ceili(_favor.gift_left)})
 
 
 ## Für Tests: die Zeilen, die gerade als aktive Flüche angezeigt werden.
@@ -95,6 +105,11 @@ func _draw() -> void:
 		curse_pos.y -= Balance.get_float("hud.spells.curse_gap_px")
 		draw_string_outline(font, curse_pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
 		draw_string(font, curse_pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_color("look.curse_color"))
+	var gift_line := get_gift_line()
+	if not gift_line.is_empty():
+		curse_pos.y -= Balance.get_float("hud.spells.curse_gap_px")
+		draw_string_outline(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
+		draw_string(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_color("hud.favor.gift_color"))
 
 
 func _rage_look() -> String:

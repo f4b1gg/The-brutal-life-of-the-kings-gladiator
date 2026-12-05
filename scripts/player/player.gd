@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
 ## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health), Ausdauer (Stamina), Rage und
-## die Flüche der Hofmagier (Curses: Verlangsamung bremst das Laufen, nicht den Dash).
+## die Flüche der Hofmagier (Curses: Verlangsamung bremst das Laufen, nicht den Dash) und die
+## Gunst des Publikums (Favor: Pflicht-Leiste, bei 0 ist der Run vorbei, bei 120 ein Geschenk).
 ## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
 ## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
 ## einen Gegner trifft (stop_dash).
@@ -13,6 +14,7 @@ extends CharacterBody3D
 @onready var stamina: Stamina = $Stamina
 @onready var rage: Rage = $Rage
 @onready var curses: Curses = $Curses
+@onready var favor: Favor = $Favor
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -41,7 +43,9 @@ func setup_combat(enemies: EnemyManager) -> void:
 	sword.setup(self, camera_rig, enemies, stamina)
 	rage.setup(self, health, stamina, enemies)
 	curses.setup(health)
+	favor.setup(enemies, sword)
 	stamina.curses = curses
+	stamina.favor = favor
 	sword.parried.connect(rage.on_parried)
 
 
@@ -53,6 +57,7 @@ func reset_for_run() -> void:
 	stamina.reset()
 	rage.reset()
 	curses.reset()
+	favor.reset()
 	sword.reset()
 
 

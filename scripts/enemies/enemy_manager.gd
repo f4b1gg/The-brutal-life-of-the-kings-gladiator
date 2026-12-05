@@ -45,6 +45,8 @@ const BUFF_KEYS: Array[String] = ["fury", "haste", "armor"]
 
 ## Ein Gegner ist gestorben (für später: XP-Kugeln, Kill-Heal, Gunst).
 signal enemy_killed(type: int, world_pos: Vector3)
+## Der Spieler hat "count" Gegner mit einem Angriff getroffen (für die Gunst des Publikums).
+signal enemies_hit(count: int)
 ## Ein Gegner hat den Spieler getroffen. from_position = wo der Angreifer stand (für den Treffer-Bogen).
 signal player_hit(damage: float, from_type: int, from_position: Vector3)
 ## Ein Gegner holt außerhalb des Sichtfelds aus (Warnton aus seiner Richtung).
@@ -615,6 +617,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 			fall_directions[i] = away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		else:
 			_show_damage(i)
+	if not indices.is_empty():
+		enemies_hit.emit(indices.size())
 	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
 	dead.sort()
 	for k in range(dead.size() - 1, -1, -1):

@@ -1,7 +1,9 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-05)
 - **Zwei Stände:** `main` = M3 fertig (wie nach dem letzten Test). Zweig **`experiment/rage-balance`** = Experiment nach Fabis Nachricht vom 2026-12-03 (dieser Text). Alles Neue ist in KONZEPT §3 als „Experiment“ markiert. Ob es in `main` kommt, entscheidet Fabi (KONZEPT §12 #14).
-- Automatische Checks auf dem Zweig bestanden: M0, M1 (165 FPS mit 100 Gegnern), M2, M3, `tests/rage_check.tscn` und der neue `tests/mage_check.tscn`.
+- Automatische Checks auf dem Zweig bestanden: M0, M1 (165 FPS mit 100 Gegnern), M2, M3, `tests/rage_check.tscn`, `tests/mage_check.tscn` und der neue `tests/favor_check.tscn`.
+- **Neu (2026-12-05, nach Fabis Magier-Test): Gunst des Publikums als Pflicht-Leiste** (KONZEPT §3 Gunst). Leiste „CROWD“ oben in der Mitte: startet bei 60, sinkt 2 pro Sekunde, solange Gegner leben (erste 5 s nicht). Treffer +1 pro Gegner, Kill +4, Parade +3. Über 100 halb so schnell, bei 120 jubelt das Publikum und schenkt dir 12 s Wein (Ausdauer ×2), Fleisch (+30 % Schaden) oder Trauben (Parierfenster +50 %), dann zurück auf 100. Unter 25 blinkt sie rot, bei 0 schockt dich der König: Run vorbei.
+- **Bug behoben:** Ohne Ausdauer lädt der Cleave nicht mehr vor. Das Laden (und Stehenbleiben) beginnt erst, wenn die Ausdauer reicht.
 - **Neu (2026-12-05): Hofmagier zaubern** (Fabis Nahkampf-Regel, KONZEPT §3 „Hofmagier zaubern“). Alle 4–6 s bleibt ein Magier stehen und lässt 1,5 s lang eine Kugel wachsen. Hast du in den letzten 3 s einen Gegner in deiner Nähe getroffen, wird sie blau und segnet die Rekruten um dich (blauer Ring: mehr Schaden, schneller nachschlagen oder weniger Schaden nehmen). Sonst wird sie lila und verflucht dich: Brennen, Verlangsamung oder Erschöpfung (Ausdauer lädt nicht). Ein Treffer am Magier bricht den Zauber ab. Oben steht, was die Magier gerade tun. In Early ist jetzt 1 Magier dabei.
 - **Neu im Experiment:**
   - **Früh zäher:** Rekrut 100 HP = 5 Taps (20) oder 5 volle Cleaves (12 → 20, trifft aber alle im Bogen). Stoß 15 → 35, Magier 30 HP (voller Stoß tötet). Konter 100: tötet einen Rekruten, dadurch lohnt sich Parieren.
@@ -15,7 +17,7 @@
   - Fabis große Ideen sind aufgeschrieben, nicht gebaut: Gunst als Pflicht-Leiste, die ständig sinkt (KONZEPT §12 #17), Magier-Regel Nahkampf → Buffs / Kiten → Flüche (#18), Bogenschützen (#19), Loop = Gefangenschaft mit Implantat statt Zeitschleife (docs/STORY.md). Magier bleiben in der Arena (#4 entschieden).
 - Was fehlt / bekannte Fehler: Magier schießen noch nicht (M4), dadurch bestraft noch nichts das Kiten aus der Ferne. Rage hat noch keinen Ton (Schrei, Herzschlag). Funken, Klang und Zeitlupe bei der Parade sind Juice (M8).
 - **Offene Entscheidungen:** KONZEPT §12 **#14 Experiment übernehmen?**, #15 Lebensraub pro Treffer oder pro Kill, #16 Rage-Stärke, dazu weiter #11 Blocken, #6 Hält die Menge fest?, #4, #5, #7 (vor M4), #12, #8.
-- Nächster Schritt: Fabi testet die Magier (Anleitung unten). Danach die Gunst-Pflicht-Leiste (#17), dann prüfen, ob Kiten noch geht. Danach M4 (Wellen, Gegnertypen, Tore).
+- Nächster Schritt: Fabi testet die Gunst-Leiste (Anleitung unten) und sagt, ob sie zu streng oder zu locker ist. Danach M4 (Wellen aus CSV, Schildträger, Speerkämpfer, Tore), Bogenschützen nach Fabis Wunsch später.
 
 ## Testanleitung (für Fabi)
 1. **Den Experiment-Stand holen** (PowerShell im Projektordner): `git fetch` und dann `git checkout experiment/rage-balance`. Zurück zum alten Stand: `git checkout main`.
@@ -26,6 +28,8 @@
    - **Konter-Stich:** Nach der Parade LMB: Stich mit kleinem Schritt nach vorne, der Rekrut stirbt. Treffer von hinten während des Stichs machen nichts.
    - **Aufladen im Stand:** LMB oder RMB halten, bis der Ring am Fadenkreuz erscheint: Du bleibst stehen. Zu nah an der Menge aufgeladen = Treffer. Weit genug weg aufgeladen = sicher.
    - **Gegner-Tempo:** Laufen sie heran und schlagen sofort zu, statt sich erst zu sammeln? Ist der 0,8-s-Takt zu hektisch für die Parade?
+   - **Gunst (oben „CROWD“):** Kämpf normal: Steigt sie? Lauf 10 s nur weg: Sie sollte ein gutes Stück fallen. Lass sie auf 0 fallen: „The crowd grew bored“. Schaffst du 120 (Mid ist leichter)? Dann steht links unten in Grün dein Geschenk. Ist der Druck zu stark oder zu schwach?
+   - **Bug-Fix Laden:** Ausdauer leer machen, LMB halten und laufen: Du bleibst beweglich. Reicht die Ausdauer wieder, bleibst du stehen und das Laden beginnt erst dann.
    - **Magier (Early reicht):** Lauf eine Weile nur im Kreis: Oben steht lila „Mages are cursing you“, der Magier bleibt stehen, eine lila Kugel wächst, dann bist du verflucht (links unten steht welcher). Kämpf dagegen in der Menge: Die Kugel wird blau, die Rekruten um dich bekommen blaue Ringe und werden stärker. Lauf zum Magier und triff ihn, während er zaubert: Der Zauber bricht ab. Fühlt sich der Fluch fair an? Merkt man den Segen im Nahkampf?
    - **Rage:** Treffer nehmen, bis das Leben unter den weißen Strich fällt (20 %). Bildrand wird rot, Leiste oben zeigt „RAGE“. Jetzt reinhauen: Jeder Treffer heilt. Danach graue Leiste „RAGE in 25s“: Wer jetzt unter 20 % fällt, muss weg. Parieren verkürzt das Abklingen.
    - **Esc → Test phase → Mid oder Late:** stärker, mehr Gegner. Late: Cleave tötet alles im Bogen, Gegner treffen härter.
@@ -54,3 +58,4 @@
 - 2026-12-03: Fabis M3-Feedback (Parade gegen normale Gegner nutzlos, Kiten + Cleave zu leicht, Rage-Idee, Test-Knöpfe). **Experiment auf Zweig `experiment/rage-balance` gebaut:** frühe Balance (5 Taps), Test-Phasen Early/Mid/Late im Pausenmenü, Salve oder Lücke, Konter-Stich (unverwundbar, Ausfallschritt), Rage-Modus mit Lebensraub, Abklingen und Rage-Leiste. Neuer Check `tests/rage_check.tscn`, alte Checks angepasst, alle bestanden. `main` unverändert
 - 2026-12-03: (Experiment-Zweig) Nach Fabis zweitem Test: Aufladen = stehen bleiben, Gegner holen schon beim Heranlaufen aus und schlagen im 0,8-s-Takt. Ideen aufgeschrieben: Gunst als Pflicht-Leiste (§12 #17), Magier-Regel Nahkampf/Flüche (#18), Bogenschützen (#19), Loop = Gefangenschaft (STORY). Magier bleiben in der Arena
 - 2026-12-05: (Experiment-Zweig) **Hofmagier zaubern** nach Fabis Nahkampf-Regel: Segen auf die Menge (fury/haste/armor, blauer Ring) oder Fluch auf den Spieler (Brennen/Verlangsamung/Erschöpfung). Anzeige oben, Flüche über der Rage-Leiste, lila Bildrand. Neuer Check `tests/mage_check.tscn`. Early hat 1 Magier
+- 2026-12-05: (Experiment-Zweig) Fabis Magier-Test: „guter Druck, nicht unfair“. Bug behoben (Vorladen ohne Ausdauer). **Gunst als Pflicht-Leiste** gebaut (sinkt, Treffer/Kills/Paraden füllen, Überladung bis 120 mit Geschenk, bei 0 Schock durch den König). Neuer Check `tests/favor_check.tscn`

@@ -19,7 +19,9 @@ func _ready() -> void:
 	_restart_delay_ms = Balance.get_float("death.restart_delay") * 1000.0
 
 
-func open() -> void:
+## title = eigene Überschrift (z. B. Gunst auf 0: "The crowd grew bored"), leer = "You died".
+func open(title: String = "") -> void:
+	_title.text = title if not title.is_empty() else Texts.t("death_title")
 	visible = true
 	_opened_at = Time.get_ticks_msec()
 	get_tree().paused = true

@@ -1,0 +1,124 @@
+class_name Favor
+extends Node
+## Gunst des Publikums als Pflicht-Leiste (Fabi 2026-12-03, KONZEPT §12 #17, Experiment).
+## Grund: Wegrennen und Ausdauer aufladen soll sich nicht lohnen. Ein Gladiator muss unterhalten.
+##
+## So läuft sie:
+##  - Startet jeden Run bei 60 und sinkt ständig (2 pro Sekunde), solange Gegner leben.
+##    Die ersten 5 s eines Runs sinkt sie nicht.
+##  - Treffer füllen sie (pro getroffenem Gegner), Kills mehr, Paraden auch.
+##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, bekommt ein
+##    Geschenk des Publikums (12 s: Wein, Fleisch oder Trauben) und springt zurück auf 100.
+##  - Bei 0 drückt der König den Knopf: Das Implantat schockt den Gladiator, der Run ist vorbei
+##    (Story: docs/STORY.md, "Der Loop").
+## Das Schwert fragt damage_factor() und parry_window_factor(), die Ausdauer stamina_regen_factor().
+## Zahlen in balance.json unter "favor" und "gifts".
+
+enum Gift { NONE = -1, WINE, MEAT, GRAPES }
+const GIFT_KEYS: Array[String] = ["wine", "meat", "grapes"]
+
+## Die Gunst ist auf 0 gefallen: Der König schockt den Gladiator.
+signal emptied
+## Volle Überladung erreicht: Jubel und ein Geschenk.
+signal rewarded(gift: int)
+
+## Für Tests: false = die Leiste tut nichts (sinkt nicht, füllt sich nicht, kein Schock).
+var enabled := true
+## Für Tests: nächstes Geschenk fest statt zufällig (-1 = zufällig).
+var forced_gift := -1
+var value := 0.0
+## Aktives Geschenk und seine Restzeit.
+var gift := Gift.NONE
+var gift_left := 0.0
+## Für Tests und Anzeigen: so viele Geschenke in diesem Run, Zeit seit dem letzten.
+var rewards := 0
+var since_reward := 1000.0
+
+var _enemies: EnemyManager
+var _run_time := 0.0
+var _emptied := false
+
+
+func _ready() -> void:
+	value = Balance.get_float("favor.start")
+
+
+func setup(enemies: EnemyManager, sword: Sword) -> void:
+	_enemies = enemies
+	enemies.enemies_hit.connect(func(count: int) -> void: add(count * Balance.get_float("favor.gain_hit")))
+	enemies.enemy_killed.connect(func(_type: int, _pos: Vector3) -> void: add(Balance.get_float("favor.gain_kill")))
+	sword.parried.connect(func() -> void: add(Balance.get_float("favor.gain_parry")))
+
+
+## Neuer Run: Startwert, kein Geschenk, Schonzeit beginnt.
+func reset() -> void:
+	value = Balance.get_float("favor.start")
+	gift = Gift.NONE
+	gift_left = 0.0
+	rewards = 0
+	since_reward = 1000.0
+	_run_time = 0.0
+	_emptied = false
+
+
+## Füllt die Leiste. Über 100 (Überladung) wirkt nur ein Teil davon.
+func add(amount: float) -> void:
+	if not enabled or _emptied or amount <= 0.0:
+		return
+	var full := Balance.get_float("favor.full")
+	var factor := Balance.get_float("favor.overcharge_gain_factor")
+	if value >= full:
+		value += amount * factor
+	else:
+		value += amount
+		if value > full:
+			value = full + (value - full) * factor
+	if value >= Balance.get_float("favor.max"):
+		_reward()
+
+
+## Sinkt die Leiste gerade? (Schonzeit vorbei und es leben Gegner.)
+func is_draining() -> bool:
+	return enabled and not _emptied and _run_time >= Balance.get_float("favor.grace_time") and _enemies != null and _enemies.get_count() > 0
+
+
+func is_warning() -> bool:
+	return value < Balance.get_float("favor.warning_below")
+
+
+func damage_factor() -> float:
+	return Balance.get_float("gifts.meat.damage_factor") if gift == Gift.MEAT else 1.0
+
+
+func stamina_regen_factor() -> float:
+	return Balance.get_float("gifts.wine.stamina_regen_factor") if gift == Gift.WINE else 1.0
+
+
+func parry_window_factor() -> float:
+	return Balance.get_float("gifts.grapes.parry_window_factor") if gift == Gift.GRAPES else 1.0
+
+
+func _reward() -> void:
+	value = Balance.get_float("favor.full")
+	rewards += 1
+	since_reward = 0.0
+	gift = forced_gift if forced_gift >= 0 else randi_range(0, GIFT_KEYS.size() - 1)
+	gift_left = Balance.get_float("gifts.duration")
+	rewarded.emit(gift)
+
+
+func _physics_process(delta: float) -> void:
+	_run_time += delta
+	since_reward += delta
+	if gift != Gift.NONE:
+		gift_left -= delta
+		if gift_left <= 0.0:
+			gift = Gift.NONE
+			gift_left = 0.0
+	if not is_draining():
+		return
+	value -= Balance.get_float("favor.drain_per_second") * delta
+	if value <= 0.0:
+		value = 0.0
+		_emptied = true
+		emptied.emit()

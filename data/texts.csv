@@ -23,3 +23,9 @@ mages_bless,Mages are empowering the crowd - kill them!
 curse_burn,Burning {seconds}s
 curse_slow,Slowed {seconds}s
 curse_exhaust,Exhausted {seconds}s
+favor_label,CROWD
+favor_cheer,The crowd cheers!
+death_favor_title,The crowd grew bored
+gift_wine,Wine: stamina x2 {seconds}s
+gift_meat,Meat: damage +30% {seconds}s
+gift_grapes,Grapes: parry window +50% {seconds}s

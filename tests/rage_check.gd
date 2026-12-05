@@ -378,6 +378,15 @@ func _check_pressure() -> void:
 	Input.action_press("attack")
 	await wait(show_after + 0.3)
 	check("Ohne Ausdauer für den Cleave: LMB halten bremst nicht", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	# Bug (Fabi 2026-12-05): Ohne Ausdauer im Laufen vorladen, dann stand man voll geladen da.
+	# (Dabei nicht weiterlaufen, sonst steht der Spieler danach an der Mauer und der Dash prallt ab.)
+	Input.action_release("move_forward")
+	await wait(1.0)
+	_stamina.current = _stamina.maximum
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check("Ohne Ausdauer lädt nichts vor: Reicht sie, beginnt das Laden erst jetzt (im Stand)", _sword.get_charge_time() < show_after + 0.1 and _sword.is_charge_rooted(), "%.2f s geladen" % _sword.get_charge_time())
+	Input.action_press("move_forward")
 	Input.action_release("attack")
 	await wait(0.6)
 	_stamina.current = _stamina.maximum

@@ -80,6 +80,28 @@
     "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 }
   },
 
+  "favor": {
+    "_hinweis": "Gunst des Publikums als Pflicht-Leiste (Fabi 2026-12-03, KONZEPT §12 #17, Experiment). Startet jeden Run bei start und sinkt um drain_per_second, solange Gegner leben (die ersten grace_time Sekunden eines Runs nicht). Füllen: gain_hit pro getroffenem Gegner, gain_kill pro Kill, gain_parry pro gelungener Parade. Über full (Überladung bis max) steigt sie nur mit overcharge_gain_factor. Erreicht sie max: Jubel, ein Geschenk (gifts) und zurück auf full. Bei 0 drückt der König den Knopf (Schock), der Run ist vorbei. Unter warning_below warnt die Leiste.",
+    "start": 60.0,
+    "full": 100.0,
+    "max": 120.0,
+    "drain_per_second": 2.0,
+    "grace_time": 5.0,
+    "gain_hit": 1.0,
+    "gain_kill": 4.0,
+    "gain_parry": 3.0,
+    "overcharge_gain_factor": 0.5,
+    "warning_below": 25.0
+  },
+
+  "gifts": {
+    "_hinweis": "Belohnung bei voller Überladung der Gunst (KONZEPT §3 Geschenke, vereinfacht: wirkt sofort für duration Sekunden, Wurf in die Arena und Aufheben kommen später in M6). Zufällig eins: wine (Weinschlauch) = Ausdauer lädt ×stamina_regen_factor, meat (Fleischkeule) = Schaden ×damage_factor, grapes (Trauben) = Parierfenster ×parry_window_factor.",
+    "duration": 12.0,
+    "wine": { "stamina_regen_factor": 2.0 },
+    "meat": { "damage_factor": 1.3 },
+    "grapes": { "parry_window_factor": 1.5 }
+  },
+
   "parry": {
     "_hinweis": "KONZEPT §3 Parade und Konter. Leertaste: Parierfenster window Sekunden, gilt für den Bogen arc_deg vor dem Spieler (breiter als das Sichtfeld). Horden-Regel: Im Fenster wird jeder Nahkampftreffer von vorne pariert. Fehlparade: fail_recover Sekunden kein Angriff und nur fail_move_factor Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.",
     "window": 0.25,
@@ -154,9 +176,16 @@
     "hp_color": "#c0392b",
     "stamina_color": "#d4a017",
     "bar_back_color": "#00000099",
+    "favor": {
+      "_hinweis": "Gunst-Leiste oben in der Mitte unter dem Kill-Zähler. Die Leiste zeigt 0 bis max (120), ein Strich markiert full (100). Darüber (Überladung) in overcharge_color. Unter warning_below blinkt sie rot. Nach einem Geschenk steht cheer_time Sekunden der Jubel-Text daneben.",
+      "top_px": 56.0, "width_px": 360.0, "height_px": 12.0, "font_size": 15, "label_gap_px": 10.0,
+      "color": "#f0d9a0", "overcharge_color": "#ffffff", "warning_color": "#ff3b30", "warning_pulse_hz": 3.0,
+      "marker_color": "#ffffff", "marker_width_px": 2.0, "gift_color": "#8fe388", "cheer_time": 1.5,
+      "text_outline_px": 6, "text_outline_color": "#000000"
+    },
     "spells": {
       "_hinweis": "Anzeigen zu den Magiern: oben in der Mitte, was die Magier gerade tun (nur wenn welche leben), über der Rage-Leiste die aktiven Flüche mit Restzeit. Beim Fluch blitzt der Bildrand lila auf (curse_flash, blendet in curse_flash_time aus), beim Brennen bleibt er schwach (burn_glow).",
-      "mode_font_size": 20, "mode_top_px": 58.0, "curse_font_size": 16, "curse_gap_px": 22.0,
+      "mode_font_size": 20, "mode_top_px": 84.0, "curse_font_size": 16, "curse_gap_px": 22.0,
       "curse_flash": 0.6, "curse_flash_time": 0.5, "burn_glow": 0.2,
       "text_outline_px": 6, "text_outline_color": "#000000"
     },

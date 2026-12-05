@@ -229,6 +229,11 @@ func _update_charging(delta: float) -> void:
 		_release_charge()
 		return
 	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Cleave schneller
+	# Ohne Ausdauer für den Cleave lädt nichts auf (Fabi 2026-12-05). Sonst könnte man ohne Ausdauer
+	# im Laufen vorladen und stünde voll geladen da, sobald sie reicht. Der Ring erscheint (rot), die
+	# Ladung bleibt am Anfang stehen. Reicht die Ausdauer, beginnt das Laden erst dann, im Stand.
+	if not can_afford_cleave():
+		_hold_time = minf(_hold_time, Balance.get_float("sword.cleave.show_charge_after"))
 	if not _charge_shown and _hold_time >= Balance.get_float("sword.cleave.show_charge_after"):
 		_charge_shown = true
 		_animation.play("charge", ANIMATION_BLEND)
@@ -358,7 +363,7 @@ func _start_parry() -> void:
 	_counter_left = 0.0
 	_countering = false
 	_state = State.PARRYING
-	_parry_left = Balance.get_float("parry.window")
+	_parry_left = Balance.get_float("parry.window") * _player.favor.parry_window_factor() # Geschenk "Trauben"
 	_animation.play("parry", ANIMATION_BLEND)
 	_animation.speed_scale = 1.0
 
@@ -498,7 +503,7 @@ func _check_thrust_hit() -> void:
 
 ## Schaden aus balance.json mal Stärke der Test-Spielphase (Early ×1, Mid ×2,5, Late ×5).
 func _damage(base: float) -> float:
-	return base * Settings.phase_float("player_damage")
+	return base * Settings.phase_float("player_damage") * _player.favor.damage_factor() # Geschenk "Fleischkeule"
 
 
 func _rage() -> Rage:
