@@ -2,7 +2,8 @@ class_name Player
 extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
-## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health), Ausdauer (Stamina) und Rage.
+## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health), Ausdauer (Stamina), Rage und
+## die Flüche der Hofmagier (Curses: Verlangsamung bremst das Laufen, nicht den Dash).
 ## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
 ## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
 ## einen Gegner trifft (stop_dash).
@@ -11,6 +12,7 @@ extends CharacterBody3D
 @onready var health: Health = $Health
 @onready var stamina: Stamina = $Stamina
 @onready var rage: Rage = $Rage
+@onready var curses: Curses = $Curses
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -38,6 +40,8 @@ func _ready() -> void:
 func setup_combat(enemies: EnemyManager) -> void:
 	sword.setup(self, camera_rig, enemies, stamina)
 	rage.setup(self, health, stamina, enemies)
+	curses.setup(health)
+	stamina.curses = curses
 	sword.parried.connect(rage.on_parried)
 
 
@@ -48,6 +52,7 @@ func reset_for_run() -> void:
 	health.reset()
 	stamina.reset()
 	rage.reset()
+	curses.reset()
 	sword.reset()
 
 
@@ -88,6 +93,7 @@ func _physics_process(delta: float) -> void:
 		speed *= lerpf(1.0, _backward_factor, input.y / input.length())
 	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo, Aufladen: stehen bleiben
 	speed *= rage.move_factor() # Rage: schneller
+	speed *= curses.move_factor() # Fluch der Magier: langsamer
 
 	var direction := Basis(Vector3.UP, camera_rig.get_yaw()) * Vector3(input.x, 0.0, input.y)
 	var rate := _acceleration if input != Vector2.ZERO else _deceleration

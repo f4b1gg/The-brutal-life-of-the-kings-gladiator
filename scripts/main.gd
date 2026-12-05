@@ -1,6 +1,7 @@
 extends Node3D
 ## Hauptszene: Arena, Spieler, Gegner, HUD (mit Kill-Zähler, Warnungen am Bildrand, Rage-Leiste und
-## rotem Rage-Bildrand), Warntöne, Pausenmenü (mit Test-Spielphasen) und Todesbildschirm.
+## rotem Rage-Bildrand, Magier-Anzeige, Flüchen und lila Fluch-Bildrand), Warntöne, Pausenmenü
+## (mit Test-Spielphasen) und Todesbildschirm. Flüche der Magier gehen an Player.curses.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
@@ -15,13 +16,16 @@ func _ready() -> void:
 	_player.setup_combat(_enemy_manager)
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
-	$HUD/StatusBars.setup(_player.health, _player.stamina, _player.rage)
+	$HUD/StatusBars.setup(_player.health, _player.stamina, _player.rage, _player.curses)
 	$HUD/RageVignette.setup(_player.rage)
+	$HUD/CurseVignette.setup(_player.curses)
+	$HUD/MageStatus.setup(_enemy_manager)
 	$HUD/CombatIndicator.setup(_player.sword)
 	$HUD/KillCounter.setup(_enemy_manager)
 	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig)
 	$AttackWarningSounds.setup(_enemy_manager)
 	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage, from_type))
+	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
 	_player.health.died.connect(_death_screen.open)
 	_death_screen.restart_requested.connect(start_run)
 	# Neue Test-Spielphase im Pausenmenü: frischer Run mit den Werten dieser Phase.

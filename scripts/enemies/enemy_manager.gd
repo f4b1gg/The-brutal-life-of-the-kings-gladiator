@@ -29,9 +29,19 @@ extends Node3D
 ## Wie viele gleichzeitig angreifen dürfen und wie viel ein Schlag abzieht, hängt von der
 ## Test-Spielphase ab (Settings.phase). Während des Konters ist der Spieler unverwundbar
 ## (defender.is_invulnerable()). roar(): Rage-Schrei wirft nahe Gegner zurück und betäubt sie.
+##
+## Hofmagier zaubern (Experiment, Fabi 2026-12-03, KONZEPT §12 #18): Jeder Magier bleibt alle paar
+## Sekunden stehen und lässt vor sich eine Kugel wachsen (_update_mages). Ist sie fertig, zählt die
+## Nahkampf-Regel (is_melee_engaged): Hat der Spieler gerade Gegner in seiner Nähe getroffen, segnet
+## der Magier die Rekruten um den Spieler (Buff: fury, haste oder armor, blauer Ring um die Brust).
+## Sonst verflucht er den Spieler (player_cursed, die Flüche wirken in scripts/player/curses.gd).
+## Ein Treffer am Magier oder der Rage-Schrei bricht den Zauber ab.
 
 enum Type { RECRUIT, MAGE }
 enum AttackState { IDLE, WINDUP, RECOVER, STUNNED }
+## Segen der Magier auf Rekruten. NONE = kein Segen.
+enum Buff { NONE = -1, FURY, HASTE, ARMOR }
+const BUFF_KEYS: Array[String] = ["fury", "haste", "armor"]
 
 ## Ein Gegner ist gestorben (für später: XP-Kugeln, Kill-Heal, Gunst).
 signal enemy_killed(type: int, world_pos: Vector3)
@@ -41,6 +51,10 @@ signal player_hit(damage: float, from_type: int, from_position: Vector3)
 signal attack_warned(world_pos: Vector3, parryable: bool)
 ## Ein Schlag wurde pariert, der Angreifer ist betäubt.
 signal attack_parried(world_pos: Vector3)
+## Ein Magier hat den Spieler verflucht (kind = Curses.Kind). Nicht ausweichbar.
+signal player_cursed(kind: int, from_position: Vector3)
+## Ein Magier hat einen Zauber fertig: blessing = Segen auf die Menge, sonst Fluch auf den Spieler.
+signal spell_cast(blessing: bool, from_position: Vector3)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -56,6 +70,9 @@ var warnings_sent := 0
 ## HP, die der letzte Aufruf von hit() tatsächlich abgezogen hat (für den Lebensraub im Rage).
 ## Überschüssiger Schaden an einem fast toten Gegner zählt nicht.
 var last_damage_dealt := 0.0
+## Für Tests: nächster Segen bzw. Fluch fest statt zufällig (-1 = zufällig).
+var forced_buff := -1
+var forced_curse := -1
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[Node3D] = []
@@ -73,6 +90,15 @@ var _ids := PackedInt32Array()
 var _bars: Array[GeometryInstance3D] = [] # HP-Leiste über dem Kopf
 var _ghosts := PackedFloat32Array() # HP-Stand, bis zu dem der weiße Schadens-Streifen reicht
 var _ghost_timers := PackedFloat32Array() # so lange bleibt der weiße Streifen noch stehen
+var _cast_left := PackedFloat32Array() # Magier: Restzeit des Zaubers (> 0 = zaubert gerade)
+var _cast_wait := PackedFloat32Array() # Magier: Wartezeit bis zum nächsten Zauber
+var _buffs := PackedInt32Array() # Buff (Segen) des Rekruten
+var _buff_left := PackedFloat32Array() # Restzeit des Segens
+var _orbs: Array[GeometryInstance3D] = [] # Zauber-Kugel vor dem Magier (sonst null)
+var _rings: Array[GeometryInstance3D] = [] # Segen-Ring um die Brust des Rekruten (sonst null)
+## Uhr der Gegner-Logik und wann der Spieler zuletzt einen Gegner in seiner Nähe getroffen hat.
+var _clock := 0.0
+var _last_melee_hit := -1000.0
 var _next_id := 1
 ## Tote Gegner, die gerade umkippen. Sie zählen nicht mehr als Gegner (kein Treffer, kein Schaden),
 ## ihr Modell geht erst nach dem Umkippen zurück in den Pool.
@@ -132,6 +158,23 @@ var _death_slide: float
 var _death_lie: float
 var _death_sink: float
 var _sink_depth: float
+var _melee_radius: float
+var _melee_window: float
+var _cast_time: float
+var _first_cast_wait: float
+var _cast_wait_min: float
+var _cast_wait_max: float
+var _interrupt_wait: float
+var _buff_radius: float
+var _buff_duration: float
+var _fury_factor: float
+var _haste_recover: float
+var _haste_speed: float
+var _armor_factor: float
+var _orb_start_scale: float
+var _bless_material: StandardMaterial3D
+var _curse_material: StandardMaterial3D
+var _ring_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -181,6 +224,20 @@ func _ready() -> void:
 	_death_sink = Balance.get_float("enemies.death.sink_time")
 	# Liegend ist der Körper so dick wie der Kopf: so tief sinkt er, bis er ganz verschwunden ist.
 	_sink_depth = Balance.get_float("enemy_size.head_radius") * 2.0 + _radius
+	_melee_radius = Balance.get_float("mage_spells.melee_radius")
+	_melee_window = Balance.get_float("mage_spells.melee_window")
+	_cast_time = Balance.get_float("mage_spells.cast_time")
+	_first_cast_wait = Balance.get_float("mage_spells.first_cooldown")
+	_cast_wait_min = Balance.get_float("mage_spells.cooldown_min")
+	_cast_wait_max = Balance.get_float("mage_spells.cooldown_max")
+	_interrupt_wait = Balance.get_float("mage_spells.interrupt_cooldown")
+	_buff_radius = Balance.get_float("mage_spells.buff_radius")
+	_buff_duration = Balance.get_float("mage_spells.buff_duration")
+	_fury_factor = Balance.get_float("mage_spells.fury.damage_factor")
+	_haste_recover = Balance.get_float("mage_spells.haste.recover_factor")
+	_haste_speed = Balance.get_float("mage_spells.haste.speed_factor")
+	_armor_factor = Balance.get_float("mage_spells.armor.damage_taken_factor")
+	_orb_start_scale = Balance.get_float("look.orb_start_scale")
 	_create_pool()
 
 
@@ -238,6 +295,12 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_bars.append(bar)
 	_ghosts.append(_max_hp[type])
 	_ghost_timers.append(0.0)
+	_cast_left.append(0.0)
+	_cast_wait.append(_first_cast_wait)
+	_buffs.append(Buff.NONE)
+	_buff_left.append(0.0)
+	_orbs.append(visual.get_node_or_null("Orb"))
+	_rings.append(visual.get_node_or_null("BuffRing"))
 	return _ids[_ids.size() - 1]
 
 
@@ -267,6 +330,18 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_bars[index] = _bars[last]
 	_ghosts[index] = _ghosts[last]
 	_ghost_timers[index] = _ghost_timers[last]
+	_cast_left[index] = _cast_left[last]
+	_cast_wait[index] = _cast_wait[last]
+	_buffs[index] = _buffs[last]
+	_buff_left[index] = _buff_left[last]
+	_orbs[index] = _orbs[last]
+	_rings[index] = _rings[last]
+	_cast_left.remove_at(last)
+	_cast_wait.remove_at(last)
+	_buffs.remove_at(last)
+	_buff_left.remove_at(last)
+	_orbs.remove_at(last)
+	_rings.remove_at(last)
 	_bars.remove_at(last)
 	_ghosts.remove_at(last)
 	_ghost_timers.remove_at(last)
@@ -290,6 +365,7 @@ func clear() -> void:
 	for entry in _dying:
 		_return_to_pool(entry["visual"], entry["type"])
 	_dying.clear()
+	_last_melee_hit = -1000.0 # neuer Run: noch kein Nahkampf
 
 
 ## Für Tests: Wie viele tote Gegner kippen gerade noch um?
@@ -369,6 +445,49 @@ func get_weapon_angle(index: int) -> float:
 
 func is_stunned(index: int) -> bool:
 	return _attack_states[index] == AttackState.STUNNED
+
+
+## Nahkampf-Regel der Magier: Hat der Spieler in den letzten melee_window Sekunden einen Gegner im
+## Umkreis von melee_radius Metern getroffen? Dann segnen die Magier die Menge, sonst verfluchen sie ihn.
+func is_melee_engaged() -> bool:
+	return _clock - _last_melee_hit <= _melee_window
+
+
+## Für Tests und Anzeigen (nur Magier): {"casting": zaubert gerade?, "progress": 0..1, "wait": Sekunden
+## bis zum nächsten Zauber, "orb_visible": Kugel zu sehen?, "blessing": Kugel blau (Segen)?}.
+func get_mage_info(index: int) -> Dictionary:
+	var orb := _orbs[index]
+	return {
+		"casting": _cast_left[index] > 0.0,
+		"progress": 1.0 - _cast_left[index] / _cast_time if _cast_left[index] > 0.0 else 0.0,
+		"wait": _cast_wait[index],
+		"orb_visible": orb != null and orb.visible,
+		"blessing": orb != null and orb.material_override == _bless_material,
+	}
+
+
+## Für Tests: Segen des Gegners (Buff, NONE = keiner) und ob sein blauer Ring zu sehen ist.
+func get_buff(index: int) -> int:
+	return _buffs[index]
+
+
+func is_buff_ring_visible(index: int) -> bool:
+	return _rings[index] != null and _rings[index].visible
+
+
+## Für Tests: Zauber dieses Magiers sofort beginnen lassen.
+func start_cast(index: int) -> void:
+	_cast_wait[index] = 0.0
+	_begin_cast(index)
+
+
+## Segnet einen Rekruten (Magier werden nicht gesegnet). Ein neuer Segen ersetzt den alten.
+func apply_buff(index: int, kind: int) -> void:
+	if _types[index] != Type.RECRUIT:
+		return
+	_buffs[index] = kind
+	_buff_left[index] = _buff_duration
+	_rings[index].visible = true
 
 
 # --- Treffer-Abfragen (vom Schwert benutzt). Alles auf dem Boden (x, z) gerechnet. ---
@@ -473,6 +592,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 	var dead := PackedInt32Array()
 	var fall_directions := {} # Index -> Richtung, in die der Tote umkippt (vom Treffer weg)
 	last_damage_dealt = 0.0
+	var player_pos := Vector2(player.global_position.x, player.global_position.z) if player != null else Vector2.ZERO
 	for k in indices.size():
 		var i := indices[k]
 		var origin := push_origins[0] if push_origins.size() == 1 else push_origins[k]
@@ -480,8 +600,16 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		if away.length_squared() > 0.000001:
 			_knockbacks[i] += away.normalized() * knockback
 		_velocities[i] = Vector2.ZERO
-		last_damage_dealt += clampf(damage, 0.0, maxf(0.0, _healths[i]))
-		_healths[i] -= damage
+		# Nahkampf-Regel: Treffer an einem Gegner in der Nähe des Spielers.
+		if player != null and _positions[i].distance_squared_to(player_pos) <= _melee_radius * _melee_radius:
+			_last_melee_hit = _clock
+		# Ein Treffer bricht den Zauber eines Magiers ab.
+		if _cast_left[i] > 0.0:
+			_cancel_cast(i, _interrupt_wait)
+		# Segen "armor": Der Rekrut nimmt weniger Schaden.
+		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0)
+		last_damage_dealt += clampf(taken, 0.0, maxf(0.0, _healths[i]))
+		_healths[i] -= taken
 		if _healths[i] <= 0.0:
 			dead.append(i)
 			fall_directions[i] = away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
@@ -514,6 +642,7 @@ func _return_to_pool(visual: Node3D, type: int) -> void:
 ## Normales Material (kein goldenes Aufblitzen) und Waffe in Ruhehaltung.
 func _reset_look(visual: Node3D, type: int) -> void:
 	_set_flash_look(visual, type, false)
+	_hide_spell_look(visual)
 	var arm := visual.get_node_or_null("Arm") as Node3D
 	if arm != null:
 		arm.rotation = Vector3(_arm_rest, 0.0, 0.0)
@@ -530,6 +659,7 @@ func _set_flash_look(visual: Node3D, type: int, on: bool) -> void:
 
 func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
 	_set_flash_look(visual, type, false)
+	_hide_spell_look(visual)
 	(visual.get_node("HealthBar") as Node3D).visible = false
 	var dir := Vector3(fall_direction.x, 0.0, fall_direction.y).normalized()
 	_dying.append({
@@ -584,6 +714,7 @@ func _update_bars(delta: float) -> void:
 
 
 func _update(delta: float) -> void:
+	_clock += delta
 	if player == null or _positions.is_empty():
 		return
 	var player_pos := Vector2(player.global_position.x, player.global_position.z)
@@ -604,6 +735,8 @@ func _update(delta: float) -> void:
 		_positions[i] += _velocities[i] * delta
 
 	_update_attacks(delta, player_pos)
+	_update_mages(delta, player_pos)
+	_update_buffs(delta)
 
 	for _iteration in _push_iterations:
 		_resolve_enemy_overlaps()
@@ -628,7 +761,9 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 				if _attack_timers[i] <= 0.0:
 					_set_flash(i, false)
 					_attack_states[i] = AttackState.RECOVER
-					_attack_timers[i] = _recover
+					# Segen "haste": schneller wieder bereit (Ausholen bleibt gleich lang, die Parade bleibt lesbar).
+					_attack_timers[i] = _recover * (_haste_recover if _buffs[i] == Buff.HASTE else 1.0)
+					_attack_lengths[i] = _attack_timers[i]
 					_strike(i, player_pos)
 			AttackState.RECOVER:
 				tokens_used += 1
@@ -722,11 +857,14 @@ func _strike(i: int, player_pos: Vector2) -> void:
 			_knockbacks[i] += away.normalized() * _parry_knockback
 		attack_parried.emit(from)
 		return
-	player_hit.emit(_recruit_damage * Settings.phase_float("enemy_damage"), _types[i], from)
+	var damage := _recruit_damage * Settings.phase_float("enemy_damage")
+	if _buffs[i] == Buff.FURY:
+		damage *= _fury_factor # Segen "fury"
+	player_hit.emit(damage, _types[i], from)
 
 
 ## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
-## "stun" Sekunden betäubt. Wer gerade ausholt, bricht ab.
+## "stun" Sekunden betäubt. Wer gerade ausholt oder zaubert, bricht ab.
 func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
 	for i in _positions.size():
 		var away := _positions[i] - center
@@ -736,6 +874,8 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
 		_knockbacks[i] += direction * push
 		_velocities[i] = Vector2.ZERO
 		_set_flash(i, false)
+		if _cast_left[i] > 0.0:
+			_cancel_cast(i, _interrupt_wait)
 		_attack_states[i] = AttackState.STUNNED
 		_attack_timers[i] = stun
 
@@ -764,11 +904,89 @@ func _update_pose(i: int, player_pos: Vector2) -> void:
 			var progress := 1.0 - _attack_timers[i] / _attack_lengths[i]
 			angle = lerpf(_arm_rest, _arm_raised, smoothstep(0.0, 0.7, progress))
 		AttackState.RECOVER:
-			var progress := 1.0 - _attack_timers[i] / _recover
+			var progress := 1.0 - _attack_timers[i] / _attack_lengths[i]
 			angle = lerpf(_arm_strike, _arm_rest, smoothstep(0.3, 1.0, progress))
 		AttackState.STUNNED:
 			angle = _arm_stunned
 	arm.rotation = Vector3(angle, 0.0, 0.0)
+
+
+# --- Hofmagier: Zauber, Segen, Flüche ---
+
+## Magier warten, zaubern (Kugel wächst) und entscheiden beim Fertigwerden: Segen oder Fluch.
+## Betäubte Magier (Rage-Schrei) warten, bis sie wieder bei sich sind.
+func _update_mages(delta: float, player_pos: Vector2) -> void:
+	var blessing := is_melee_engaged()
+	for i in _positions.size():
+		if _types[i] != Type.MAGE or _attack_states[i] == AttackState.STUNNED:
+			continue
+		if _cast_left[i] > 0.0:
+			_cast_left[i] -= delta
+			if _cast_left[i] <= 0.0:
+				_finish_cast(i, blessing, player_pos)
+			else:
+				_show_orb(i, 1.0 - _cast_left[i] / _cast_time, blessing)
+			continue
+		_cast_wait[i] -= delta
+		if _cast_wait[i] <= 0.0:
+			_begin_cast(i)
+
+
+func _begin_cast(i: int) -> void:
+	_cast_left[i] = _cast_time
+	_velocities[i] = Vector2.ZERO
+	_show_orb(i, 0.0, is_melee_engaged())
+
+
+func _cancel_cast(i: int, wait: float) -> void:
+	_cast_left[i] = 0.0
+	_cast_wait[i] = wait
+	if _orbs[i] != null:
+		_orbs[i].visible = false
+
+
+## Zauber fertig: im Nahkampf ein Segen für alle Rekruten um den Spieler, sonst ein Fluch auf ihn.
+func _finish_cast(i: int, blessing: bool, player_pos: Vector2) -> void:
+	_cancel_cast(i, randf_range(_cast_wait_min, _cast_wait_max))
+	var from := Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y)
+	if blessing:
+		var kind := forced_buff if forced_buff >= 0 else randi_range(0, BUFF_KEYS.size() - 1)
+		var radius_sq := _buff_radius * _buff_radius
+		for j in _positions.size():
+			if _types[j] == Type.RECRUIT and _positions[j].distance_squared_to(player_pos) <= radius_sq:
+				apply_buff(j, kind)
+	else:
+		var kind := forced_curse if forced_curse >= 0 else randi_range(0, Curses.KEYS.size() - 1)
+		player_cursed.emit(kind, from)
+	spell_cast.emit(blessing, from)
+
+
+## Kugel vor dem Magier: wächst mit dem Zauber, blau = Segen, lila = Fluch (wechselt live mit der Regel).
+func _show_orb(i: int, progress: float, blessing: bool) -> void:
+	var orb := _orbs[i]
+	if orb == null:
+		return
+	orb.visible = true
+	orb.scale = Vector3.ONE * lerpf(_orb_start_scale, 1.0, progress)
+	orb.material_override = _bless_material if blessing else _curse_material
+
+
+func _update_buffs(delta: float) -> void:
+	for i in _positions.size():
+		if _buffs[i] == Buff.NONE:
+			continue
+		_buff_left[i] -= delta
+		if _buff_left[i] <= 0.0:
+			_buffs[i] = Buff.NONE
+			_buff_left[i] = 0.0
+			_rings[i].visible = false
+
+
+func _hide_spell_look(visual: Node3D) -> void:
+	for node_name in ["Orb", "BuffRing"]:
+		var node := visual.get_node_or_null(node_name) as Node3D
+		if node != null:
+			node.visible = false
 
 
 ## Wunsch-Geschwindigkeit: Ziel (Spieler bzw. Abstand halten) plus sanftes Wegschieben von Nachbarn.
@@ -818,7 +1036,11 @@ func _steer(i: int, player_pos: Vector2) -> Vector2:
 ## und dabei der Menge ausweichen (Fabi: Magier stehen nie in der Gruppe, sondern dahinter).
 func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 	var speed: float = _speeds[_types[i]]
+	if _buffs[i] == Buff.HASTE:
+		speed *= _haste_speed # Segen "haste"
 	if _types[i] == Type.MAGE:
+		if _cast_left[i] > 0.0:
+			return Vector2.ZERO # Beim Zaubern bleibt er stehen (ein Ziel für den Stoß-Dash).
 		var desired := Vector2.ZERO
 		if distance < _mage_min:
 			desired = -direction * speed
@@ -949,6 +1171,15 @@ func _create_pool() -> void:
 	_flash_material.emission_enabled = true
 	_flash_material.emission = Balance.get_color("look.attack_flash_color")
 	_flash_material.emission_energy_multiplier = Balance.get_float("look.attack_flash_energy")
+	_bless_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.orb_energy"))
+	_curse_material = _glow_material(Balance.get_color("look.curse_color"), Balance.get_float("look.orb_energy"))
+	_ring_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.buff_ring_energy"))
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = Balance.get_float("look.orb_radius")
+	orb_mesh.height = orb_mesh.radius * 2.0
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = _radius + Balance.get_float("look.buff_ring_gap")
+	ring_mesh.outer_radius = ring_mesh.inner_radius + Balance.get_float("look.buff_ring_thickness")
 
 	var setup_per_type := {
 		Type.RECRUIT: ["Recruit", "look.recruit_color", "enemies.pool_size.recruit"],
@@ -989,6 +1220,25 @@ func _create_pool() -> void:
 				weapon.material_override = _weapon_material
 				weapon.position.z = -weapon_length * 0.5
 				arm.add_child(weapon)
+				# Blauer Ring um die Brust, solange ein Magier ihn gesegnet hat.
+				var ring := MeshInstance3D.new()
+				ring.name = "BuffRing"
+				ring.mesh = ring_mesh
+				ring.material_override = _ring_material
+				ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ring.position.y = Balance.get_float("look.buff_ring_height")
+				ring.visible = false
+				root.add_child(ring)
+			else:
+				# Zauber-Kugel vor dem Magier (wächst beim Zaubern).
+				var orb := MeshInstance3D.new()
+				orb.name = "Orb"
+				orb.mesh = orb_mesh
+				orb.material_override = _curse_material
+				orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				orb.position = Balance.get_vec3("look.orb_offset")
+				orb.visible = false
+				root.add_child(orb)
 			var bar := MeshInstance3D.new()
 			bar.name = "HealthBar"
 			bar.mesh = bar_mesh
@@ -1000,6 +1250,17 @@ func _create_pool() -> void:
 			bar.visible = false
 			root.add_child(bar)
 			_pool[type].append(root)
+
+
+## Leuchtendes, unbeleuchtetes Material (Kugeln und Ringe der Magier sollen auch im Schatten auffallen).
+func _glow_material(color: Color, energy: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = energy
+	return mat
 
 
 func _health_bar_material() -> ShaderMaterial:

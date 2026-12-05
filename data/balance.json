@@ -59,6 +59,27 @@
     "strike_gap": 0.4
   },
 
+  "mage_spells": {
+    "_hinweis": "Hofmagier zaubern (Fabi 2026-12-03, KONZEPT §12 #18, Experiment). Jeder Magier wirkt alle cooldown_min bis cooldown_max Sekunden einen Zauber (der erste nach first_cooldown). Dafür bleibt er cast_time Sekunden stehen, vor ihm wächst eine Kugel. Erst beim Fertigwerden entscheidet sich, was passiert: Hat der Spieler in den letzten melee_window Sekunden einen Gegner im Umkreis von melee_radius Metern getroffen (Nahkampf), segnet der Magier die Rekruten im Umkreis buff_radius um den Spieler (Kugel blau). Sonst verflucht er den Spieler (Kugel lila, nicht ausweichbar). Ein Treffer am Magier oder der Rage-Schrei bricht den Zauber ab, danach wartet er interrupt_cooldown Sekunden.",
+    "melee_radius": 5.0,
+    "melee_window": 3.0,
+    "cast_time": 1.5,
+    "first_cooldown": 2.0,
+    "cooldown_min": 4.0,
+    "cooldown_max": 6.0,
+    "interrupt_cooldown": 2.5,
+    "buff_radius": 6.0,
+    "buff_duration": 6.0,
+    "_segen": "Segen auf Rekruten (zufällig einer pro Zauber). fury: Schaden ×damage_factor. haste: Erholung nach dem Schlag ×recover_factor (schneller nachschlagen) und Laufen ×speed_factor. armor: erlittener Schaden ×damage_taken_factor. Ausholen und goldenes Aufblitzen bleiben gleich lang (Parade bleibt lesbar).",
+    "fury": { "damage_factor": 1.5 },
+    "haste": { "recover_factor": 0.5, "speed_factor": 1.25 },
+    "armor": { "damage_taken_factor": 0.6 },
+    "_fluch": "Flüche auf den Spieler (zufällig einer pro Zauber, ein neuer Fluch derselben Art startet die Zeit neu). burn: damage_per_second Schaden über Zeit (kann Rage auslösen). slow: Laufen ×move_factor (der Stoß-Dash bleibt schnell, damit kann man fliehen). exhaust: Ausdauer lädt ×stamina_regen_factor (wer wegrennt, lädt nicht auf).",
+    "burn": { "duration": 5.0, "damage_per_second": 3.0 },
+    "slow": { "duration": 4.0, "move_factor": 0.6 },
+    "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 }
+  },
+
   "parry": {
     "_hinweis": "KONZEPT §3 Parade und Konter. Leertaste: Parierfenster window Sekunden, gilt für den Bogen arc_deg vor dem Spieler (breiter als das Sichtfeld). Horden-Regel: Im Fenster wird jeder Nahkampftreffer von vorne pariert. Fehlparade: fail_recover Sekunden kein Angriff und nur fail_move_factor Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.",
     "window": 0.25,
@@ -133,6 +154,12 @@
     "hp_color": "#c0392b",
     "stamina_color": "#d4a017",
     "bar_back_color": "#00000099",
+    "spells": {
+      "_hinweis": "Anzeigen zu den Magiern: oben in der Mitte, was die Magier gerade tun (nur wenn welche leben), über der Rage-Leiste die aktiven Flüche mit Restzeit. Beim Fluch blitzt der Bildrand lila auf (curse_flash, blendet in curse_flash_time aus), beim Brennen bleibt er schwach (burn_glow).",
+      "mode_font_size": 20, "mode_top_px": 58.0, "curse_font_size": 16, "curse_gap_px": 22.0,
+      "curse_flash": 0.6, "curse_flash_time": 0.5, "burn_glow": 0.2,
+      "text_outline_px": 6, "text_outline_color": "#000000"
+    },
     "rage": {
       "_hinweis": "Rage-Leiste über der HP-Leiste. Bereit = voll und dunkelrot mit Schrift, aktiv = leuchtend rot und läuft ab, Abklingen = grau und füllt sich. In der HP-Leiste markiert ein Strich die 20-%-Schwelle. Liegt das Leben im Abklingen unter der Schwelle, pulsiert die HP-Leiste (zurückziehen!). Roter Bildrand im Rage: vignette_strength, beim Ausbruch kurz vignette_burst, Herzschlag-Pulsieren mit heartbeat_hz.",
       "bar_height_px": 10.0, "font_size": 16, "label_gap_px": 4.0,
@@ -259,7 +286,7 @@
     "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Bis es Wellen (M4) und Level-ups (M5) gibt, simulieren die Phasen das Stärkerwerden. player_damage multipliziert jeden Schaden des Spielers (Tap, Cleave, Stoß, Konter), enemy_damage den Schaden der Gegner. Der Gegnerstrom hält höchstens max_alive Gegner gleichzeitig. max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Ein Klick auf eine Phase startet den Run neu. Beim Spielstart gilt immer default.",
     "default": "early",
     "order": ["early", "mid", "late"],
-    "early": { "player_damage": 1.0, "enemy_damage": 1.0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.0, "max_mages": 0, "max_tokens": 4 },
+    "early": { "player_damage": 1.0, "enemy_damage": 1.0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 4 },
     "mid": { "player_damage": 2.5, "enemy_damage": 1.5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 4 },
     "late": { "player_damage": 5.0, "enemy_damage": 2.0, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 4 }
   },
@@ -276,6 +303,10 @@
 
   "look": {
     "roughness": 0.9,
+    "_zauber": "Magier-Kugel (vor dem Magier auf Brusthöhe, wächst von orb_start_scale auf 1) und Segen-Ring um die Brust gesegneter Rekruten. Blau = Segen, Lila = Fluch. Rot und Gold sind für Angriffs-Warnungen reserviert.",
+    "orb_radius": 0.22, "orb_offset": [0.0, 1.35, -0.5], "orb_start_scale": 0.3, "orb_energy": 3.0,
+    "bless_color": "#3fa9ff", "curse_color": "#b24bff",
+    "buff_ring_height": 1.15, "buff_ring_gap": 0.04, "buff_ring_thickness": 0.09, "buff_ring_energy": 2.5,
     "floor_color": "#c9b08a",
     "floor_noise_frequency": 0.02,
     "floor_noise_size_px": 512,

@@ -6,10 +6,12 @@ extends Control
 ##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
 ## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
 ## während des Abklingens darunter, pulsiert die HP-Leiste: Rage kann nicht retten, zurückziehen!
+## Darüber stehen die aktiven Flüche der Hofmagier mit Restzeit (lila), z. B. "Burning 4s".
 
 var _health: Health
 var _stamina: Stamina
 var _rage: Rage
+var _curses: Curses
 var _margin: float
 var _width: float
 var _hp_height: float
@@ -34,10 +36,22 @@ func _ready() -> void:
 	_back_color = Balance.get_color("hud.bar_back_color")
 
 
-func setup(health: Health, stamina: Stamina, rage: Rage) -> void:
+func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null) -> void:
 	_health = health
 	_stamina = stamina
 	_rage = rage
+	_curses = curses
+
+
+## Für Tests: die Zeilen, die gerade als aktive Flüche angezeigt werden.
+func get_curse_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	if _curses == null:
+		return lines
+	for kind in Curses.KEYS.size():
+		if _curses.is_active(kind):
+			lines.append(Texts.t("curse_" + Curses.KEYS[kind]).format({"seconds": ceili(_curses.time_left(kind))}))
+	return lines
 
 
 ## Für Tests: was die Rage-Leiste gerade zeigt ("ready", "active" oder "cooldown"), wie voll sie ist
@@ -74,6 +88,13 @@ func _draw() -> void:
 	var text_pos := Vector2(rage_rect.position.x, rage_rect.position.y - Balance.get_float("hud.rage.label_gap_px"))
 	draw_string_outline(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.rage.text_outline_px"), Balance.get_color("hud.rage.text_outline_color"))
 	draw_string(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_color("hud.rage.text_color"))
+	# Flüche über der Rage-Schrift, der neueste oben.
+	var curse_size := Balance.get_int("hud.spells.curse_font_size")
+	var curse_pos := text_pos
+	for line in get_curse_lines():
+		curse_pos.y -= Balance.get_float("hud.spells.curse_gap_px")
+		draw_string_outline(font, curse_pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
+		draw_string(font, curse_pos, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_color("look.curse_color"))
 
 
 func _rage_look() -> String:
