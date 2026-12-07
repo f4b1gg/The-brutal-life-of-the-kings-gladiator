@@ -2,6 +2,7 @@ class_name Health
 extends Node
 ## Lebenspunkte des Spielers (KONZEPT §3: 100 HP).
 ## Heilen kann man nur im Rage (Lebensraub, scripts/player/rage.gd), dafür gibt es heal().
+## Die Level-up-Karte "Max HP" hebt das Maximum (raise_maximum), ein neuer Run setzt es zurück.
 
 signal changed(current: float, maximum: float)
 signal died
@@ -34,10 +35,21 @@ func heal(amount: float) -> void:
 	changed.emit(current, maximum)
 
 
+## Karte "Max HP": Maximum und aktuelles Leben steigen um "amount".
+func raise_maximum(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	maximum += amount
+	if current > 0.0:
+		current += amount
+	changed.emit(current, maximum)
+
+
 func is_alive() -> bool:
 	return current > 0.0
 
 
 func reset() -> void:
+	maximum = Balance.get_float("player.max_hp")
 	current = maximum
 	changed.emit(current, maximum)

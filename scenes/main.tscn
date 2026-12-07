@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://scripts/enemies/wave_spawner.gd" id="8_waves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="9_death"]
 [ext_resource type="Script" path="res://scripts/audio/attack_warning_sounds.gd" id="10_warnings"]
+[ext_resource type="Script" path="res://scripts/pickups/xp_orbs.gd" id="11_orbs"]
+[ext_resource type="Script" path="res://scripts/ui/level_up_screen.gd" id="12_levelup"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.36, 0.53, 0.78, 1)
@@ -49,11 +51,19 @@ script = ExtResource("8_waves")
 [node name="EndlessSpawner" type="Node" parent="."]
 script = ExtResource("7_spawner")
 
+[node name="XpOrbs" type="Node3D" parent="."]
+script = ExtResource("11_orbs")
+
 [node name="Player" parent="." instance=ExtResource("4_player")]
 
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("6_pause")]
+
+[node name="LevelUpScreen" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 15
+script = ExtResource("12_levelup")
 
 [node name="DeathScreen" parent="." instance=ExtResource("9_death")]
 

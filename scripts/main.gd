@@ -5,6 +5,8 @@ extends Node3D
 ## Fällt die Gunst des Publikums auf 0, schockt der König den Gladiator: Todesbildschirm mit eigenem Text.
 ## Gegner kommen in Wellen (WaveSpawner, M4). Jede neue Welle gibt der Gunst wieder Schonzeit.
 ## Ein Speer-Ansturm wirft den Spieler zurück (player_knocked → Player.knock_back).
+## Level-ups (M5): Tote Gegner lassen XP-Kugeln fallen (XpOrbs), die XP-Leiste steht unten am Rand,
+## bei jedem Level-up pausiert die Kartenwahl (LevelUpScreen) das Spiel.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
@@ -16,6 +18,7 @@ extends Node3D
 func _ready() -> void:
 	_enemy_manager.setup(_player, $Arena)
 	$WaveSpawner.setup(_enemy_manager, $Arena)
+	$XpOrbs.setup(_enemy_manager, _player)
 	$EndlessSpawner.setup(_enemy_manager, $Arena)
 	_player.setup_combat(_enemy_manager)
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
@@ -26,6 +29,8 @@ func _ready() -> void:
 	$HUD/MageStatus.setup(_enemy_manager)
 	$HUD/FavorBar.setup(_player.favor)
 	$HUD/WaveDisplay.setup($WaveSpawner)
+	$HUD/XpBar.setup(_player.experience)
+	$LevelUpScreen.setup(_player.experience, _player.upgrades)
 	$HUD/CombatIndicator.setup(_player.sword)
 	$HUD/KillCounter.setup(_enemy_manager)
 	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig)
@@ -49,6 +54,8 @@ func start_run() -> void:
 	_enemy_manager.clear()
 	$WaveSpawner.reset()
 	$EndlessSpawner.reset()
+	$XpOrbs.clear()
+	$LevelUpScreen.reset()
 	_player.reset_for_run()
 	$HUD/KillCounter.reset()
 	$HUD/WaveDisplay.reset()

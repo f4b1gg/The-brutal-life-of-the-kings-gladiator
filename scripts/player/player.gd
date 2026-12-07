@@ -10,6 +10,8 @@ extends CharacterBody3D
 ## einen Gegner trifft (stop_dash).
 ## Rückstoß (knock_back): Ein Speer-Ansturm wirft den Spieler ein Stück weg. Währenddessen zählt
 ## WASD nicht, ein laufender Stoß-Dash bricht ab.
+## Level-ups (M5): Experience zählt die XP, Upgrades hält die gewählten Karten. Die Karte
+## "Running Speed" macht das Laufen schneller (nicht den Dash).
 
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
@@ -17,6 +19,8 @@ extends CharacterBody3D
 @onready var rage: Rage = $Rage
 @onready var curses: Curses = $Curses
 @onready var favor: Favor = $Favor
+@onready var experience: Experience = $Experience
+@onready var upgrades: Upgrades = $Upgrades
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -50,6 +54,8 @@ func setup_combat(enemies: EnemyManager) -> void:
 	favor.setup(enemies, sword)
 	stamina.curses = curses
 	stamina.favor = favor
+	stamina.upgrades = upgrades
+	upgrades.setup(health, stamina)
 	sword.parried.connect(rage.on_parried)
 
 
@@ -58,6 +64,9 @@ func reset_for_run() -> void:
 	stop_dash()
 	_knock_left = 0.0
 	_move_to_spawn()
+	# Erst die Karten zurücksetzen, dann HP und Ausdauer (ihr Maximum hängt an den Karten).
+	upgrades.reset()
+	experience.reset()
 	health.reset()
 	stamina.reset()
 	rage.reset()
@@ -118,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo, Aufladen: stehen bleiben
 	speed *= rage.move_factor() # Rage: schneller
 	speed *= curses.move_factor() # Fluch der Magier: langsamer
+	speed *= 1.0 + upgrades.bonus("move_speed") # Level-up-Karte "Running Speed"
 
 	var direction := Basis(Vector3.UP, camera_rig.get_yaw()) * Vector3(input.x, 0.0, input.y)
 	var rate := _acceleration if input != Vector2.ZERO else _deceleration

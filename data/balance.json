@@ -231,6 +231,11 @@
       "top_px": 14.0, "font_size": 26, "burst_font_size": 22, "burst_gap_px": 12.0,
       "burst_window": 0.35, "burst_show_time": 1.2,
       "color": "#ffffff", "burst_color": "#ffb52e", "outline_px": 6
+    },
+    "xp": {
+      "_hinweis": "XP-Leiste (M5, KONZEPT §4): dünn am unteren Bildrand über die ganze Breite, rechts darüber das Level. Nach einem Level-up blinkt sie flash_time Sekunden hell.",
+      "height_px": 6.0, "color": "#5dff86", "back_color": "#00000080", "flash_color": "#ffffff", "flash_time": 0.6,
+      "font_size": 18, "label_right_px": 24.0, "label_gap_px": 8.0, "text_color": "#c4ff7a", "outline_px": 5
     }
   },
 
@@ -336,8 +341,41 @@
     "next_at_alive_fraction": 0.1,
     "max_alive": 60,
     "spawn_inset": 1.5,
-    "_phase": "Bis es Level-ups gibt (M5), wächst die Stärke des Spielers mit der Welle: phase_by_wave nennt die Test-Phase pro Welle (Welle 1 = erster Eintrag). Die Phasen-Knöpfe im Pausenmenü starten einen neuen Run bei der ersten Welle dieser Phase.",
+    "_phase": "Die Stärke des Spielers wächst mit der Welle: phase_by_wave nennt die Test-Phase pro Welle (Welle 1 = erster Eintrag). Das bleibt auch mit den Level-ups aus M5, weil die Karten bisher keinen Grundschaden geben (KONZEPT §12 #23). Die Phasen-Knöpfe im Pausenmenü starten einen neuen Run bei der ersten Welle dieser Phase.",
     "phase_by_wave": ["early", "early", "early", "mid", "mid", "mid", "late", "late"]
+  },
+
+  "xp": {
+    "_hinweis": "M5 (KONZEPT §3 Level-up): Tote Gegner lassen XP-Kugeln fallen (per_enemy). Kugeln im Sammelradius (pickup_radius, Karte \"Sammelradius\" +0,8 m pro Stufe) fliegen zum Spieler (fly_speed_start, beschleunigt mit fly_acceleration bis fly_speed_max) und zählen ab collect_distance. Ein Level-up kostet level_base + level_step × (Level − 1) XP. KONZEPT nennt 5 + 4 × (L − 1); mit 4 gäben alle 8 Wellen (588 XP) ca. 16 Level-ups, mit 6 sind es 13 (bis Welle 6: 10), passend zum Ziel 10–12 pro Run.",
+    "per_enemy": {"recruit": 1, "shield": 4, "spear": 3, "mage": 3},
+    "level_base": 5.0,
+    "level_step": 6.0,
+    "pickup_radius": 2.0,
+    "collect_distance": 0.6,
+    "fly_speed_start": 4.0,
+    "fly_acceleration": 40.0,
+    "fly_speed_max": 22.0,
+    "_kugel": "Aussehen: kleine Kugel (Wert unter big_from) oder große, grün leuchtend, schweben auf float_height und wippen leicht (bob_*). Beim Fallenlassen springen sie kurz hoch (pop_*) und landen im Umkreis scatter_radius um den toten Gegner. pool_size = so viele Kugeln liegen höchstens herum, danach wandert der Wert in die nächste Kugel.",
+    "pool_size": 300,
+    "small_radius": 0.11, "big_radius": 0.19, "big_from": 3,
+    "small_color": "#3ddc6a", "big_color": "#b6f25a", "energy": 1.0,
+    "float_height": 0.45, "bob_height": 0.06, "bob_hz": 0.8,
+    "pop_height": 0.7, "pop_time": 0.35, "scatter_radius": 0.5,
+    "chest_height": 1.0
+  },
+
+  "level_up": {
+    "_hinweis": "Kartenwahl beim Level-up (M5): 3 Karten aus data/upgrades.csv, das Spiel pausiert. Mindestens eine Karte der Kategorie werte und eine waffe (oder verhalten, ab M6), der Rest nach gewicht zufällig. Ausgeschöpfte Karten (max_stufe erreicht) kommen nicht mehr. input_delay: so lange nach dem Öffnen zählen Klicks und Tasten noch nicht (wer gerade kämpft, wählt sonst aus Versehen). fade_time = Einblenden.",
+    "cards": 3,
+    "input_delay": 0.45,
+    "fade_time": 0.2,
+    "card_width_px": 260.0, "card_height_px": 230.0, "card_gap_px": 24.0,
+    "title_font_size": 46, "level_font_size": 22, "hint_font_size": 17,
+    "card_title_font_size": 24, "card_text_font_size": 17, "card_rank_font_size": 15, "card_key_font_size": 20,
+    "dim_color": "#000000a0", "title_color": "#c4ff7a", "hint_color": "#d9d9d9", "rank_color": "#bfbfbf",
+    "card_back_color": "#141417f2", "card_hover_color": "#24211cfa", "card_border_color": "#59595f", "card_disabled_border_color": "#404045",
+    "card_padding_px": 16.0, "spacing_px": 14.0, "outline_px": 6,
+    "werte_color": "#8fb8de", "waffe_color": "#ff9a3c", "verhalten_color": "#d58cff"
   },
 
   "phases": {

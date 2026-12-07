@@ -15,7 +15,9 @@ var _frame_drawn := false
 ## invulnerable = true: Der Spieler nimmt keinen Schaden (für Tests ohne Tod).
 ## favor = true: Gunst des Publikums aktiv (sinkt, füllt sich, Schock bei 0). Standard aus, damit
 ## lange Tests nicht am Schock enden und kein Geschenk die Schadenswerte verändert.
-func load_main(spawner_enabled: bool = true, invulnerable: bool = false, favor: bool = false) -> Node:
+## leveling = true: Tote Gegner lassen XP-Kugeln fallen (M5). Standard aus, damit keine Kartenwahl
+## mitten im Test das Spiel pausiert und keine Karte die Werte verändert.
+func load_main(spawner_enabled: bool = true, invulnerable: bool = false, favor: bool = false, leveling: bool = false) -> Node:
 	Settings.autotest = true
 	Settings.use_defaults() # unabhängig davon, was der Spieler im Pausenmenü eingestellt hat
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -24,6 +26,7 @@ func load_main(spawner_enabled: bool = true, invulnerable: bool = false, favor: 
 	main.get_node("EndlessSpawner").enabled = false
 	main.get_node("Player/Health").invulnerable = invulnerable
 	main.get_node("Player/Favor").enabled = favor
+	main.get_node("XpOrbs").enabled = leveling
 	return main
 
 

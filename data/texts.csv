@@ -10,7 +10,7 @@ debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, shields {sh
 kill_counter,Kills {kills}
 kill_burst,+{count}
 pause_phase,Test phase
-pause_phase_hint,Starts a new run at the first wave of that part (your strength follows the wave until there are level-ups).
+pause_phase_hint,Starts a new run at the first wave of that part. Your base damage follows the wave (test stand-in until there are damage cards).
 phase_early,Early
 phase_mid,Mid
 phase_late,Late
@@ -33,3 +33,27 @@ wave_label,Wave {wave}/{count}   {time}
 wave_banner,WAVE {wave}
 wave_final_banner,The Giant's gate opens...
 wave_final,All waves survived
+level_up_title,LEVEL UP
+level_up_level,Level {level}
+level_up_hint,Choose a card: click it or press 1 / 2 / 3
+level_up_rank,Rank {rank}/{max}
+level_up_category_werte,STAT
+level_up_category_waffe,WEAPON
+level_up_category_verhalten,BEHAVIOR
+xp_level,LV {level}
+card_max_hp,Max HP
+card_max_hp_desc,+{value} max HP (and heals {value})
+card_max_stamina,Max Stamina
+card_max_stamina_desc,+{value} max stamina
+card_stamina_regen,Stamina Regeneration
+card_stamina_regen_desc,+{value} stamina per second
+card_move_speed,Running Speed
+card_move_speed_desc,+{percent}% running speed
+card_tap_speed,Tap Speed
+card_tap_speed_desc,+{percent}% tap attack speed
+card_pickup_radius,Pickup Radius
+card_pickup_radius_desc,Collect XP orbs from {value} m further away
+card_cleave_radius,Cleave Radius
+card_cleave_radius_desc,+{value} m cleave radius
+card_cleave_damage,Cleave Damage
+card_cleave_damage_desc,+{percent}% cleave damage

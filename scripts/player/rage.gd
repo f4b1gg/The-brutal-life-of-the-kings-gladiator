@@ -31,6 +31,7 @@ var _player: Node3D
 var _health: Health
 var _stamina: Stamina
 var _enemies: EnemyManager
+var _last_hp := INF # Leben beim letzten Signal: Rage zündet nur, wenn es gesunken ist
 
 
 func setup(player: Node3D, health: Health, stamina: Stamina, enemies: EnemyManager) -> void:
@@ -89,7 +90,10 @@ func on_parried() -> void:
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
-	if state == State.READY and current > 0.0 and current <= maximum * get_threshold():
+	# Nur ein Treffer (Leben sinkt) zündet Rage, nicht die Level-up-Karte "Max HP" (Leben steigt).
+	var dropped := current < _last_hp
+	_last_hp = current
+	if dropped and state == State.READY and current > 0.0 and current <= maximum * get_threshold():
 		_start()
 
 
@@ -109,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.ACTIVE:
 			# Ausdauer lädt im Rage schneller (zusätzlich zur normalen Regeneration).
-			var extra := Balance.get_float("stamina.regen_per_second") * (Balance.get_float("rage.stamina_regen_factor") - 1.0)
+			var extra := _stamina.base_regen() * (Balance.get_float("rage.stamina_regen_factor") - 1.0)
 			_stamina.current = minf(_stamina.maximum, _stamina.current + extra * delta)
 			time_left -= delta
 			if time_left <= 0.0:

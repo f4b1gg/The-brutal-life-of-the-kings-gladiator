@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/player/rage.gd" id="6_rage"]
 [ext_resource type="Script" path="res://scripts/player/curses.gd" id="7_curses"]
 [ext_resource type="Script" path="res://scripts/player/favor.gd" id="8_favor"]
+[ext_resource type="Script" path="res://scripts/player/experience.gd" id="9_experience"]
+[ext_resource type="Script" path="res://scripts/player/upgrades.gd" id="10_upgrades"]
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
@@ -30,3 +32,9 @@ script = ExtResource("7_curses")
 
 [node name="Favor" type="Node" parent="."]
 script = ExtResource("8_favor")
+
+[node name="Experience" type="Node" parent="."]
+script = ExtResource("9_experience")
+
+[node name="Upgrades" type="Node" parent="."]
+script = ExtResource("10_upgrades")

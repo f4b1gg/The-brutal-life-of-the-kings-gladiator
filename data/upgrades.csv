@@ -1,0 +1,9 @@
+id,name,kategorie,waffe_tag,wert_pro_stufe,max_stufe,gewicht
+max_hp,card_max_hp,werte,alle,20,5,10
+max_stamina,card_max_stamina,werte,alle,20,5,10
+stamina_regen,card_stamina_regen,werte,alle,1.5,5,10
+move_speed,card_move_speed,werte,alle,0.06,5,10
+tap_speed,card_tap_speed,werte,alle,0.1,5,10
+pickup_radius,card_pickup_radius,werte,alle,0.8,3,6
+cleave_radius,card_cleave_radius,waffe,schwert,0.4,5,10
+cleave_damage,card_cleave_damage,waffe,schwert,0.15,5,10

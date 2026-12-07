@@ -76,3 +76,4 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-07 | **Lautstärke-Regler** im Pausenmenü (Effekte), damit man Töne selbst leiser stellen kann (Fabi fand den Warnton unerträglich) | M8, evtl. früher |
 | 2026-12-07 | Echter Kill-Ton: dumpfer Treffer und Fall statt Piepen, leise, bei vielen Kills auf einmal nur einmal | Juice (M8) |
 | 2026-12-07 | Speerkämpfer: Kampfschrei beim Speer-Senken, Staubspur im Ansturm (KONZEPT Juice 10). Der gesenkte Speer verschwindet von vorne im goldenen Körper, ein heller Speer-Spitzen-Glanz würde helfen | Juice (M8) |
+| 2026-12-07 | XP-Kugeln: leiser Einsammel-Ton (Tonhöhe steigt, wenn man viele schnell hintereinander sammelt), kurzes Aufleuchten der XP-Leiste pro Kugel, Kartenwahl mit Einblend-Animation und Klang | Juice (M8) |

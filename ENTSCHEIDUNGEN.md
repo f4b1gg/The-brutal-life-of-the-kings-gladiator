@@ -113,6 +113,10 @@
 | 2026-12-07 | (Experiment, M4) **Test-Phase folgt der Welle** (1–3 Early, 4–6 Mid, 7–8 Late), Phasen-Knöpfe starten einen Run bei Welle 1/4/7 | Bis M5 gibt es keine Level-ups. In Early (Tap 20, Rekrut 100 HP) wären Welle 6–8 nicht zu schaffen. So bleiben die Knöpfe nützlich: „Wie fühlt sich die Mitte des Runs an?“ | Phase bleibt, wie im Menü gewählt, für alle Wellen |
 | 2026-12-07 | (M4) Welle vorbei bei ≤ 10 % lebend **und alle ihre Gegner schon da**, oder nach 70 s | Sonst endet eine Welle, bevor ihre späten Gruppen kommen, und die Gruppen der alten Welle mischen sich mit der neuen | Nur ≤ 10 % |
 | 2026-12-07 | **Warnton tiefer, weicher und leiser**, höchstens ein Ton pro 0,3 s (294/392 Hz statt 620/1040 Hz, reiner Sinus, −18 dB statt −4 dB) | Fabi: „unerträglich für die Ohren“ (er nannte es Kill-Sound, einen Kill-Ton gibt es aber nicht, es war der Warnton, der in der Menge ständig piepte). Die Pfeile am Bildrand zeigen weiter jeden Angreifer | Ton ganz abschalten |
+| 2026-12-07 | (Experiment, M5) **Level-up kostet `5 + 6 × (L − 1)` XP** statt `+ 4` | Alle 8 Wellen geben 588 XP: mit 4 wären es ca. 16 Level-ups, mit 6 sind es 13 (bis Welle 6: 10). KONZEPT-Ziel 10–12, und nicht jede Kugel wird eingesammelt | `5 + 4 × (L − 1)` (16 Level-ups) |
+| 2026-12-07 | (Experiment, M5) **Kartenwahl:** Klick oder Taste 1/2/3, die ersten 0,45 s zählt keine Eingabe, die Karten nehmen keinen Tastatur-Fokus (Leertaste = Parade wählt nichts). Ist das Pausenmenü offen, wartet die Kartenwahl. Alle Karten ausgeschöpft = Level-up ohne Auswahl | Im Kampf wird ständig geklickt, sonst nimmt man aus Versehen die mittlere Karte | Sofort wählbar |
+| 2026-12-07 | (Experiment, M5) **XP-Kugeln:** Sammelradius 2 m, fliegen beschleunigt zum Spieler, schweben auf 0,45 m. Ein MultiMesh für alle (höchstens 300, danach wandert der Wert in die nächste Kugel). Karte „Max-HP“ heilt die +20 mit, zündet aber keine Rage (Rage zündet nur, wenn das Leben sinkt) | KONZEPT nennt keinen Grund-Sammelradius; 2 m = etwas mehr als die Tap-Reichweite, Kills vor einem landen sofort | Kugeln einzeln als Knoten |
+| 2026-12-07 | (Experiment, M5) **Test-Phasen bleiben** und geben weiter den Spieler-Schaden pro Welle vor. Die Karten kommen obendrauf | Die Karten aus KONZEPT geben keinen Grundschaden, Welle 8 wäre mit 20 pro Tap nicht zu schaffen. Entscheidung offen in KONZEPT §12 #23 | Phasen abschalten, sobald es Level-ups gibt |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
@@ -124,4 +128,5 @@
 | Rekruten-Schwert, goldenes Aufblitzen, Bildrand-Pfeile, Treffer-Bogen | per Code (`scripts/enemies/enemy_manager.gd`, `scripts/ui/threat_indicator.gd`) | – | nein |
 | Warnton (Platzhalter, seit 2026-12-07 tiefer und leiser) | per Code erzeugte Sinustöne (`scripts/audio/attack_warning_sounds.gd`) | – | nein |
 | Schildträger (Brett-Schild), Speerkämpfer (Speer), Wellen-Anzeige | per Code erzeugt (`enemy_manager.gd`, `scripts/ui/wave_display.gd`) | – | nein |
+| XP-Kugeln, XP-Leiste, Kartenwahl | per Code erzeugt (`scripts/pickups/xp_orbs.gd`, `scripts/ui/xp_bar.gd`, `scripts/ui/level_up_screen.gd`) | – | nein |
 | Konter-Stich (Animation), Rage-Leiste, roter Rage-Bildrand | Keyframes in `scenes/player/viewmodel.tscn`, per Code (`scripts/ui/status_bars.gd`, `shaders/rage_vignette.gdshader`) | – | nein |

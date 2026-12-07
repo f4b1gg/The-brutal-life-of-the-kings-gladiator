@@ -18,6 +18,7 @@ extends Node3D
 ## Schaden: Werte aus balance.json mal player_damage der Test-Spielphase (Settings.phase).
 ## Rage (scripts/player/rage.gd): schneller schlagen, schneller laden, jeder Treffer meldet den
 ## verursachten Schaden an die Rage (Lebensraub).
+## Level-up-Karten (M5, Player.upgrades): "Tap Speed" (tap_speed()), "Cleave Radius", "Cleave Damage".
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
@@ -249,7 +250,9 @@ func _release_charge() -> void:
 	if _hold_time >= Balance.get_float("sword.cleave.min_hold") and _stamina.try_spend(cost):
 		var level := _charge_level()
 		var damage := _damage(lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level))
+		damage *= 1.0 + _player.upgrades.bonus("cleave_damage") # Level-up-Karte
 		var radius := lerpf(Balance.get_float("sword.cleave.radius_min"), Balance.get_float("sword.cleave.radius_max"), level)
+		radius += _player.upgrades.bonus("cleave_radius") # Level-up-Karte
 		var speed := _rage().attack_speed()
 		_start_swing("cleave", Balance.get_float("sword.cleave.duration") / speed, Balance.get_float("sword.cleave.hit_time") / speed, _hit_cleave.bind(damage, radius))
 	else:
@@ -265,8 +268,13 @@ func _charge_level() -> float:
 
 
 func _do_tap() -> void:
-	var speed := _rage().attack_speed()
+	var speed := tap_speed()
 	_start_swing("tap", Balance.get_float("sword.tap.interval") / speed, Balance.get_float("sword.tap.hit_time") / speed, _hit_tap)
+
+
+## Tempo des Tap-Schlags als Faktor: Rage und die Level-up-Karte "Tap Speed".
+func tap_speed() -> float:
+	return _rage().attack_speed() * (1.0 + _player.upgrades.bonus("tap_speed"))
 
 
 func _start_swing(animation_name: String, duration: float, hit_time: float, on_hit: Callable) -> void:
