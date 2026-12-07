@@ -28,14 +28,20 @@ func _process(delta: float) -> void:
 		return
 	_timer = _refresh_interval
 	var recruits := 0
+	var shields := 0
+	var spears := 0
 	var mages := 0
 	if enemy_manager != null:
 		recruits = enemy_manager.get_count(EnemyManager.Type.RECRUIT)
 		mages = enemy_manager.get_count(EnemyManager.Type.MAGE)
+		shields = enemy_manager.get_count(EnemyManager.Type.SHIELD)
+		spears = enemy_manager.get_count(EnemyManager.Type.SPEAR)
 	text = Texts.t("debug_stats").format({
 		"fps": roundi(Engine.get_frames_per_second()),
-		"enemies": recruits + mages,
+		"enemies": recruits + shields + spears + mages,
 		"recruits": recruits,
+		"shields": shields,
+		"spears": spears,
 		"mages": mages,
 		"physics": "%.2f" % (Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0),
 	})

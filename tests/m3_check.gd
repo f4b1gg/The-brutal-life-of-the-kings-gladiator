@@ -120,6 +120,7 @@ func _run() -> void:
 	for k in 8:
 		_spawn_polar(3.0, k * 45.0)
 	var sounds_before: int = _sounds.played
+	var requested_before: int = _sounds.requested
 	var warnings_before := _manager.warnings_sent
 	var missing := 0
 	var checked := 0
@@ -137,7 +138,8 @@ func _run() -> void:
 	outside_windups = _manager.warnings_sent - warnings_before
 	_health.invulnerable = false
 	check("Jeder ausholende Gegner außerhalb des Sichtfelds hat einen Pfeil in seine Richtung", checked > 60 and missing == 0, "%d Takte geprüft, %d ohne Pfeil" % [checked, missing])
-	check("Jeder Angriff von außerhalb hatte einen Warnton", outside_windups > 3 and _sounds.played - sounds_before == outside_windups, "%d Angriffe, %d Töne" % [outside_windups, _sounds.played - sounds_before])
+	var tones: int = _sounds.played - sounds_before
+	check("Jeder Angriff von außerhalb meldet einen Warnton (kurz hintereinander teilen sie sich einen)", outside_windups > 3 and _sounds.requested - requested_before == outside_windups and tones >= 1 and tones <= outside_windups, "%d Angriffe, %d Töne" % [outside_windups, tones])
 
 	print("--- Parade blockt mehrere gleichzeitige Treffer von vorne ---")
 	await _reset_scene()

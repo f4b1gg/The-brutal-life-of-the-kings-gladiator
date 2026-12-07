@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6_pause"]
 [ext_resource type="Script" path="res://scripts/enemies/endless_spawner.gd" id="7_spawner"]
+[ext_resource type="Script" path="res://scripts/enemies/wave_spawner.gd" id="8_waves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="9_death"]
 [ext_resource type="Script" path="res://scripts/audio/attack_warning_sounds.gd" id="10_warnings"]
 
@@ -41,6 +42,9 @@ script = ExtResource("2_arena")
 
 [node name="EnemyManager" type="Node3D" parent="."]
 script = ExtResource("3_enemies")
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("8_waves")
 
 [node name="EndlessSpawner" type="Node" parent="."]
 script = ExtResource("7_spawner")

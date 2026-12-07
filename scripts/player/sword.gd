@@ -323,7 +323,8 @@ func _run_buffered_input() -> void:
 func _hit_tap() -> void:
 	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.tap.reach"), Balance.get_float("sword.tap.arc_deg"))
 	if target >= 0:
-		_enemies.hit(PackedInt32Array([target]), _damage(Balance.get_float("sword.tap.damage")), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]))
+		# Nur beim Tap hält der Frontschild des Schildträgers dagegen (halber Schaden von vorne).
+		_enemies.hit(PackedInt32Array([target]), _damage(Balance.get_float("sword.tap.damage")), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]), true)
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "tap")
 
 

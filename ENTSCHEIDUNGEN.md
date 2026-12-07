@@ -108,6 +108,11 @@
 | 2026-12-03 | **Hofmagier bleiben in der Arena** (KONZEPT §12 #4 = a), keine Tribüne | Fabi: Der Schwertkämpfer muss sie erreichen und töten können | Magier auf der Tribüne |
 | 2026-12-03 | **Stoß-Dash bleibt ein Dash**, kein Durchstoßen | Fabi verwirft seine Pierce-Idee: Dann wären Stoß und Cleave fast dieselbe Fähigkeit. Später per Karte weiter, als Bewegungs-Fähigkeit zu den Magiern (PARKPLATZ) | Stoß durchsticht mehrere Gegner |
 | 2026-12-03 | (Experiment) Rage-Anzeige: Leiste über der HP-Leiste (bereit/aktiv/Abklingen), 20-%-Strich in der HP-Leiste, HP-Leiste pulsiert, wenn man im Abklingen unter 20 % ist, roter Bildrand mit Herzschlag (Shader) | KONZEPT Juice 12 (roter Bildrand beim Ausbruch) | – |
+| 2026-12-07 | (Experiment, M4) **Schildträger 200 HP, Speerkämpfer 50 HP** (an Rekrut 100 HP angepasst). Schildträger dreht sich nur 150°/s, Frontschild = Bogen 120° | KONZEPT §3 verlangte die Anpassung. 200 = zwei Konter, von vorne mit Taps zäh (20 Taps), von hinten 10. 50 = ein voller Stoß tötet ihn, bevor er stürmt („oder per Stoß vorher töten“). Ohne langsames Drehen gäbe es nie ein „hinten“, weil sich Gegner sofort zum Spieler drehen | Schildträger 400 HP (altes Verhältnis 4×), Speerkämpfer 40 HP |
+| 2026-12-07 | (Experiment, M4) **Phalanx: eine Parade stoppt alle, ohne Parade zählt nur ein Treffer.** Speerkämpfer stürmen zusammen, wenn sie beim Start näher als 4 m beieinanderstehen und bereit sind | „Wegen der Horden-Regel stoppt eine Parade alle“ (KONZEPT). Vier Treffer à 25 wären bei 100 HP fast immer tot, ohne dass man ausweichen kann (breite Front). Offen als §12 #21 | Jeder Speerkämpfer trifft einzeln |
+| 2026-12-07 | (Experiment, M4) **Test-Phase folgt der Welle** (1–3 Early, 4–6 Mid, 7–8 Late), Phasen-Knöpfe starten einen Run bei Welle 1/4/7 | Bis M5 gibt es keine Level-ups. In Early (Tap 20, Rekrut 100 HP) wären Welle 6–8 nicht zu schaffen. So bleiben die Knöpfe nützlich: „Wie fühlt sich die Mitte des Runs an?“ | Phase bleibt, wie im Menü gewählt, für alle Wellen |
+| 2026-12-07 | (M4) Welle vorbei bei ≤ 10 % lebend **und alle ihre Gegner schon da**, oder nach 70 s | Sonst endet eine Welle, bevor ihre späten Gruppen kommen, und die Gruppen der alten Welle mischen sich mit der neuen | Nur ≤ 10 % |
+| 2026-12-07 | **Warnton tiefer, weicher und leiser**, höchstens ein Ton pro 0,3 s (294/392 Hz statt 620/1040 Hz, reiner Sinus, −18 dB statt −4 dB) | Fabi: „unerträglich für die Ohren“ (er nannte es Kill-Sound, einen Kill-Ton gibt es aber nicht, es war der Warnton, der in der Menge ständig piepte). Die Pfeile am Bildrand zeigen weiter jeden Angreifer | Ton ganz abschalten |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
@@ -117,5 +122,6 @@
 | Zauber-Kugel der Magier, Segen-Ring der Rekruten, lila Fluch-Bildrand | per Code erzeugt (`enemy_manager.gd`, `scripts/ui/curse_vignette.gd` mit dem Rage-Shader) | – | nein |
 | Gegner-HP-Leisten (Shader), Anzeigen am Fadenkreuz | per Code (`shaders/enemy_health_bar.gdshader`, `scripts/ui/combat_indicator.gd`) | – | nein |
 | Rekruten-Schwert, goldenes Aufblitzen, Bildrand-Pfeile, Treffer-Bogen | per Code (`scripts/enemies/enemy_manager.gd`, `scripts/ui/threat_indicator.gd`) | – | nein |
-| Warnton (Platzhalter) | per Code erzeugte Sinustöne (`scripts/audio/attack_warning_sounds.gd`) | – | nein |
+| Warnton (Platzhalter, seit 2026-12-07 tiefer und leiser) | per Code erzeugte Sinustöne (`scripts/audio/attack_warning_sounds.gd`) | – | nein |
+| Schildträger (Brett-Schild), Speerkämpfer (Speer), Wellen-Anzeige | per Code erzeugt (`enemy_manager.gd`, `scripts/ui/wave_display.gd`) | – | nein |
 | Konter-Stich (Animation), Rage-Leiste, roter Rage-Bildrand | Keyframes in `scenes/player/viewmodel.tscn`, per Code (`scripts/ui/status_bars.gd`, `shaders/rage_vignette.gdshader`) | – | nein |

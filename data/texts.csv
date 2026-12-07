@@ -6,11 +6,11 @@ pause_resume,Resume
 pause_quit,Quit Game
 death_title,You died
 death_hint,Press any key to fight again
-debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, mages {mages})   |   Physics {physics} ms"
+debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, shields {shields}, spears {spears}, mages {mages})   |   Physics {physics} ms"
 kill_counter,Kills {kills}
 kill_burst,+{count}
 pause_phase,Test phase
-pause_phase_hint,Simulates how strong you are early / mid / late in a run. Restarts the run.
+pause_phase_hint,Starts a new run at the first wave of that part (your strength follows the wave until there are level-ups).
 phase_early,Early
 phase_mid,Mid
 phase_late,Late
@@ -29,3 +29,7 @@ death_favor_title,The crowd grew bored
 gift_wine,Wine: stamina x2 {seconds}s
 gift_meat,Meat: damage +30% {seconds}s
 gift_grapes,Grapes: parry window +50% {seconds}s
+wave_label,Wave {wave}/{count}   {time}
+wave_banner,WAVE {wave}
+wave_final_banner,The Giant's gate opens...
+wave_final,All waves survived

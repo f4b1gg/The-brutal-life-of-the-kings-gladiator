@@ -168,7 +168,7 @@ func _check_shock() -> void:
 	_favor.value = Balance.get_float("favor.warning_below") - 1.0
 	await get_tree().process_frame
 	check("Unter %.0f: Leiste warnt (blinkt rot)" % Balance.get_float("favor.warning_below"), _bar.get_state()["warning"])
-	_favor._run_time = GRACE + 1.0
+	_favor._grace_left = 0.0
 	_favor.value = 0.5
 	await wait(0.5)
 	check("Bei 0: Todesbildschirm \"%s\"" % Texts.t("death_favor_title"), _death_screen.is_open() and _death_screen.get_node("%Title").text == Texts.t("death_favor_title") and get_tree().paused)

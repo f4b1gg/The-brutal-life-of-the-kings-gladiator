@@ -5,7 +5,7 @@ extends Node
 ##
 ## So läuft sie:
 ##  - Startet jeden Run bei 60 und sinkt ständig (2 pro Sekunde), solange Gegner leben.
-##    Die ersten 5 s eines Runs sinkt sie nicht.
+##    Die ersten 5 s eines Runs und jeder neuen Welle sinkt sie nicht (Schonzeit, start_grace).
 ##  - Treffer füllen sie (pro getroffenem Gegner), Kills mehr, Paraden auch.
 ##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, bekommt ein
 ##    Geschenk des Publikums (12 s: Wein, Fleisch oder Trauben) und springt zurück auf 100.
@@ -35,12 +35,13 @@ var rewards := 0
 var since_reward := 1000.0
 
 var _enemies: EnemyManager
-var _run_time := 0.0
+var _grace_left := 0.0 # Schonzeit: so lange sinkt die Leiste noch nicht
 var _emptied := false
 
 
 func _ready() -> void:
 	value = Balance.get_float("favor.start")
+	_grace_left = Balance.get_float("favor.grace_time")
 
 
 func setup(enemies: EnemyManager, sword: Sword) -> void:
@@ -57,8 +58,13 @@ func reset() -> void:
 	gift_left = 0.0
 	rewards = 0
 	since_reward = 1000.0
-	_run_time = 0.0
+	_grace_left = Balance.get_float("favor.grace_time")
 	_emptied = false
+
+
+## Neue Welle: wieder ein paar Sekunden Schonzeit (KONZEPT §12 #17).
+func start_grace() -> void:
+	_grace_left = Balance.get_float("favor.grace_time")
 
 
 ## Füllt die Leiste. Über 100 (Überladung) wirkt nur ein Teil davon.
@@ -79,7 +85,7 @@ func add(amount: float) -> void:
 
 ## Sinkt die Leiste gerade? (Schonzeit vorbei und es leben Gegner.)
 func is_draining() -> bool:
-	return enabled and not _emptied and _run_time >= Balance.get_float("favor.grace_time") and _enemies != null and _enemies.get_count() > 0
+	return enabled and not _emptied and _grace_left <= 0.0 and _enemies != null and _enemies.get_count() > 0
 
 
 func is_warning() -> bool:
@@ -108,7 +114,7 @@ func _reward() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_run_time += delta
+	_grace_left = maxf(0.0, _grace_left - delta)
 	since_reward += delta
 	if gift != Gift.NONE:
 		gift_left -= delta

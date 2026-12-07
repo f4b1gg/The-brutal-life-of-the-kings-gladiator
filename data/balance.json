@@ -221,6 +221,11 @@
       "hit_arc_radius": 0.85, "hit_arc_span_deg": 46.0, "hit_arc_width_px": 14.0, "hit_show_time": 1.0,
       "hit_color": "#e8302af0"
     },
+    "wave": {
+      "_hinweis": "Wellen-Anzeige (M4): oben links neben dem Kill-Zähler \"Wave 3/8\" und die Zeit bis zur nächsten Welle. right_edge_offset_px = so weit links von der Bildmitte endet der Text. Beim Start einer Welle steht ihr Name groß in der Bildmitte (banner_*), blendet nach banner_time Sekunden aus (die letzten banner_fade Sekunden).",
+      "top_px": 18.0, "font_size": 22, "right_edge_offset_px": 110.0, "color": "#f0d9a0", "outline_px": 6,
+      "banner_font_size": 54, "banner_y_fraction": 0.3, "banner_time": 2.2, "banner_fade": 0.6, "banner_color": "#ffffff", "final_color": "#ff9a3c"
+    },
     "kill_counter": {
       "_hinweis": "Oben in der Mitte: Kills im Run. Kills kurz hintereinander (innerhalb burst_window) werden als +N daneben zusammengezählt, damit man sieht, wie viele ein Schlag getötet hat (Fabi). Test-Hilfe, ob sie bleibt, entscheidet der Playtest.",
       "top_px": 14.0, "font_size": 26, "burst_font_size": 22, "burst_gap_px": 12.0,
@@ -285,7 +290,21 @@
     "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 30.0,
       "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
       "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
-    "pool_size": { "recruit": 150, "mage": 16 },
+    "_schild": "M4 (KONZEPT §3 Gegner-Tabelle, HP an die Rekruten mit 100 HP angepasst: 2x Rekrut). Schildträger: langsam, schlägt hart und selten (windup + recover = 1,5 s Takt). Der Frontschild halbiert den Schaden des Taps, wenn der Tap von vorne kommt (front_arc_deg). Cleave, Stoß und Konter gehen durch. Er dreht sich nur turn_speed_deg pro Sekunde zum Spieler, darum lohnt es, ihm in den Rücken zu kommen. Jeder Rückstoß auf ihn wirkt nur zur Hälfte (knockback_factor).",
+    "shield": { "speed": 2.5, "hp": 200.0, "damage": 20.0, "windup": 0.6, "recover": 0.9,
+      "front_arc_deg": 120.0, "front_tap_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
+    "_schild_brett": "Graukasten-Schild vor dem Körper: Größe (Breite, Höhe, Dicke) und Lage.",
+    "shield_board": { "size": [0.62, 0.9, 0.07], "offset": [-0.06, 0.95, -0.36] },
+    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage und charge.push Meter Rückstoß. Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
+    "spear": { "speed": 3.0, "hp": 50.0, "damage": 10.0, "windup": 0.45, "recover": 0.75,
+      "keep_distance_min": 8.0, "keep_distance_max": 12.0,
+      "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 10.0, "distance": 14.0, "hit_gap": 0.25,
+        "damage": 25.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 5.0,
+        "retry_wait": 0.5, "phalanx_radius": 4.0 } },
+    "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
+    "spear_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 2.0, "thickness": 0.06,
+      "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },
+    "pool_size": { "recruit": 150, "mage": 16, "shield": 40, "spear": 30 },
     "_pool": "Mehr als max_alive, weil tote Gegner noch kurz umkippen, bevor ihr Modell zurück in den Pool geht.",
     "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 0.7, "sink_time": 0.5 },
     "knockback_speed": 12.0,
@@ -311,8 +330,18 @@
     "perf_test": { "max_alive": 100, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 8 }
   },
 
+  "waves": {
+    "_hinweis": "M4 (KONZEPT §3 Wellen): Die Wellen selbst stehen in data/waves.csv (welle, zeit_s, gegner_typ, anzahl, tor, intervall_s). Die nächste Welle startet, sobald höchstens next_at_alive_fraction der aktuellen Welle leben (und alle ihre Gegner da waren) oder nach max_wave_time Sekunden. Keine Pausen. Höchstens max_alive Gegner gleichzeitig, sonst warten die Tore. spawn_inset = so weit vor dem Tor erscheinen die Gegner.",
+    "max_wave_time": 70.0,
+    "next_at_alive_fraction": 0.1,
+    "max_alive": 60,
+    "spawn_inset": 1.5,
+    "_phase": "Bis es Level-ups gibt (M5), wächst die Stärke des Spielers mit der Welle: phase_by_wave nennt die Test-Phase pro Welle (Welle 1 = erster Eintrag). Die Phasen-Knöpfe im Pausenmenü starten einen neuen Run bei der ersten Welle dieser Phase.",
+    "phase_by_wave": ["early", "early", "early", "mid", "mid", "mid", "late", "late"]
+  },
+
   "phases": {
-    "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Bis es Wellen (M4) und Level-ups (M5) gibt, simulieren die Phasen das Stärkerwerden. player_damage multipliziert jeden Schaden des Spielers (Tap, Cleave, Stoß, Konter), enemy_damage den Schaden der Gegner. Der Gegnerstrom hält höchstens max_alive Gegner gleichzeitig. max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Ein Klick auf eine Phase startet den Run neu. Beim Spielstart gilt immer default.",
+    "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Bis es Level-ups (M5) gibt, simulieren die Phasen das Stärkerwerden. Seit M4 folgt die Phase der Welle (waves.phase_by_wave), ein Klick auf eine Phase startet einen neuen Run bei der ersten Welle dieser Phase. max_alive, spawn_interval, mage_chance und max_mages gelten nur noch für den alten endlosen Gegnerstrom (m1_stream). player_damage multipliziert jeden Schaden des Spielers (Tap, Cleave, Stoß, Konter), enemy_damage den Schaden der Gegner. Der Gegnerstrom hält höchstens max_alive Gegner gleichzeitig. max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Ein Klick auf eine Phase startet den Run neu. Beim Spielstart gilt immer default.",
     "default": "early",
     "order": ["early", "mid", "late"],
     "early": { "player_damage": 1.0, "enemy_damage": 1.0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 4 },
@@ -321,9 +350,9 @@
   },
 
   "audio": {
-    "_hinweis": "Platzhalter-Töne, per Code erzeugt (keine Sound-Dateien). warning = Richtungston, wenn ein Gegner außerhalb des Sichtfelds ausholt: kurzer, steigender Doppelton aus seiner Richtung (3D).",
-    "warning_freq_start": 620.0, "warning_freq_end": 1040.0, "warning_duration": 0.22,
-    "warning_volume_db": -4.0, "warning_unit_size": 12.0, "warning_players": 6
+    "_hinweis": "Platzhalter-Töne, per Code erzeugt (keine Sound-Dateien). warning = Richtungston, wenn ein Gegner außerhalb des Sichtfelds ausholt: kurzer, steigender Doppelton aus seiner Richtung (3D). Fabi 2026-12-07: der alte Ton (620/1040 Hz, -4 dB) war in der Menge unerträglich. Jetzt tiefer, reiner Sinus, weicher Einsatz (warning_attack), deutlich leiser, und höchstens ein Ton pro warning_min_gap Sekunden (Warnungen dazwischen teilen sich den Ton, die Pfeile am Bildrand bleiben).",
+    "warning_freq_start": 294.0, "warning_freq_end": 392.0, "warning_duration": 0.24, "warning_attack": 0.02,
+    "warning_volume_db": -18.0, "warning_unit_size": 12.0, "warning_players": 3, "warning_min_gap": 0.3
   },
 
   "debug": {
@@ -347,6 +376,9 @@
     "pillar_color": "#b5ada0",
     "recruit_color": "#6e5a4e",
     "mage_color": "#4a4f8a",
+    "shield_color": "#56645c",
+    "shield_board_color": "#8b6b3e",
+    "spear_color": "#8c4b3a",
     "enemy_weapon_color": "#8a8a8a",
     "_angriff": "Goldenes Aufblitzen vor parierbaren Angriffen (Rekruten). Betäubte Gegner lehnen sich zurück.",
     "attack_flash_color": "#ffc21a",

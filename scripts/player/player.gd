@@ -8,6 +8,8 @@ extends CharacterBody3D
 ## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
 ## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
 ## einen Gegner trifft (stop_dash).
+## Rückstoß (knock_back): Ein Speer-Ansturm wirft den Spieler ein Stück weg. Währenddessen zählt
+## WASD nicht, ein laufender Stoß-Dash bricht ab.
 
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
@@ -25,6 +27,8 @@ var _gravity: float
 var _dash_direction := Vector3.ZERO
 var _dash_left := 0.0 # Meter, die der Dash noch fliegt
 var _dash_speed := 0.0
+var _knock_direction := Vector3.ZERO
+var _knock_left := 0.0 # Meter, die der Rückstoß noch wirft
 
 
 func _ready() -> void:
@@ -52,6 +56,7 @@ func setup_combat(enemies: EnemyManager) -> void:
 ## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
 func reset_for_run() -> void:
 	stop_dash()
+	_knock_left = 0.0
 	_move_to_spawn()
 	health.reset()
 	stamina.reset()
@@ -78,6 +83,17 @@ func stop_dash() -> void:
 	velocity.z = carry.z
 
 
+## Wirft den Spieler "distance" Meter waagerecht in "direction" (Speer-Ansturm getroffen).
+func knock_back(direction: Vector3, distance: float) -> void:
+	stop_dash()
+	_knock_direction = Vector3(direction.x, 0.0, direction.z).normalized()
+	_knock_left = distance
+
+
+func is_knocked_back() -> bool:
+	return _knock_left > 0.0
+
+
 func is_dashing() -> bool:
 	return _dash_left > 0.0
 
@@ -86,6 +102,9 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
+	if is_knocked_back():
+		_knock(delta)
+		return
 	if is_dashing():
 		_dash(delta)
 		return
@@ -123,6 +142,21 @@ func _dash(delta: float) -> void:
 	if _dash_left <= 0.001:
 		_dash_left = 0.001 # damit stop_dash() noch greift
 		stop_dash()
+
+
+func _knock(delta: float) -> void:
+	var speed := minf(Balance.get_float("enemies.spear.charge.push_speed"), _knock_left / delta)
+	velocity.x = _knock_direction.x * speed
+	velocity.z = _knock_direction.z * speed
+	var before := global_position
+	move_and_slide()
+	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	_knock_left -= moved
+	# An Wand oder Säule geprallt: Rückstoß vorbei.
+	if moved < speed * delta * 0.3 or _knock_left <= 0.001:
+		_knock_left = 0.0
+		velocity.x = 0.0
+		velocity.z = 0.0
 
 
 func _move_to_spawn() -> void:

@@ -10,7 +10,7 @@ extends "res://tests/check_base.gd"
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/m1_check.tscn
 
 func _ready() -> void:
-	await _run(load_main(true, true)) # Gegnerstrom an, Spieler unverwundbar
+	await _run(load_main(false, true)) # keine Wellen, Spieler unverwundbar (der Strom kommt unten an)
 	finish("M1-CHECK")
 
 
@@ -22,6 +22,7 @@ func _run(main: Node) -> void:
 	var rig: CameraRig = player.get_node("CameraRig")
 	var stats: Label = main.get_node("HUD/DebugStats")
 	spawner.use_perf_test() # 100 Gegner, unabhängig von der Spielphase
+	spawner.enabled = true # endloser Gegnerstrom (seit M4 im Spiel aus)
 	var max_alive: int = spawner.max_alive
 	var radius := manager.get_radius()
 

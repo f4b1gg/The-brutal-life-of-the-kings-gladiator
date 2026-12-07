@@ -1,12 +1,13 @@
 extends Node
-## Platzhalter bis M4: endloser Gegnerstrom aus den 4 normalen Toren ("unendliche Welle", Fabis Wunsch).
+## Endloser Gegnerstrom aus den 4 normalen Toren ("unendliche Welle", Fabis Wunsch, M1).
+## Seit M4 kommen die Gegner im Spiel aus den Wellen (wave_spawner.gd). Der Strom bleibt für den
+## Performance-Test im M1-Check (100 Gegner) und ist sonst aus.
 ## Rekruten und ein paar Magier kommen abwechselnd aus den Toren, bis max_alive erreicht ist.
 ## Wie viele, wie schnell und wie viele Magier, hängt von der Test-Spielphase ab (Settings.phase).
-## Wird in M4 durch die festen Wellen aus data/waves.csv ersetzt.
 
 var max_alive: int
 var spawn_interval: float # Sekunden zwischen zwei Gegnern (Tests dürfen das verkürzen)
-var enabled := true # Tests schalten den Strom ab, um Gegner selbst zu platzieren
+var enabled := false # nur der M1-Check schaltet ihn an
 
 var _manager: EnemyManager
 var _spawn_points: Array[Vector3] = []

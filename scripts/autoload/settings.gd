@@ -4,6 +4,8 @@ extends Node
 ## Startwerte und Grenzen stehen in data/balance.json.
 ## Dazu die Test-Spielphase (Early/Mid/Late, Knöpfe im Pausenmenü): Sie wird nicht gespeichert,
 ## jedes Spiel beginnt mit phases.default. Werte der Phase über phase_float()/phase_int().
+## Seit M4 folgt die Phase im Run der Welle (WaveSpawner, waves.phase_by_wave). Der Knopf im
+## Pausenmenü legt fest, mit welcher Phase (und damit ab welcher Welle) ein neuer Run beginnt.
 
 signal changed
 ## Eine andere Spielphase wurde gewählt (main.gd startet dann den Run neu).
@@ -19,6 +21,8 @@ var mouse_sensitivity: float
 ## Name der aktuellen Spielphase ("early", "mid" oder "late", siehe phases.order).
 ## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist (z. B. in Tests).
 var phase: String = String(Balance.get_value("phases.default"))
+## Mit dieser Phase beginnt ein neuer Run (zuletzt im Pausenmenü gewählt).
+var start_phase: String = String(Balance.get_value("phases.default"))
 
 
 func _ready() -> void:
@@ -32,6 +36,7 @@ func use_defaults() -> void:
 	fov = Balance.get_float("camera.fov_default")
 	mouse_sensitivity = Balance.get_float("mouse.sensitivity_default")
 	phase = String(Balance.get_value("phases.default"))
+	start_phase = phase
 	changed.emit()
 
 
@@ -45,7 +50,16 @@ func set_phase(value: String) -> void:
 		push_error("Unbekannte Spielphase: " + value)
 		return
 	phase = value
+	start_phase = value
 	phase_changed.emit()
+
+
+## Phase im laufenden Run wechseln (die Welle hat gewechselt), ohne den Run neu zu starten.
+func set_run_phase(value: String) -> void:
+	if not get_phases().has(value):
+		push_error("Unbekannte Spielphase: " + value)
+		return
+	phase = value
 
 
 ## Ein Wert der aktuellen Spielphase, z. B. phase_float("player_damage").

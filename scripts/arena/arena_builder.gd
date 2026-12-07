@@ -41,6 +41,18 @@ func get_spawn_points(inset: float) -> Array[Vector3]:
 	return points
 
 
+## Wie get_spawn_points, aber mit Namen: "east", "southeast", ... (Tor-Name ohne "Gate", klein).
+## Für die Wellen in data/waves.csv.
+func get_spawn_points_by_name(inset: float) -> Dictionary:
+	var points := {}
+	for gate in Balance.get_array("arena.gates"):
+		if bool(gate.get("boss", false)):
+			continue
+		var angle := deg_to_rad(float(gate["angle_deg"]))
+		points[String(gate["name"]).trim_prefix("Gate").to_lower()] = ellipse_point(angle) + inward_normal(angle) * inset
+	return points
+
+
 ## Säulen als Kreise für die Gegner-Bewegung: Vector3(x, z, Radius).
 func get_pillar_circles() -> Array[Vector3]:
 	var circles: Array[Vector3] = []

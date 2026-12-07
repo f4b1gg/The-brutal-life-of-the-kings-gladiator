@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/ui/curse_vignette.gd" id="8_curse"]
 [ext_resource type="Script" path="res://scripts/ui/mage_status.gd" id="9_mages"]
 [ext_resource type="Script" path="res://scripts/ui/favor_bar.gd" id="10_favor"]
+[ext_resource type="Script" path="res://scripts/ui/wave_display.gd" id="11_waves"]
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -90,6 +91,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_mages")
+
+[node name="WaveDisplay" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11_waves")
 
 [node name="FavorBar" type="Control" parent="."]
 layout_mode = 3

@@ -36,9 +36,18 @@ extends Node3D
 ## der Magier die Rekruten um den Spieler (Buff: fury, haste oder armor, blauer Ring um die Brust).
 ## Sonst verflucht er den Spieler (player_cursed, die Flüche wirken in scripts/player/curses.gd).
 ## Ein Treffer am Magier oder der Rage-Schrei bricht den Zauber ab.
+##
+## Schildträger (M4): wie Rekruten, aber langsamer, härter und seltener (Werte pro Typ in _windups,
+## _recovers, _damages). Sein Frontschild halbiert den Tap von vorne (hit(..., shield_applies)).
+## Er dreht sich nur langsam zum Spieler (_facings), Rückstoß wirkt auf ihn nur halb.
+## Speerkämpfer (M4, _update_spears): hält 8–12 m Abstand. Steht er dabei im Sichtfeld, senkt er den
+## Speer (CHARGE_WINDUP, golden), stürmt geradeaus los (CHARGING, lenkt nicht nach, läuft durch die
+## eigenen Leute) und trifft, pariert oder läuft vorbei (CHARGE_RECOVER). Danach kämpft er wie ein
+## Rekrut. Bereite Speerkämpfer nah beieinander stürmen gemeinsam (Phalanx, gleiche Gruppe in _groups):
+## Eine Parade stoppt alle, ein Treffer zählt nur einmal.
 
-enum Type { RECRUIT, MAGE }
-enum AttackState { IDLE, WINDUP, RECOVER, STUNNED }
+enum Type { RECRUIT, MAGE, SHIELD, SPEAR }
+enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING }
 ## Segen der Magier auf Rekruten. NONE = kein Segen.
 enum Buff { NONE = -1, FURY, HASTE, ARMOR }
 const BUFF_KEYS: Array[String] = ["fury", "haste", "armor"]
@@ -57,6 +66,8 @@ signal attack_parried(world_pos: Vector3)
 signal player_cursed(kind: int, from_position: Vector3)
 ## Ein Magier hat einen Zauber fertig: blessing = Segen auf die Menge, sonst Fluch auf den Spieler.
 signal spell_cast(blessing: bool, from_position: Vector3)
+## Ein Speer-Ansturm hat den Spieler getroffen: Er fliegt "distance" Meter in "direction".
+signal player_knocked(direction: Vector3, distance: float)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -98,10 +109,17 @@ var _buffs := PackedInt32Array() # Buff (Segen) des Rekruten
 var _buff_left := PackedFloat32Array() # Restzeit des Segens
 var _orbs: Array[GeometryInstance3D] = [] # Zauber-Kugel vor dem Magier (sonst null)
 var _rings: Array[GeometryInstance3D] = [] # Segen-Ring um die Brust des Rekruten (sonst null)
+var _facings := PackedFloat32Array() # Blickrichtung (Drehung um die Hochachse, Bogenmaß)
+var _charge_dirs := PackedVector2Array() # Speerkämpfer: Richtung des Ansturms (fest ab dem Losstürmen)
+var _charge_left := PackedFloat32Array() # Speerkämpfer: Meter, die der Ansturm noch läuft
+var _charge_wait := PackedFloat32Array() # Speerkämpfer: Sekunden bis zum nächsten Ansturm
+var _groups := PackedInt32Array() # Speerkämpfer: Nummer des gemeinsamen Ansturms (Phalanx), 0 = keiner
+var _charged := PackedByteArray() # Speerkämpfer: 1 = ist schon gestürmt und kämpft jetzt wie ein Rekrut
 ## Uhr der Gegner-Logik und wann der Spieler zuletzt einen Gegner in seiner Nähe getroffen hat.
 var _clock := 0.0
 var _last_melee_hit := -1000.0
 var _next_id := 1
+var _next_group := 1
 ## Tote Gegner, die gerade umkippen. Sie zählen nicht mehr als Gegner (kein Treffer, kein Schaden),
 ## ihr Modell geht erst nach dem Umkippen zurück in den Pool.
 ## Einträge: {"visual", "type", "time", "from": Vector3, "dir": Vector3, "axis": Vector3}
@@ -133,26 +151,43 @@ var _pillar_radii := PackedFloat32Array()
 var _max_hp := {} # Type -> HP
 var _knockback_speed: float
 var _hit_height: float
-var _recruit_damage: float
+var _damages := {} # Type -> Schaden pro Schlag (Nahkampf)
+var _windups := {} # Type -> Ausholen bis zum Schlag
+var _recovers := {} # Type -> Erholung nach dem Schlag
 var _start_range: float
 var _hit_range: float
 var _first_attack_delay: float
-var _windup: float
 var _warn_time: float
-var _recover: float
 var _outside_view_extra: float
 var _strike_gap: float
 var _view_margin: float
 var _stun_time: float
 var _parry_knockback: float
 var _stun_lean: float
-var _arm_rest: float
-var _arm_raised: float
-var _arm_strike: float
-var _arm_stunned: float
+var _arm_angles := {} # Type -> {"rest", "raised", "strike", "stunned", "charge"} in Bogenmaß
+var _shield_front_cos: float
+var _shield_tap_factor: float
+var _shield_push_factor: float
+var _shield_turn_speed: float
+var _spear_min: float
+var _spear_max: float
+var _charge_band_margin: float
+var _charge_first_wait: float
+var _charge_windup: float
+var _charge_speed: float
+var _charge_distance: float
+var _charge_hit_range: float
+var _charge_damage: float
+var _charge_push: float
+var _spear_parry_stun: float
+var _charge_miss_recover: float
+var _charge_cooldown: float
+var _charge_retry_wait: float
+var _phalanx_radius: float
 var _materials := {} # Type -> normales Material
 var _weapon_material: StandardMaterial3D
 var _flash_material: StandardMaterial3D
+var _shield_board_material: StandardMaterial3D
 var _ghost_hold: float
 var _ghost_shrink: float
 var _death_fall: float
@@ -184,6 +219,8 @@ func _ready() -> void:
 	_player_radius = Balance.get_float("player.body_radius")
 	_speeds[Type.RECRUIT] = Balance.get_float("enemies.recruit.speed")
 	_speeds[Type.MAGE] = Balance.get_float("enemies.mage.speed")
+	_speeds[Type.SHIELD] = Balance.get_float("enemies.shield.speed")
+	_speeds[Type.SPEAR] = Balance.get_float("enemies.spear.speed")
 	_mage_min = Balance.get_float("enemies.mage.keep_distance_min")
 	_mage_max = Balance.get_float("enemies.mage.keep_distance_max")
 	_mage_avoid_radius = Balance.get_float("enemies.mage.crowd_avoid_radius")
@@ -199,25 +236,54 @@ func _ready() -> void:
 	_spawn_jitter = Balance.get_float("steering.spawn_jitter")
 	_max_hp[Type.RECRUIT] = Balance.get_float("enemies.recruit.hp")
 	_max_hp[Type.MAGE] = Balance.get_float("enemies.mage.hp")
+	_max_hp[Type.SHIELD] = Balance.get_float("enemies.shield.hp")
+	_max_hp[Type.SPEAR] = Balance.get_float("enemies.spear.hp")
 	_knockback_speed = Balance.get_float("enemies.knockback_speed")
 	_hit_height = Balance.get_float("enemies.hit_height")
-	_recruit_damage = Balance.get_float("enemies.recruit.damage")
+	_damages[Type.RECRUIT] = Balance.get_float("enemies.recruit.damage")
+	_windups[Type.RECRUIT] = Balance.get_float("enemy_attacks.windup")
+	_recovers[Type.RECRUIT] = Balance.get_float("enemy_attacks.recover")
+	for type: int in [Type.SHIELD, Type.SPEAR]:
+		var key := "shield" if type == Type.SHIELD else "spear"
+		_damages[type] = Balance.get_float("enemies.%s.damage" % key)
+		_windups[type] = Balance.get_float("enemies.%s.windup" % key)
+		_recovers[type] = Balance.get_float("enemies.%s.recover" % key)
 	_start_range = _stop_distance + Balance.get_float("enemy_attacks.start_gap")
 	_hit_range = _stop_distance + Balance.get_float("enemy_attacks.hit_gap")
 	_first_attack_delay = Balance.get_float("enemy_attacks.first_attack_delay")
-	_windup = Balance.get_float("enemy_attacks.windup")
 	_warn_time = Balance.get_float("enemy_attacks.warn_time")
-	_recover = Balance.get_float("enemy_attacks.recover")
 	_outside_view_extra = Balance.get_float("enemy_attacks.outside_view_extra")
 	_strike_gap = Balance.get_float("enemy_attacks.strike_gap")
 	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
 	_stun_time = Balance.get_float("parry.stun_time")
 	_parry_knockback = Balance.get_float("parry.knockback")
 	_stun_lean = deg_to_rad(Balance.get_float("look.stun_lean_deg"))
-	_arm_rest = deg_to_rad(Balance.get_float("enemies.recruit_weapon.rest_deg"))
-	_arm_raised = deg_to_rad(Balance.get_float("enemies.recruit_weapon.raised_deg"))
-	_arm_strike = deg_to_rad(Balance.get_float("enemies.recruit_weapon.strike_deg"))
-	_arm_stunned = deg_to_rad(Balance.get_float("enemies.recruit_weapon.stunned_deg"))
+	for type: int in [Type.RECRUIT, Type.SHIELD, Type.SPEAR]:
+		var weapon := "enemies.spear_weapon." if type == Type.SPEAR else "enemies.recruit_weapon."
+		var angles := {}
+		for pose in ["rest", "raised", "strike", "stunned"]:
+			angles[pose] = deg_to_rad(Balance.get_float(weapon + pose + "_deg"))
+		angles["charge"] = deg_to_rad(Balance.get_float("enemies.spear_weapon.charge_deg")) if type == Type.SPEAR else angles["rest"]
+		_arm_angles[type] = angles
+	_shield_front_cos = cos(deg_to_rad(Balance.get_float("enemies.shield.front_arc_deg")) * 0.5)
+	_shield_tap_factor = Balance.get_float("enemies.shield.front_tap_factor")
+	_shield_push_factor = Balance.get_float("enemies.shield.knockback_factor")
+	_shield_turn_speed = deg_to_rad(Balance.get_float("enemies.shield.turn_speed_deg"))
+	_spear_min = Balance.get_float("enemies.spear.keep_distance_min")
+	_spear_max = Balance.get_float("enemies.spear.keep_distance_max")
+	_charge_band_margin = Balance.get_float("enemies.spear.charge.band_margin")
+	_charge_first_wait = Balance.get_float("enemies.spear.charge.first_wait")
+	_charge_windup = Balance.get_float("enemies.spear.charge.windup")
+	_charge_speed = Balance.get_float("enemies.spear.charge.speed")
+	_charge_distance = Balance.get_float("enemies.spear.charge.distance")
+	_charge_hit_range = _stop_distance + Balance.get_float("enemies.spear.charge.hit_gap")
+	_charge_damage = Balance.get_float("enemies.spear.charge.damage")
+	_charge_push = Balance.get_float("enemies.spear.charge.push")
+	_spear_parry_stun = Balance.get_float("enemies.spear.charge.parry_stun")
+	_charge_miss_recover = Balance.get_float("enemies.spear.charge.miss_recover")
+	_charge_cooldown = Balance.get_float("enemies.spear.charge.cooldown")
+	_charge_retry_wait = Balance.get_float("enemies.spear.charge.retry_wait")
+	_phalanx_radius = Balance.get_float("enemies.spear.charge.phalanx_radius")
 	_ghost_hold = Balance.get_float("enemy_bars.ghost_hold")
 	_ghost_shrink = Balance.get_float("enemy_bars.ghost_shrink_per_second")
 	_death_fall = Balance.get_float("enemies.death.fall_time")
@@ -303,6 +369,15 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_buff_left.append(0.0)
 	_orbs.append(visual.get_node_or_null("Orb"))
 	_rings.append(visual.get_node_or_null("BuffRing"))
+	# Neue Gegner schauen gleich zum Spieler (wichtig für den Schild).
+	var to_player := Vector2(player.global_position.x, player.global_position.z) - pos if player != null else Vector2.ZERO
+	_facings.append(atan2(-to_player.x, -to_player.y) if to_player.length_squared() > 0.0001 else 0.0)
+	visual.rotation.y = _facings[_facings.size() - 1]
+	_charge_dirs.append(Vector2.ZERO)
+	_charge_left.append(0.0)
+	_charge_wait.append(_charge_first_wait)
+	_groups.append(0)
+	_charged.append(0)
 	return _ids[_ids.size() - 1]
 
 
@@ -338,6 +413,18 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_buff_left[index] = _buff_left[last]
 	_orbs[index] = _orbs[last]
 	_rings[index] = _rings[last]
+	_facings[index] = _facings[last]
+	_charge_dirs[index] = _charge_dirs[last]
+	_charge_left[index] = _charge_left[last]
+	_charge_wait[index] = _charge_wait[last]
+	_groups[index] = _groups[last]
+	_charged[index] = _charged[last]
+	_facings.remove_at(last)
+	_charge_dirs.remove_at(last)
+	_charge_left.remove_at(last)
+	_charge_wait.remove_at(last)
+	_groups.remove_at(last)
+	_charged.remove_at(last)
 	_cast_left.remove_at(last)
 	_cast_wait.remove_at(last)
 	_buffs.remove_at(last)
@@ -431,18 +518,51 @@ func get_attack_info(index: int) -> Dictionary:
 func get_threats() -> Array[Dictionary]:
 	var threats: Array[Dictionary] = []
 	for i in _positions.size():
-		if _attack_states[i] == AttackState.WINDUP:
-			threats.append({
-				"position": Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y),
-				"parryable": true, # Rekruten-Schläge sind parierbar. Rot (nicht parierbar) kommt mit den Magiern (M4).
-				"time_left": _attack_timers[i],
-			})
+		var state := _attack_states[i]
+		if state != AttackState.WINDUP and state != AttackState.CHARGE_WINDUP and state != AttackState.CHARGING:
+			continue
+		var time_left := _attack_timers[i] if state == AttackState.WINDUP else 0.0
+		if state != AttackState.WINDUP:
+			# Speer-Ansturm: bis zum Losstürmen plus die Laufzeit bis zum Spieler (grob).
+			var player_pos := Vector2(player.global_position.x, player.global_position.z) if player != null else _positions[i]
+			var run := maxf(0.0, _positions[i].distance_to(player_pos) - _charge_hit_range) / _charge_speed
+			time_left = run + (_attack_timers[i] if state == AttackState.CHARGE_WINDUP else 0.0)
+		threats.append({
+			"position": Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y),
+			"parryable": true, # Rekruten, Schildträger und Speerkämpfer sind parierbar.
+			"time_left": time_left,
+		})
 	return threats
 
 
 ## Für Tests: Drehung der Waffe (Bogenmaß, + = nach oben gehoben). 0 bei Gegnern ohne Waffe.
 func get_weapon_angle(index: int) -> float:
 	return _arms[index].rotation.x if _arms[index] != null else 0.0
+
+
+## Blickrichtung des Gegners auf dem Boden (Länge 1).
+func get_facing(index: int) -> Vector2:
+	return Vector2(-sin(_facings[index]), -cos(_facings[index]))
+
+
+## Für Tests: Gegner sofort in diese Richtung drehen (z. B. Schildträger mit dem Rücken zum Spieler).
+func set_facing(index: int, direction: Vector2) -> void:
+	_facings[index] = atan2(-direction.x, -direction.y)
+	_visuals[index].rotation.y = _facings[index]
+
+
+## Für Tests und Anzeigen (Speerkämpfer): {"state": AttackState, "charge_left": Meter, "wait": Sekunden bis
+## zum nächsten Ansturm, "group": Nummer des gemeinsamen Ansturms (0 = keiner), "charged": schon gestürmt?,
+## "direction": Richtung des Ansturms}.
+func get_spear_info(index: int) -> Dictionary:
+	return {
+		"state": _attack_states[index],
+		"charge_left": _charge_left[index],
+		"wait": _charge_wait[index],
+		"group": _groups[index],
+		"charged": _charged[index] == 1,
+		"direction": _charge_dirs[index],
+	}
 
 
 func is_stunned(index: int) -> bool:
@@ -589,8 +709,9 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 
 ## Trifft die Gegner in "indices": Schaden und Rückstoß.
 ## push_origins: ein Punkt für alle oder ein Punkt pro Gegner. Der Rückstoß zeigt von dort weg.
-## Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
-func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array) -> int:
+## shield_applies = true (nur der Tap): Kommt der Treffer von vorne, halbiert der Schild des
+## Schildträgers den Schaden. Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
+func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array, shield_applies: bool = false) -> int:
 	var dead := PackedInt32Array()
 	var fall_directions := {} # Index -> Richtung, in die der Tote umkippt (vom Treffer weg)
 	last_damage_dealt = 0.0
@@ -599,8 +720,9 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		var i := indices[k]
 		var origin := push_origins[0] if push_origins.size() == 1 else push_origins[k]
 		var away := _positions[i] - origin
-		if away.length_squared() > 0.000001:
-			_knockbacks[i] += away.normalized() * knockback
+		# Ein stürmender Speerkämpfer lässt sich nicht aufhalten (nur parieren oder töten).
+		if away.length_squared() > 0.000001 and _attack_states[i] != AttackState.CHARGING:
+			_knockbacks[i] += away.normalized() * knockback * _push_factor(i)
 		_velocities[i] = Vector2.ZERO
 		# Nahkampf-Regel: Treffer an einem Gegner in der Nähe des Spielers.
 		if player != null and _positions[i].distance_squared_to(player_pos) <= _melee_radius * _melee_radius:
@@ -610,6 +732,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 			_cancel_cast(i, _interrupt_wait)
 		# Segen "armor": Der Rekrut nimmt weniger Schaden.
 		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0)
+		if shield_applies and is_shield_facing(i, origin):
+			taken *= _shield_tap_factor
 		last_damage_dealt += clampf(taken, 0.0, maxf(0.0, _healths[i]))
 		_healths[i] -= taken
 		if _healths[i] <= 0.0:
@@ -626,6 +750,21 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		enemy_killed.emit(_types[i], Vector3(_positions[i].x, 0.0, _positions[i].y))
 		despawn(i, fall_directions[i])
 	return dead.size()
+
+
+## Hält der Schildträger seinen Schild in Richtung "from" (im Bogen front_arc_deg vor ihm)?
+func is_shield_facing(index: int, from: Vector2) -> bool:
+	if _types[index] != Type.SHIELD:
+		return false
+	var offset := from - _positions[index]
+	if offset.length_squared() < 0.000001:
+		return true
+	return get_facing(index).dot(offset.normalized()) >= _shield_front_cos
+
+
+## Rückstoß auf den Schildträger wirkt nur zur Hälfte.
+func _push_factor(i: int) -> float:
+	return _shield_push_factor if _types[i] == Type.SHIELD else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -649,7 +788,7 @@ func _reset_look(visual: Node3D, type: int) -> void:
 	_hide_spell_look(visual)
 	var arm := visual.get_node_or_null("Arm") as Node3D
 	if arm != null:
-		arm.rotation = Vector3(_arm_rest, 0.0, 0.0)
+		arm.rotation = Vector3(_arm_angles[type]["rest"], 0.0, 0.0)
 
 
 func _set_flash_look(visual: Node3D, type: int, on: bool) -> void:
@@ -659,6 +798,9 @@ func _set_flash_look(visual: Node3D, type: int, on: bool) -> void:
 	var weapon := visual.get_node_or_null("Arm/Weapon") as GeometryInstance3D
 	if weapon != null:
 		weapon.material_override = _flash_material if on else _weapon_material
+	var shield := visual.get_node_or_null("Shield") as GeometryInstance3D
+	if shield != null:
+		shield.material_override = _flash_material if on else _shield_board_material
 
 
 func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
@@ -732,13 +874,18 @@ func _update(delta: float) -> void:
 			_positions[i] += step
 			_knockbacks[i] -= step
 			continue
-		if frozen or _attack_states[i] == AttackState.STUNNED:
+		var state := _attack_states[i]
+		if state == AttackState.CHARGE_WINDUP or state == AttackState.CHARGE_RECOVER or state == AttackState.CHARGING:
+			_velocities[i] = Vector2.ZERO # Speer senken, stürmen (_update_spears) oder verschnaufen
+			continue
+		if frozen or state == AttackState.STUNNED:
 			continue
 		var desired := _steer(i, player_pos)
 		_velocities[i] = _velocities[i].move_toward(desired, _acceleration * delta)
 		_positions[i] += _velocities[i] * delta
 
 	_update_attacks(delta, player_pos)
+	_update_spears(delta, player_pos)
 	_update_mages(delta, player_pos)
 	_update_buffs(delta)
 
@@ -747,10 +894,11 @@ func _update(delta: float) -> void:
 	for i in _positions.size():
 		_positions[i] = _resolve_static(_positions[i], player_pos)
 		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y)
-		_update_pose(i, player_pos)
+		_update_pose(i, player_pos, delta)
 
 
-## Angriffe der Rekruten (KONZEPT §3): Token vergeben, ausholen, zuschlagen, erholen, betäubt sein.
+## Nahkampf-Angriffe (KONZEPT §3) von Rekruten, Schildträgern und Speerkämpfern (Stich):
+## Token vergeben, ausholen, zuschlagen, erholen, betäubt sein. Den Speer-Ansturm regelt _update_spears.
 func _update_attacks(delta: float, player_pos: Vector2) -> void:
 	var max_tokens := Settings.phase_int("max_tokens")
 	var tokens_used := 0
@@ -766,7 +914,7 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 					_set_flash(i, false)
 					_attack_states[i] = AttackState.RECOVER
 					# Segen "haste": schneller wieder bereit (Ausholen bleibt gleich lang, die Parade bleibt lesbar).
-					_attack_timers[i] = _recover * (_haste_recover if _buffs[i] == Buff.HASTE else 1.0)
+					_attack_timers[i] = _recovers[_types[i]] * (_haste_recover if _buffs[i] == Buff.HASTE else 1.0)
 					_attack_lengths[i] = _attack_timers[i]
 					_strike(i, player_pos)
 			AttackState.RECOVER:
@@ -781,7 +929,7 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 					_attack_states[i] = AttackState.IDLE
 					_attack_timers[i] = _first_attack_delay
 			AttackState.IDLE:
-				if _types[i] != Type.RECRUIT:
+				if _types[i] == Type.MAGE:
 					continue
 				if _positions[i].distance_squared_to(player_pos) > start_sq:
 					_attack_timers[i] = _first_attack_delay # außer Reichweite: Wartezeit beginnt von vorn
@@ -802,7 +950,7 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 
 ## Ausholen. Außerhalb des Sichtfelds dauert es länger, und Bildrand-Pfeil und Warnton melden es.
 func _start_windup(i: int) -> void:
-	var length := _windup
+	var length: float = _windups[_types[i]]
 	var chest := Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y)
 	if view != null and not view.is_in_view(chest, _view_margin):
 		length += _outside_view_extra
@@ -853,18 +1001,24 @@ func _strike(i: int, player_pos: Vector2) -> void:
 		return
 	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
 	if defender != null and defender.try_parry(_positions[i]):
-		_attack_states[i] = AttackState.STUNNED
-		_attack_timers[i] = _stun_time
-		_velocities[i] = Vector2.ZERO
-		var away := _positions[i] - player_pos
-		if away.length_squared() > 0.000001:
-			_knockbacks[i] += away.normalized() * _parry_knockback
+		_stun(i, _stun_time, player_pos)
 		attack_parried.emit(from)
 		return
-	var damage := _recruit_damage * Settings.phase_float("enemy_damage")
+	var damage: float = _damages[_types[i]] * Settings.phase_float("enemy_damage")
 	if _buffs[i] == Buff.FURY:
 		damage *= _fury_factor # Segen "fury"
 	player_hit.emit(damage, _types[i], from)
+
+
+## Pariert: Der Angreifer ist "seconds" betäubt und taumelt ein Stück zurück.
+func _stun(i: int, seconds: float, player_pos: Vector2) -> void:
+	_attack_states[i] = AttackState.STUNNED
+	_attack_timers[i] = seconds
+	_velocities[i] = Vector2.ZERO
+	_set_flash(i, false)
+	var away := _positions[i] - player_pos
+	if away.length_squared() > 0.000001:
+		_knockbacks[i] += away.normalized() * _parry_knockback * _push_factor(i)
 
 
 ## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
@@ -875,9 +1029,11 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
 		if away.length_squared() > radius * radius:
 			continue
 		var direction := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
-		_knockbacks[i] += direction * push
+		_knockbacks[i] += direction * push * _push_factor(i)
 		_velocities[i] = Vector2.ZERO
 		_set_flash(i, false)
+		if _types[i] == Type.SPEAR and _groups[i] != 0:
+			_finish_charge(i) # der Schrei stoppt auch einen Ansturm
 		if _cast_left[i] > 0.0:
 			_cancel_cast(i, _interrupt_wait)
 		_attack_states[i] = AttackState.STUNNED
@@ -892,27 +1048,187 @@ func _set_flash(i: int, on: bool) -> void:
 	_set_flash_look(_visuals[i], _types[i], on)
 
 
-## Gegner schauen zum Spieler. Rekruten heben beim Ausholen die Waffe, schlagen zu und senken sie wieder.
-## Betäubte lehnen sich zurück und lassen die Waffe hängen.
-func _update_pose(i: int, player_pos: Vector2) -> void:
+## Gegner schauen zum Spieler (der Schildträger dreht sich nur langsam, der stürmende Speerkämpfer
+## schaut in seine Laufrichtung). Beim Ausholen heben sie die Waffe, schlagen zu und senken sie wieder.
+## Der Speerkämpfer senkt vor dem Ansturm den Speer waagerecht. Betäubte lehnen sich zurück und
+## lassen die Waffe hängen.
+func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
+	var state := _attack_states[i]
 	var to_player := player_pos - _positions[i]
-	var yaw := atan2(-to_player.x, -to_player.y) if to_player.length_squared() > 0.0001 else _visuals[i].rotation.y
-	var stunned := _attack_states[i] == AttackState.STUNNED
-	_visuals[i].rotation = Vector3(_stun_lean if stunned else 0.0, yaw, 0.0)
+	var target := atan2(-to_player.x, -to_player.y) if to_player.length_squared() > 0.0001 else _facings[i]
+	if state == AttackState.CHARGING or state == AttackState.CHARGE_RECOVER:
+		target = atan2(-_charge_dirs[i].x, -_charge_dirs[i].y)
+		_facings[i] = target
+	elif _types[i] == Type.SHIELD:
+		if state != AttackState.STUNNED:
+			var turn := wrapf(target - _facings[i], -PI, PI)
+			_facings[i] += clampf(turn, -_shield_turn_speed * delta, _shield_turn_speed * delta)
+	else:
+		_facings[i] = target
+	_visuals[i].rotation = Vector3(_stun_lean if state == AttackState.STUNNED else 0.0, _facings[i], 0.0)
 	var arm := _arms[i]
 	if arm == null:
 		return
-	var angle := _arm_rest
-	match _attack_states[i]:
+	var angles: Dictionary = _arm_angles[_types[i]]
+	var angle: float = angles["rest"]
+	var progress := 1.0 - _attack_timers[i] / _attack_lengths[i] if _attack_lengths[i] > 0.0 else 1.0
+	match state:
 		AttackState.WINDUP:
-			var progress := 1.0 - _attack_timers[i] / _attack_lengths[i]
-			angle = lerpf(_arm_rest, _arm_raised, smoothstep(0.0, 0.7, progress))
+			angle = lerpf(angles["rest"], angles["raised"], smoothstep(0.0, 0.7, progress))
 		AttackState.RECOVER:
-			var progress := 1.0 - _attack_timers[i] / _attack_lengths[i]
-			angle = lerpf(_arm_strike, _arm_rest, smoothstep(0.3, 1.0, progress))
+			angle = lerpf(angles["strike"], angles["rest"], smoothstep(0.3, 1.0, progress))
 		AttackState.STUNNED:
-			angle = _arm_stunned
+			angle = angles["stunned"]
+		AttackState.CHARGE_WINDUP:
+			angle = lerpf(angles["rest"], angles["charge"], smoothstep(0.0, 0.6, progress))
+		AttackState.CHARGING:
+			angle = angles["charge"]
+		AttackState.CHARGE_RECOVER:
+			angle = lerpf(angles["charge"], angles["rest"], smoothstep(0.2, 1.0, progress))
 	arm.rotation = Vector3(angle, 0.0, 0.0)
+
+
+# --- Speerkämpfer: Ansturm ---
+
+## Ansturm der Speerkämpfer (KONZEPT §3): bereit machen, Speer senken, geradeaus stürmen, treffen.
+func _update_spears(delta: float, player_pos: Vector2) -> void:
+	# Erst alle Abklingzeiten weiterzählen, damit eine Phalanx (gleich lange gewartet) im selben Takt bereit ist.
+	for i in _positions.size():
+		if _types[i] == Type.SPEAR:
+			_charge_wait[i] = maxf(0.0, _charge_wait[i] - delta)
+	for i in _positions.size():
+		if _types[i] != Type.SPEAR:
+			continue
+		match _attack_states[i]:
+			AttackState.IDLE:
+				if _charge_wait[i] <= 0.0 and _can_charge(i, player_pos):
+					_start_charge_windup(i, player_pos)
+			AttackState.CHARGE_WINDUP:
+				_attack_timers[i] -= delta
+				if _attack_timers[i] > 0.0:
+					continue
+				# Losstürmen nur, wenn er noch im Sichtfeld steht (nie von hinten).
+				if not _is_visible_to_player(i):
+					_finish_charge(i)
+					_attack_states[i] = AttackState.IDLE
+					_attack_timers[i] = _first_attack_delay
+					_charge_wait[i] = _charge_retry_wait
+					continue
+				var to_player := player_pos - _positions[i]
+				_charge_dirs[i] = to_player.normalized() if to_player.length_squared() > 0.0001 else get_facing(i)
+				_charge_left[i] = _charge_distance
+				_attack_states[i] = AttackState.CHARGING
+			AttackState.CHARGING:
+				_move_charge(i, delta, player_pos)
+			AttackState.CHARGE_RECOVER:
+				_attack_timers[i] -= delta
+				if _attack_timers[i] <= 0.0:
+					_attack_states[i] = AttackState.IDLE
+					_attack_timers[i] = _first_attack_delay
+
+
+## Darf dieser Speerkämpfer jetzt losstürmen? Im Abstand 8–12 m (etwas Spielraum) und im Sichtfeld.
+func _can_charge(i: int, player_pos: Vector2) -> bool:
+	if _knockbacks[i].length_squared() > 0.0001:
+		return false
+	var distance := _positions[i].distance_to(player_pos)
+	if distance < _spear_min - _charge_band_margin or distance > _spear_max + _charge_band_margin:
+		return false
+	return _is_visible_to_player(i)
+
+
+func _is_visible_to_player(i: int) -> bool:
+	return view != null and view.is_in_view(Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y), _view_margin)
+
+
+## Speer senken (golden). Bereite Speerkämpfer in der Nähe machen mit: Phalanx, gleiche Gruppe.
+func _start_charge_windup(i: int, player_pos: Vector2) -> void:
+	var group := _next_group
+	_next_group += 1
+	var radius_sq := _phalanx_radius * _phalanx_radius
+	for j in _positions.size():
+		if j != i:
+			if _types[j] != Type.SPEAR or _attack_states[j] != AttackState.IDLE or _charge_wait[j] > 0.0:
+				continue
+			if _positions[j].distance_squared_to(_positions[i]) > radius_sq or not _can_charge(j, player_pos):
+				continue
+		_attack_states[j] = AttackState.CHARGE_WINDUP
+		_attack_timers[j] = _charge_windup
+		_attack_lengths[j] = _charge_windup
+		_groups[j] = group
+		_velocities[j] = Vector2.ZERO
+		_set_flash(j, true)
+
+
+## Ein Takt Ansturm: geradeaus, durch die eigenen Leute. Berührt er den Spieler, trifft er (oder wird
+## pariert). Nach der vollen Strecke oder an Wand oder Säule ist der Ansturm vorbei (Erholung).
+func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
+	var start := _positions[i]
+	var dir := _charge_dirs[i]
+	var step := minf(_charge_speed * delta, _charge_left[i])
+	# Wo auf diesem Stück kommt er dem Spieler nahe genug? (Strecke gegen Kreis)
+	var to_player := player_pos - start
+	var along := to_player.dot(dir)
+	var side_sq := to_player.length_squared() - along * along
+	var range_sq := _charge_hit_range * _charge_hit_range
+	if side_sq <= range_sq:
+		var contact := along - sqrt(range_sq - side_sq)
+		if contact <= step and along + sqrt(range_sq - side_sq) >= 0.0:
+			_positions[i] = start + dir * maxf(0.0, contact)
+			_charge_contact(i, player_pos)
+			return
+	var end := start + dir * step
+	var walled := _resolve_walls(end)
+	_positions[i] = walled
+	_charge_left[i] -= step
+	if _charge_left[i] <= 0.001 or walled.distance_squared_to(end) > 0.0001:
+		_end_charge_missed(i)
+
+
+## Der Ansturm erreicht den Spieler. Pariert: er und seine ganze Phalanx sind betäubt.
+## Getroffen: Schaden und Rückstoß, die anderen der Phalanx laufen ins Leere (ein Treffer zählt einmal).
+## Während des Konters (unverwundbar) läuft er ins Leere.
+func _charge_contact(i: int, player_pos: Vector2) -> void:
+	var group := _groups[i]
+	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
+	if defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable():
+		_end_charge_missed(i)
+		return
+	if defender != null and defender.try_parry(_positions[i]):
+		for j in _positions.size():
+			if j == i or (_groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP)):
+				_finish_charge(j)
+				_stun(j, _spear_parry_stun, player_pos)
+		attack_parried.emit(from)
+		return
+	var dir := _charge_dirs[i]
+	_finish_charge(i)
+	_attack_states[i] = AttackState.RECOVER # danach kämpft er wie ein Rekrut
+	_attack_timers[i] = _recovers[Type.SPEAR]
+	_attack_lengths[i] = _attack_timers[i]
+	for j in _positions.size():
+		if j != i and _groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP):
+			_end_charge_missed(j)
+	player_hit.emit(_charge_damage * Settings.phase_float("enemy_damage"), Type.SPEAR, from)
+	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push)
+
+
+## Vorbeigelaufen (oder an Wand/Säule): kurz verschnaufen, der Rücken ist frei.
+func _end_charge_missed(i: int) -> void:
+	_finish_charge(i)
+	_attack_states[i] = AttackState.CHARGE_RECOVER
+	_attack_timers[i] = _charge_miss_recover
+	_attack_lengths[i] = _charge_miss_recover
+
+
+## Gemeinsames Ende jedes Ansturms: nicht mehr golden, keine Gruppe, Abklingzeit startet.
+func _finish_charge(i: int) -> void:
+	_set_flash(i, false)
+	_groups[i] = 0
+	_charge_left[i] = 0.0
+	_charged[i] = 1
+	_charge_wait[i] = _charge_cooldown
+	_velocities[i] = Vector2.ZERO
 
 
 # --- Hofmagier: Zauber, Segen, Flüche ---
@@ -1027,7 +1343,7 @@ func _steer(i: int, player_pos: Vector2) -> Vector2:
 					blocker_side += direction.cross(toward_neighbor)
 
 	var desired := _target_velocity(i, distance, direction)
-	if blocked and _types[i] == Type.RECRUIT and desired != Vector2.ZERO:
+	if blocked and _is_melee_walker(i) and desired != Vector2.ZERO:
 		var left := Vector2(-direction.y, direction.x)
 		if is_zero_approx(blocker_side):
 			blocker_side = 1.0 if i % 2 == 0 else -1.0 # genau dahinter: feste Seite pro Gegner
@@ -1036,8 +1352,19 @@ func _steer(i: int, player_pos: Vector2) -> Vector2:
 	return desired + push * _separation_strength
 
 
-## Wohin will der Gegner? Rekruten: zum Spieler. Magier: in 10–14 m Abstand bleiben
+## Läuft dieser Gegner direkt zum Spieler? Rekruten, Schildträger und Speerkämpfer nach ihrem ersten Ansturm.
+func _is_melee_walker(i: int) -> bool:
+	match _types[i]:
+		Type.RECRUIT, Type.SHIELD:
+			return true
+		Type.SPEAR:
+			return _charged[i] == 1
+	return false
+
+
+## Wohin will der Gegner? Rekruten und Schildträger: zum Spieler. Magier: in 10–14 m Abstand bleiben
 ## und dabei der Menge ausweichen (Fabi: Magier stehen nie in der Gruppe, sondern dahinter).
+## Speerkämpfer: vor dem ersten Ansturm 8–12 m Abstand halten, danach wie ein Rekrut.
 func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 	var speed: float = _speeds[_types[i]]
 	if _buffs[i] == Buff.HASTE:
@@ -1054,12 +1381,19 @@ func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 		if away != Vector2.ZERO:
 			desired += away * speed * _mage_avoid_strength
 		return desired.limit_length(speed)
-	# Rekrut: läuft bis auf Kontaktabstand heran und bremst kurz davor ab.
+	if not _is_melee_walker(i):
+		# Speerkämpfer vor dem Ansturm: Abstand halten.
+		if distance < _spear_min:
+			return -direction * speed
+		if distance > _spear_max:
+			return direction * speed
+		return Vector2.ZERO
+	# Nahkämpfer: läuft bis auf Kontaktabstand heran und bremst kurz davor ab.
 	var factor := clampf((distance - _stop_distance) / _slow_down_distance, 0.0, 1.0)
 	return direction * speed * factor
 
 
-## Magier weichen Rekruten im Umkreis von mage.crowd_avoid_radius aus. Zurück gibt es eine Richtung
+## Magier weichen der Menge (allen anderen außer Magiern) im Umkreis von mage.crowd_avoid_radius aus. Zurück gibt es eine Richtung
 ## mit Länge 0..1 (je näher die Menge, desto stärker). Nie in Richtung Spieler, sonst würde der Magier
 ## vor der Menge landen. Kommt die Menge genau von hinten, weicht er zur Seite aus (feste Seite pro Magier).
 func _crowd_avoidance(i: int, direction: Vector2) -> Vector2:
@@ -1067,7 +1401,7 @@ func _crowd_avoidance(i: int, direction: Vector2) -> Vector2:
 	var radius_sq := _mage_avoid_radius * _mage_avoid_radius
 	var away := Vector2.ZERO
 	for j in _positions.size():
-		if _types[j] != Type.RECRUIT:
+		if _types[j] == Type.MAGE:
 			continue
 		var offset := pos - _positions[j]
 		var distance_sq := offset.length_squared()
@@ -1087,10 +1421,13 @@ func _crowd_avoidance(i: int, direction: Vector2) -> Vector2:
 
 
 ## Harte Korrektur: Zwei Gegner, die sich überlappen, werden je zur Hälfte auseinandergeschoben.
+## Ein stürmender Speerkämpfer läuft durch die eigenen Leute hindurch.
 func _resolve_enemy_overlaps() -> void:
 	var min_distance := _radius * 2.0
 	var min_sq := min_distance * min_distance
 	for i in _positions.size():
+		if _attack_states[i] == AttackState.CHARGING:
+			continue
 		var cell := _cell_of(_positions[i])
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
@@ -1098,7 +1435,7 @@ func _resolve_enemy_overlaps() -> void:
 				if members == null:
 					continue
 				for j: int in members:
-					if j <= i:
+					if j <= i or _attack_states[j] == AttackState.CHARGING:
 						continue
 					var offset := _positions[i] - _positions[j]
 					var distance_sq := offset.length_squared()
@@ -1114,7 +1451,11 @@ func _resolve_enemy_overlaps() -> void:
 
 ## Spieler, Säulen und Mauer: Gegner werden aus ihnen herausgeschoben.
 func _resolve_static(pos: Vector2, player_pos: Vector2) -> Vector2:
-	pos = _push_out_of_circle(pos, player_pos, _player_radius + _radius)
+	return _resolve_walls(_push_out_of_circle(pos, player_pos, _player_radius + _radius))
+
+
+## Säulen und Mauer (ohne Spieler).
+func _resolve_walls(pos: Vector2) -> Vector2:
 	for k in _pillar_centers.size():
 		pos = _push_out_of_circle(pos, _pillar_centers[k], _pillar_radii[k])
 	var ellipse := pow(pos.x / _wall_half_size.x, 2.0) + pow(pos.y / _wall_half_size.y, 2.0)
@@ -1148,7 +1489,8 @@ func _cell_of(pos: Vector2) -> Vector2i:
 	return Vector2i(floori(pos.x / _separation_distance), floori(pos.y / _separation_distance))
 
 
-## Erzeugt alle Gegner einmal beim Start (Graukasten: Kapsel-Körper + Kugel-Kopf, Rekruten mit Schwert).
+## Erzeugt alle Gegner einmal beim Start (Graukasten: Kapsel-Körper + Kugel-Kopf, Rekruten mit Schwert,
+## Schildträger mit Schwert und Schild, Speerkämpfer mit langem Speer).
 ## Alle Gegner eines Typs teilen sich Formen und Material, das spart Speicher. Zum goldenen
 ## Aufblitzen bekommt ein Gegner kurz das gemeinsame Blitz-Material.
 func _create_pool() -> void:
@@ -1170,6 +1512,13 @@ func _create_pool() -> void:
 	var weapon_mesh := BoxMesh.new()
 	weapon_mesh.size = Vector3(weapon_thickness, weapon_thickness, weapon_length)
 	var shoulder := Balance.get_vec3("enemies.recruit_weapon.shoulder")
+	var spear_length := Balance.get_float("enemies.spear_weapon.length")
+	var spear_thickness := Balance.get_float("enemies.spear_weapon.thickness")
+	var spear_mesh := BoxMesh.new()
+	spear_mesh.size = Vector3(spear_thickness, spear_thickness, spear_length)
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Balance.get_vec3("enemies.shield_board.size")
+	_shield_board_material = Greybox.material(Balance.get_color("look.shield_board_color"))
 	_weapon_material = Greybox.material(Balance.get_color("look.enemy_weapon_color"))
 	_flash_material = Greybox.material(Balance.get_color("look.attack_flash_color"))
 	_flash_material.emission_enabled = true
@@ -1188,6 +1537,8 @@ func _create_pool() -> void:
 	var setup_per_type := {
 		Type.RECRUIT: ["Recruit", "look.recruit_color", "enemies.pool_size.recruit"],
 		Type.MAGE: ["Mage", "look.mage_color", "enemies.pool_size.mage"],
+		Type.SHIELD: ["Shield", "look.shield_color", "enemies.pool_size.shield"],
+		Type.SPEAR: ["Spear", "look.spear_color", "enemies.pool_size.spear"],
 	}
 	for type: int in setup_per_type:
 		var info: Array = setup_per_type[type]
@@ -1211,19 +1562,27 @@ func _create_pool() -> void:
 			head.material_override = mat
 			head.position.y = head_height
 			root.add_child(head)
-			if type == Type.RECRUIT:
-				# Schulter (dreht sich beim Ausholen) mit Schwert, das in Blickrichtung (-z) zeigt.
+			if type != Type.MAGE:
+				# Schulter (dreht sich beim Ausholen) mit Waffe, die in Blickrichtung (-z) zeigt.
 				var arm := Node3D.new()
 				arm.name = "Arm"
-				arm.position = shoulder
-				arm.rotation.x = _arm_rest
+				arm.position = Balance.get_vec3("enemies.spear_weapon.shoulder") if type == Type.SPEAR else shoulder
+				arm.rotation.x = _arm_angles[type]["rest"]
 				root.add_child(arm)
 				var weapon := MeshInstance3D.new()
 				weapon.name = "Weapon"
-				weapon.mesh = weapon_mesh
+				weapon.mesh = spear_mesh if type == Type.SPEAR else weapon_mesh
 				weapon.material_override = _weapon_material
-				weapon.position.z = -weapon_length * 0.5
+				weapon.position.z = -(spear_length if type == Type.SPEAR else weapon_length) * 0.5
 				arm.add_child(weapon)
+			if type == Type.SHIELD:
+				var board := MeshInstance3D.new()
+				board.name = "Shield"
+				board.mesh = board_mesh
+				board.material_override = _shield_board_material
+				board.position = Balance.get_vec3("enemies.shield_board.offset")
+				root.add_child(board)
+			if type == Type.RECRUIT:
 				# Blauer Ring um die Brust, solange ein Magier ihn gesegnet hat.
 				var ring := MeshInstance3D.new()
 				ring.name = "BuffRing"
@@ -1233,7 +1592,7 @@ func _create_pool() -> void:
 				ring.position.y = Balance.get_float("look.buff_ring_height")
 				ring.visible = false
 				root.add_child(ring)
-			else:
+			elif type == Type.MAGE:
 				# Zauber-Kugel vor dem Magier (wächst beim Zaubern).
 				var orb := MeshInstance3D.new()
 				orb.name = "Orb"
