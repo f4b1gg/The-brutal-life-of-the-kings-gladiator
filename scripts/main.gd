@@ -7,6 +7,8 @@ extends Node3D
 ## Ein Speer-Ansturm wirft den Spieler zurück (player_knocked → Player.knock_back).
 ## Level-ups (M5): Tote Gegner lassen XP-Kugeln fallen (XpOrbs), die XP-Leiste steht unten am Rand,
 ## bei jedem Level-up pausiert die Kartenwahl (LevelUpScreen) das Spiel.
+## Waffenwahl (2026-12-08): Vor jedem Run (Spielstart, Neustart, neue Test-Phase) wählt man Schwert,
+## Rundschild oder Kettenmesser (WeaponSelect). In Tests bleibt die Wahl zu, dort rüstet der Test selbst aus.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
@@ -32,6 +34,8 @@ func _ready() -> void:
 	$HUD/WaveDisplay.setup($WaveSpawner)
 	$HUD/XpBar.setup(_player.experience)
 	$LevelUpScreen.setup(_player.experience, _player.upgrades)
+	$WeaponSelect.setup(_player)
+	_player.equip(Settings.weapon)
 	$HUD/CombatIndicator.setup(_player.sword)
 	$HUD/KillCounter.setup(_enemy_manager)
 	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig)
@@ -47,6 +51,7 @@ func _ready() -> void:
 	Settings.phase_changed.connect(start_run)
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		$WeaponSelect.open()
 
 
 ## Neuer Run: Gegner weg, Spieler zurück zum Start mit vollen Werten.
@@ -67,6 +72,8 @@ func start_run() -> void:
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Waffenwahl pausiert gleich wieder. Die Start-Kartenwahlen der Test-Phase warten, bis gewählt ist.
+		$WeaponSelect.open()
 
 
 func _unhandled_input(event: InputEvent) -> void:

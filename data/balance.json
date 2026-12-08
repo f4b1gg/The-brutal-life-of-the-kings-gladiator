@@ -41,6 +41,55 @@
     }
   },
 
+  "weapons": {
+    "_hinweis": "Waffenwahl vor jedem Run (Fabi 2026-12-08, vorgezogen aus v0.2, KONZEPT §12 #24). Ids = waffe_tag in data/upgrades.csv. Parade, Konter (Werte unter sword.counter), Ausdauer und Rage gelten für alle Waffen. Jede Waffe hat drei Abschnitte: Tap (LMB kurz, kostenlos), Laden (LMB halten) und RMB (halten = aufladen).",
+    "order": ["schwert", "schild", "kette"],
+    "default": "schwert",
+    "select_input_delay": 0.3,
+    "_auswahl": "Waffenwahl-Bildschirm: Aussehen wie die Level-up-Karten (level_up.*), dazu Größe und Farbe pro Waffe. last_color = Markierung der zuletzt gewählten Waffe (Enter).",
+    "card_width_px": 320.0,
+    "card_height_px": 340.0,
+    "name_font_size": 26,
+    "role_font_size": 16,
+    "line_font_size": 16,
+    "colors": { "schwert": "#ff9a3c", "schild": "#8fb8de", "kette": "#c4ff7a" },
+    "last_color": "#ffd36b"
+  },
+
+  "shield": {
+    "_hinweis": "Rundschild (KONZEPT §12 #9): Kontrolle statt Schaden. Tap = Schildschlag (Einzelziel, starker Rückstoß). LMB halten = Schildwurf: fliegt geradeaus bis range, kehrt dann zum Spieler zurück (wohin er inzwischen gelaufen ist) und trifft jeden Gegner auf dem Hin- und auf dem Rückweg je einmal. Solange der Schild fliegt: kein Schildschlag, keine Parade, kein Ansturm. RMB = Schildansturm: Dash weiter als beim Schwert, hält nicht an, schiebt jeden Gegner auf dem Weg beiseite und betäubt ihn (aufgeladen länger). Parade mit Schild: Parierfenster ×parry_window_factor.",
+    "parry_window_factor": 1.4,
+    "bash": { "damage": 16.0, "reach": 1.9, "arc_deg": 80.0, "interval": 0.5, "hit_time": 0.12, "knockback": 1.3 },
+    "throw": {
+      "min_hold": 0.4, "full_hold": 1.0, "show_charge_after": 0.12, "stamina_cost": 25.0,
+      "damage_min": 14.0, "damage_max": 24.0, "range_min": 7.0, "range_max": 13.0,
+      "speed": 20.0, "return_speed": 22.0, "width": 0.55, "height": 1.3, "knockback": 0.8,
+      "catch_distance": 1.0, "max_flight": 3.5, "duration": 0.3, "release_time": 0.12
+    },
+    "charge": {
+      "full_hold": 0.8, "show_charge_after": 0.12, "stamina_cost": 25.0,
+      "distance_min": 4.0, "distance_max": 10.0, "speed": 22.0,
+      "damage_min": 6.0, "damage_max": 12.0, "stun_min": 0.6, "stun_max": 1.5,
+      "hit_reach": 0.5, "arc_deg": 160.0, "knockback": 2.2, "recover_time": 0.2
+    }
+  },
+
+  "knife": {
+    "_hinweis": "Kettenmesser (VISION §4, Review §6): Beweglichkeit und Einzelziel. Tap = schneller Stich (weniger Schaden, doppelt so schnell wie das Schwert). LMB halten = Messerwurf: fliegt geradeaus bis range, durchbohrt die ersten pierce Gegner auf der Linie, die Kette holt es zurück. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b).",
+    "tap": { "damage": 11.0, "reach": 1.7, "arc_deg": 70.0, "interval": 0.26, "hit_time": 0.08, "knockback": 0.25 },
+    "throw": {
+      "min_hold": 0.35, "full_hold": 0.9, "show_charge_after": 0.1, "stamina_cost": 20.0,
+      "damage_min": 25.0, "damage_max": 60.0, "range": 16.0, "speed": 45.0, "return_speed": 60.0,
+      "width": 0.35, "height": 1.5, "pierce": 2, "knockback": 0.6, "duration": 0.25, "release_time": 0.1
+    },
+    "pull": {
+      "full_hold": 0.6, "show_charge_after": 0.1, "stamina_cost": 20.0,
+      "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 60.0, "speed": 30.0,
+      "damage_min": 15.0, "damage_max": 45.0, "line_damage": 8.0, "line_width": 0.5,
+      "kill_refund": 1.0, "knockback": 0.6, "recover_time": 0.15
+    }
+  },
+
   "enemy_attacks": {
     "_hinweis": "M3 (KONZEPT §3 Grundprinzip Gegner, Parade): Rekruten holen sichtbar aus und schlagen dann zu. Höchstens max_tokens greifen gleichzeitig an (Angriffs-Token), die anderen warten. Die letzten warn_time Sekunden vor dem Treffer blitzt der Angreifer golden (parierbar). Steht er außerhalb des Sichtfelds, holt er outside_view_extra Sekunden länger aus, am Bildrand erscheint ein Pfeil und ein Warnton kommt aus seiner Richtung.",
     "_token": "Wie viele gleichzeitig angreifen dürfen, steht pro Spielphase in phases.<phase>.max_tokens.",
@@ -130,8 +179,8 @@
     "charge_factor": 0.6,
     "move_factor": 1.15,
     "stamina_regen_factor": 2.5,
-    "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger.",
-    "lifesteal": { "tap": 0.4, "cleave": 0.15, "thrust": 0.4, "counter": 0.5 },
+    "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger (Schildwurf und Schildansturm treffen viele, der Messerwurf heilt am meisten).",
+    "lifesteal": { "tap": 0.4, "cleave": 0.15, "thrust": 0.4, "counter": 0.5, "shield_bash": 0.4, "shield_throw": 0.15, "shield_charge": 0.15, "knife_tap": 0.4, "knife_throw": 0.5, "chain_pull": 0.4 },
     "_schrei": "Beim Ausbruch: Gegner im Umkreis roar_radius fliegen roar_push Meter weg und sind roar_stun Sekunden betäubt. Gibt Luft, um loszulegen.",
     "roar_radius": 4.0,
     "roar_push": 3.0,
@@ -409,6 +458,8 @@
     "orb_radius": 0.22, "orb_offset": [0.0, 1.35, -0.5], "orb_start_scale": 0.3, "orb_energy": 3.0,
     "bless_color": "#3fa9ff", "curse_color": "#b24bff",
     "buff_ring_height": 1.15, "buff_ring_gap": 0.04, "buff_ring_thickness": 0.09, "buff_ring_energy": 2.5,
+    "_waffen": "Farben von Rundschild (Holz, Buckel aus Metall) und Kettenmesser (Klinge, Kette) im Flug.",
+    "player_shield_color": "#7a4a2a", "knife_color": "#c8ccd2", "chain_color": "#5a5a60",
     "floor_color": "#c9b08a",
     "floor_noise_frequency": 0.02,
     "floor_noise_size_px": 512,

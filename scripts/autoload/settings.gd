@@ -25,6 +25,9 @@ var mouse_sensitivity: float
 var phase: String = String(Balance.get_value("phases.default"))
 ## Mit dieser Phase beginnt ein neuer Run (zuletzt im Pausenmenü gewählt).
 var start_phase: String = String(Balance.get_value("phases.default"))
+## Waffe des Runs (Fabi 2026-12-08): "schwert", "schild" oder "kette" (weapons.order in balance.json).
+## Wird nicht gespeichert, die Waffenwahl vor jedem Run schlägt die letzte vor.
+var weapon: String = String(Balance.get_value("weapons.default"))
 ## Aktuelle Welle im Run (setzt der WaveSpawner, 0 = noch keine).
 var run_wave := 0
 
@@ -41,6 +44,7 @@ func use_defaults() -> void:
 	mouse_sensitivity = Balance.get_float("mouse.sensitivity_default")
 	phase = String(Balance.get_value("phases.default"))
 	start_phase = phase
+	weapon = String(Balance.get_value("weapons.default"))
 	run_wave = 0
 	changed.emit()
 

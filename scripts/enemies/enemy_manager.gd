@@ -1023,6 +1023,18 @@ func _stun(i: int, seconds: float, player_pos: Vector2) -> void:
 		_knockbacks[i] += away.normalized() * _parry_knockback * _push_factor(i)
 
 
+## Betäubt Gegner i für "seconds" (Schildansturm). Ein Ansturm des Speerkämpfers endet dabei, ein
+## Zauber bricht ab. Er taumelt ein kleines Stück von "from" weg (wie nach einer Parade).
+func stun(i: int, seconds: float, from: Vector2) -> void:
+	if i < 0 or i >= _positions.size() or seconds <= 0.0:
+		return
+	if _attack_states[i] == AttackState.CHARGING or _attack_states[i] == AttackState.CHARGE_WINDUP:
+		_finish_charge(i)
+	if _cast_left[i] > 0.0:
+		_cancel_cast(i, _interrupt_wait)
+	_stun(i, maxf(seconds, _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0), from)
+
+
 ## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
 ## "stun" Sekunden betäubt. Wer gerade ausholt oder zaubert, bricht ab.
 func roar(center: Vector2, radius: float, push: float, stun: float) -> void:

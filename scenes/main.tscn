@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/audio/attack_warning_sounds.gd" id="10_warnings"]
 [ext_resource type="Script" path="res://scripts/pickups/xp_orbs.gd" id="11_orbs"]
 [ext_resource type="Script" path="res://scripts/ui/level_up_screen.gd" id="12_levelup"]
+[ext_resource type="Script" path="res://scripts/ui/weapon_select_screen.gd" id="13_weapons"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.36, 0.53, 0.78, 1)
@@ -64,6 +65,11 @@ script = ExtResource("11_orbs")
 process_mode = 3
 layer = 15
 script = ExtResource("12_levelup")
+
+[node name="WeaponSelect" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 16
+script = ExtResource("13_weapons")
 
 [node name="DeathScreen" parent="." instance=ExtResource("9_death")]
 

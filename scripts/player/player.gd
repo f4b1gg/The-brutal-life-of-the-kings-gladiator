@@ -76,6 +76,13 @@ func reset_for_run() -> void:
 	sword.reset()
 
 
+## Waffe für den Run nehmen (Waffenwahl): Modell und Angriffe im Schwert-Knoten, und die Level-up-Karten
+## bieten nur noch passende Waffen-Karten an.
+func equip(id: String) -> void:
+	sword.equip(id)
+	upgrades.weapon = id
+
+
 ## Fliegt "distance" Meter waagerecht in "direction" mit "speed" m/s.
 func start_dash(direction: Vector3, distance: float, speed: float) -> void:
 	_dash_direction = Vector3(direction.x, 0.0, direction.z).normalized()

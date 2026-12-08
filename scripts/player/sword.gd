@@ -15,13 +15,20 @@ extends Node3D
 ##                kurzem Ausfallschritt, währenddessen ist der Gladiator unverwundbar (Fabi 2026-12-03).
 ##                Nichts pariert = Fehlparade: 0,4 s kein Angriff, halbes Lauftempo. Kostet nichts.
 ##                Die Gegner fragen per try_parry() und is_invulnerable() nach.
-## Schaden: Werte aus balance.json mal player_damage der Test-Spielphase (Settings.phase).
+## Schaden: Werte aus balance.json mal Geschenk "Fleischkeule" mal Rage-Stärke (_damage()).
 ## Rage (scripts/player/rage.gd): schneller schlagen, schneller laden, jeder Treffer meldet den
 ## verursachten Schaden an die Rage (Lebensraub).
 ## Level-up-Karten (M5, Player.upgrades): "Tap Speed" (tap_speed()), "Cleave Radius", "Cleave Damage".
 ## Die Bewegungen sind Keyframe-Animationen im AnimationPlayer (KONZEPT §9). Die Spielwerte
 ## (Schaden, Zeiten) kommen aus balance.json, die Animationen werden auf diese Zeiten gestreckt.
 ## Ruhehaltung: beidhändig auf der rechten Schulter, die Spitze ragt oben rechts aus dem Bild.
+##
+## Waffenwahl (Fabi 2026-12-08, KONZEPT §12 #24): Dieser Knoten ist die Waffe in der Hand, egal welche.
+## equip("schwert" / "schild" / "kette") tauscht Modell, Hände, Animationen (Präfix shield_/knife_) und
+## die Abschnitte in balance.json (WEAPONS). Parade, Konter, Ausdauer, Buffer und Zustände sind für alle
+## gleich. Was nur Schild oder Kettenmesser können (Wurf, Ansturm, Kettenzug, fliegende Waffe), steht in
+## scripts/player/weapons/shield_moves.gd und knife_moves.gd. Fliegt die Waffe gerade (is_weapon_away()),
+## gehen weder Angriff noch Parade.
 
 enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING, PARRYING, PARRY_RECOVER }
 
@@ -29,6 +36,36 @@ enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING, PARRYING, PA
 signal parried
 
 const ANIMATION_BLEND := 0.05
+
+## Pro Waffe: Abschnitte in balance.json (tap = LMB kurz, charge = LMB halten, rmb = RMB), Modell-Knoten
+## unter Pivot, glühendes Teil, Präfix der Animationen, Namen für den Lebensraub (rage.lifesteal) und
+## die Level-up-Karten, die Tap, Laden und RMB verändern ("" = keine), Hand-Positionen am Griff.
+const WEAPONS := {
+	"schwert": {
+		"tap": "sword.tap", "charge": "sword.cleave", "rmb": "sword.thrust",
+		"model": "Sword", "glow": "Sword/Blade", "prefix": "", "tap_attack": "tap",
+		"tap_speed_card": "tap_speed", "tap_damage_card": "tap_damage", "charge_speed_card": "cleave_charge",
+		"charge_cost_card": "cleave_stamina", "rmb_cost_card": "thrust_stamina",
+		"right_hand": Vector3(0.0, 0.07, 0.0), "left_hand": Vector3(0.0, -0.08, 0.0),
+	},
+	"schild": {
+		"tap": "shield.bash", "charge": "shield.throw", "rmb": "shield.charge",
+		"model": "Shield", "glow": "Shield/Boss", "prefix": "shield_", "tap_attack": "shield_bash",
+		"tap_speed_card": "", "tap_damage_card": "shield_bash_damage", "charge_speed_card": "",
+		"charge_cost_card": "shield_throw_stamina", "rmb_cost_card": "shield_charge_stamina",
+		"right_hand": Vector3(0.13, -0.02, 0.05), "left_hand": Vector3(-0.13, -0.02, 0.05),
+	},
+	"kette": {
+		"tap": "knife.tap", "charge": "knife.throw", "rmb": "knife.pull",
+		"model": "Knife", "glow": "Knife/Blade", "prefix": "knife_", "tap_attack": "knife_tap",
+		"tap_speed_card": "knife_tap_speed", "tap_damage_card": "knife_tap_damage", "charge_speed_card": "",
+		"charge_cost_card": "", "rmb_cost_card": "chain_stamina",
+		"right_hand": Vector3(0.0, -0.02, 0.0), "left_hand": Vector3(-0.3, -0.1, 0.12),
+		# Die linke Hand hält die Kette unten links im Bild und schwingt nicht mit dem Messer mit
+		# (Position im Viewmodel, nicht unter Pivot).
+		"left_hand_view": Vector3(-0.3, -0.4, -0.48),
+	},
+}
 
 @onready var _animation: AnimationPlayer = $AnimationPlayer
 @onready var _right_hand: Node3D = $Pivot/RightHand
@@ -39,6 +76,10 @@ const ANIMATION_BLEND := 0.05
 @onready var _left_shoulder: Node3D = $LeftShoulder
 
 var _state := State.READY
+## Waffe in der Hand ("schwert", "schild", "kette"), siehe equip().
+var weapon := "schwert"
+var _w: Dictionary = WEAPONS["schwert"]
+var _moves: RefCounted # ShieldMoves oder KnifeMoves, beim Schwert null
 var _player: Player
 var _rig: CameraRig
 var _enemies: EnemyManager
@@ -72,8 +113,8 @@ var _glow_max: float
 func _ready() -> void:
 	# Erst nach dem AnimationPlayer rechnen, damit die Unterarme in jedem Bild genau an den Händen hängen.
 	process_priority = 10
-	_blade_material = ($Pivot/Sword/Blade as MeshInstance3D).get_surface_override_material(0)
 	_glow_max = Balance.get_float("look.blade_glow_max_energy")
+	_show_model()
 	_animation.play("rest")
 	_apply_viewmodel_fov()
 	Settings.changed.connect(_apply_viewmodel_fov)
@@ -84,6 +125,47 @@ func setup(player: Player, rig: CameraRig, enemies: EnemyManager, stamina: Stami
 	_rig = rig
 	_enemies = enemies
 	_stamina = stamina
+
+
+## Waffe wechseln (vor dem Run, Waffenwahl). Setzt alles zurück wie ein neuer Run.
+func equip(id: String) -> void:
+	if not WEAPONS.has(id):
+		push_error("Unbekannte Waffe: " + id)
+		return
+	if id == weapon and (_moves != null or id == "schwert"):
+		reset() # gleiche Waffe nochmal (neuer Run): nur zurücksetzen
+		return
+	if _moves != null:
+		_moves.call("dispose")
+	weapon = id
+	_w = WEAPONS[id]
+	_moves = null
+	match id:
+		"schild":
+			_moves = ShieldMoves.new(self)
+		"kette":
+			_moves = KnifeMoves.new(self)
+	_show_model()
+	reset()
+
+
+## Fliegt die Waffe gerade (Schildwurf, Messerwurf)? Dann geht weder Angriff noch Parade.
+func is_weapon_away() -> bool:
+	return _moves != null and bool(_moves.call("is_away"))
+
+
+## Ladezeiten für LMB halten (die Anzeige am Fadenkreuz fragt das).
+func charge_min_hold() -> float:
+	return _chg("min_hold")
+
+
+func charge_full_hold() -> float:
+	return _chg("full_hold")
+
+
+## Für Tests und Anzeigen: Zustand der Spezial-Bewegungen von Schild und Kettenmesser.
+func get_moves() -> RefCounted:
+	return _moves
 
 
 ## Neuer Run: alles zurücksetzen.
@@ -100,8 +182,11 @@ func reset() -> void:
 	_parry_recover_left = 0.0
 	_countering = false
 	Engine.time_scale = 1.0
+	if _moves != null:
+		_moves.call("reset")
+	_show_model()
 	_set_glow(0.0)
-	_animation.play("rest")
+	_animation.play(_anim("rest"))
 
 
 func get_state() -> State:
@@ -159,7 +244,7 @@ func try_parry(from: Vector2) -> bool:
 	if _state == State.PARRYING:
 		# Sofort bereit für den Konter. Das Parierfenster läuft weiter (Horden-Regel).
 		_state = State.READY
-		_animation.play("rest", 0.15)
+		_animation.play(_anim("rest"), 0.15)
 		_animation.speed_scale = 1.0
 	_hitstop()
 	parried.emit()
@@ -176,6 +261,7 @@ func is_parry_open(from: Vector2) -> bool:
 	return offset.length_squared() <= 0.0001 or absf(_forward_flat().angle_to(offset)) <= half_arc
 
 
+## Reicht die Ausdauer für LMB halten (Cleave, Schildwurf, Messerwurf) bzw. für RMB?
 func can_afford_cleave() -> bool:
 	return _stamina.has(cleave_cost())
 
@@ -184,13 +270,14 @@ func can_afford_thrust() -> bool:
 	return _stamina.has(thrust_cost())
 
 
-## Ausdauer-Kosten mit den Level-up-Karten "Cleave/Thrust Stamina Cost" (zieht feste Punkte ab).
+## Ausdauer-Kosten mit den Level-up-Karten "... Stamina Cost" (zieht feste Punkte ab).
+## Gilt für die Waffe in der Hand (Name aus der Schwert-Zeit: cleave = LMB halten, thrust = RMB).
 func cleave_cost() -> float:
-	return maxf(0.0, Balance.get_float("sword.cleave.stamina_cost") - _card("cleave_stamina"))
+	return maxf(0.0, _chg("stamina_cost") - _card(_w["charge_cost_card"]))
 
 
 func thrust_cost() -> float:
-	return maxf(0.0, Balance.get_float("sword.thrust.stamina_cost") - _card("thrust_stamina"))
+	return maxf(0.0, _rmb("stamina_cost") - _card(_w["rmb_cost_card"]))
 
 
 func _physics_process(delta: float) -> void:
@@ -198,11 +285,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_parry_left = maxf(0.0, _parry_left - delta)
 	_counter_left = maxf(0.0, _counter_left - delta)
+	if _moves != null:
+		_moves.call("physics", delta) # fliegender Schild bzw. fliegendes Messer
 	if Input.is_action_just_pressed("parry"):
 		_request_parry()
 	match _state:
 		State.READY:
-			if Input.is_action_just_pressed("thrust"):
+			if is_weapon_away():
+				pass # Schild oder Messer fliegt noch: erst fangen
+			elif Input.is_action_just_pressed("thrust"):
 				_try_start_thrust()
 			elif Input.is_action_just_pressed("attack"):
 				if not (_counter_left > 0.0 and _try_counter()):
@@ -225,6 +316,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _w.has("left_hand_view"):
+		_left_hand.global_position = to_global(_w["left_hand_view"])
+		_place_chain()
 	_place_arm(_right_arm, _right_shoulder.position, to_local(_right_hand.global_position))
 	_place_arm(_left_arm, _left_shoulder.position, to_local(_left_hand.global_position))
 
@@ -245,26 +339,29 @@ func _update_charging(delta: float) -> void:
 		_release_charge()
 		return
 	# Im Rage und mit der Karte "Cleave Charge Speed" lädt der Cleave schneller.
-	_hold_time += delta / _rage().charge_factor() * (1.0 + _card("cleave_charge"))
+	_hold_time += delta / _rage().charge_factor() * (1.0 + _card(_w["charge_speed_card"]))
 	# Ohne Ausdauer für den Cleave lädt nichts auf (Fabi 2026-12-05). Sonst könnte man ohne Ausdauer
 	# im Laufen vorladen und stünde voll geladen da, sobald sie reicht. Der Ring erscheint (rot), die
 	# Ladung bleibt am Anfang stehen. Reicht die Ausdauer, beginnt das Laden erst dann, im Stand.
 	if not can_afford_cleave():
-		_hold_time = minf(_hold_time, Balance.get_float("sword.cleave.show_charge_after"))
-	if not _charge_shown and _hold_time >= Balance.get_float("sword.cleave.show_charge_after"):
+		_hold_time = minf(_hold_time, _chg("show_charge_after"))
+	if not _charge_shown and _hold_time >= _chg("show_charge_after"):
 		_charge_shown = true
-		_animation.play("charge", ANIMATION_BLEND)
+		_animation.play(_anim("charge"), ANIMATION_BLEND)
 		_animation.speed_scale = 1.0
 	# Die Klinge glüht auf, sobald der Cleave möglich ist. Ohne genug Ausdauer bleibt sie dunkel.
-	_set_glow(_charge_level() if can_afford_cleave() and _hold_time >= Balance.get_float("sword.cleave.min_hold") else 0.0)
+	_set_glow(_charge_level() if can_afford_cleave() and _hold_time >= _chg("min_hold") else 0.0)
 
 
 func _release_charge() -> void:
 	_set_glow(0.0)
 	_charge_shown = false
 	var cost := cleave_cost()
-	if _hold_time >= Balance.get_float("sword.cleave.min_hold") and _stamina.try_spend(cost):
+	if _hold_time >= _chg("min_hold") and _stamina.try_spend(cost):
 		var level := _charge_level()
+		if _moves != null:
+			_moves.call("release_charge", level) # Schildwurf bzw. Messerwurf
+			return
 		var damage := _damage(lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level))
 		damage *= 1.0 + _card("cleave_damage") # Level-up-Karte (bewusst schwächer als Einzelziel)
 		var radius := lerpf(Balance.get_float("sword.cleave.radius_min"), Balance.get_float("sword.cleave.radius_max"), level)
@@ -278,19 +375,19 @@ func _release_charge() -> void:
 
 ## 0 = gerade erst aufgeladen (0,6 s), 1 = voll (1,2 s).
 func _charge_level() -> float:
-	var min_hold := Balance.get_float("sword.cleave.min_hold")
-	var full_hold := Balance.get_float("sword.cleave.full_hold")
+	var min_hold := _chg("min_hold")
+	var full_hold := _chg("full_hold")
 	return clampf((_hold_time - min_hold) / (full_hold - min_hold), 0.0, 1.0)
 
 
 func _do_tap() -> void:
 	var speed := tap_speed()
-	_start_swing("tap", Balance.get_float("sword.tap.interval") / speed, Balance.get_float("sword.tap.hit_time") / speed, _hit_tap)
+	_start_swing(_anim("tap"), _tap("interval") / speed, _tap("hit_time") / speed, _hit_tap)
 
 
-## Tempo des Tap-Schlags als Faktor: Rage und die Level-up-Karte "Tap Speed".
+## Tempo des Tap-Schlags als Faktor: Rage und die Level-up-Karte "Tap Speed" bzw. "Knife Speed".
 func tap_speed() -> float:
-	return _rage().attack_speed() * (1.0 + _card("tap_speed"))
+	return _rage().attack_speed() * (1.0 + _card(_w["tap_speed_card"]))
 
 
 func _start_swing(animation_name: String, duration: float, hit_time: float, on_hit: Callable) -> void:
@@ -334,6 +431,8 @@ func _run_buffered_input() -> void:
 	var tap := _buffered_tap
 	_buffered_thrust = false
 	_buffered_tap = false
+	if is_weapon_away():
+		return # nach dem Wurf ist die Hand leer
 	if thrust and _try_start_thrust():
 		if not Input.is_action_pressed("thrust"):
 			_release_thrust() # schon losgelassen: getippter Stoß
@@ -345,16 +444,16 @@ func _run_buffered_input() -> void:
 
 
 func _hit_tap() -> void:
-	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.tap.reach"), Balance.get_float("sword.tap.arc_deg"))
+	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), _tap("reach"), _tap("arc_deg"))
 	if target >= 0:
 		# Nur beim Tap hält der Frontschild des Schildträgers dagegen (halber Schaden von vorne).
-		_enemies.hit(PackedInt32Array([target]), tap_damage(), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]), true)
-		_rage().on_damage_dealt(_enemies.last_damage_dealt, "tap")
+		_enemies.hit(PackedInt32Array([target]), tap_damage(), _tap("knockback"), PackedVector2Array([_player_flat()]), true)
+		_rage().on_damage_dealt(_enemies.last_damage_dealt, _w["tap_attack"])
 
 
 ## Schaden eines Tap-Schlags mit Karte "Tap Damage" (Einzelziel-Spielweise: irgendwann ein Schlag pro Kill).
 func tap_damage() -> float:
-	return _damage(Balance.get_float("sword.tap.damage")) * (1.0 + _card("tap_damage"))
+	return _damage(_tap("damage")) * (1.0 + _card(_w["tap_damage_card"]))
 
 
 func _hit_cleave(damage: float, radius: float) -> void:
@@ -369,6 +468,8 @@ func _hit_cleave(damage: float, radius: float) -> void:
 ## Leertaste gedrückt. Parieren geht fast immer sofort: Aufladen wird abgebrochen, ein laufender
 ## Schlag nach seinem Treffer. Nicht während des Dashs, nicht während Parade und Fehlparade.
 func _request_parry() -> void:
+	if is_weapon_away():
+		return # ohne Schild bzw. Messer in der Hand keine Parade
 	match _state:
 		State.READY, State.CHARGING, State.THRUST_CHARGING:
 			_start_parry()
@@ -394,7 +495,9 @@ func _start_parry() -> void:
 	_countering = false
 	_state = State.PARRYING
 	_parry_left = Balance.get_float("parry.window") * _player.favor.parry_window_factor() # Geschenk "Trauben"
-	_animation.play("parry", ANIMATION_BLEND)
+	if weapon == "schild":
+		_parry_left *= Balance.get_float("shield.parry_window_factor") # Parade mit Schild ist stärker
+	_animation.play(_anim("parry"), ANIMATION_BLEND)
 	_animation.speed_scale = 1.0
 
 
@@ -402,7 +505,7 @@ func _start_parry() -> void:
 func _fail_parry() -> void:
 	_state = State.PARRY_RECOVER
 	_parry_recover_left = Balance.get_float("parry.fail_recover")
-	_animation.play("rest", _parry_recover_left) # Schwert sinkt langsam zurück
+	_animation.play(_anim("rest"), _parry_recover_left) # Waffe sinkt langsam zurück
 	_animation.speed_scale = 1.0
 
 
@@ -416,7 +519,7 @@ func _try_counter() -> bool:
 	counters += 1
 	var id := _enemies.get_ids()[target]
 	var speed := _rage().attack_speed()
-	_start_swing("counter", Balance.get_float("sword.counter.duration") / speed, Balance.get_float("sword.counter.hit_time") / speed, _hit_counter.bind(id))
+	_start_swing(_anim("counter"), Balance.get_float("sword.counter.duration") / speed, Balance.get_float("sword.counter.hit_time") / speed, _hit_counter.bind(id))
 	_countering = true
 	var offset := _enemies.get_positions()[target] - _player_flat()
 	var contact := Balance.get_float("player.body_radius") + _enemies.get_radius() + Balance.get_float("steering.contact_gap")
@@ -450,7 +553,7 @@ func _hitstop() -> void:
 
 ## Startet das Aufladen, wenn die Ausdauer reicht.
 func _try_start_thrust() -> bool:
-	if not can_afford_thrust():
+	if is_weapon_away() or not can_afford_thrust():
 		return false
 	_set_glow(0.0)
 	_state = State.THRUST_CHARGING
@@ -464,16 +567,16 @@ func _update_thrust_charging(delta: float) -> void:
 		_release_thrust()
 		return
 	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Stoß schneller
-	if not _charge_shown and _hold_time >= Balance.get_float("sword.thrust.show_charge_after"):
+	if not _charge_shown and _hold_time >= _rmb("show_charge_after"):
 		_charge_shown = true
 		# Das Zurückziehen ist genau dann fertig, wenn der Stoß voll aufgeladen ist.
-		_play_stretched("thrust_charge", (Balance.get_float("sword.thrust.full_hold") - Balance.get_float("sword.thrust.show_charge_after")) * _rage().charge_factor())
+		_play_stretched(_anim("thrust_charge"), (_rmb("full_hold") - _rmb("show_charge_after")) * _rage().charge_factor())
 	_set_glow(_thrust_level())
 
 
 ## 0 = getippt, 1 = voll aufgeladen.
 func _thrust_level() -> float:
-	return clampf(_hold_time / Balance.get_float("sword.thrust.full_hold"), 0.0, 1.0)
+	return clampf(_hold_time / _rmb("full_hold"), 0.0, 1.0)
 
 
 func _release_thrust() -> void:
@@ -481,9 +584,15 @@ func _release_thrust() -> void:
 	_charge_shown = false
 	if not _stamina.try_spend(thrust_cost()):
 		_state = State.READY
-		_animation.play("rest", ANIMATION_BLEND)
+		_animation.play(_anim("rest"), ANIMATION_BLEND)
 		return
 	var level := _thrust_level()
+	if _moves != null:
+		_buffered_tap = false
+		_buffered_thrust = false
+		_state = State.THRUSTING
+		_moves.call("release_rmb", level) # Schildansturm bzw. Kettenzug
+		return
 	# Karten "Thrust Distance" und "Thrust Damage". Das Tempo bleibt, der Dash dauert also etwas länger.
 	var distance := lerpf(Balance.get_float("sword.thrust.distance_min"), Balance.get_float("sword.thrust.distance_max"), level) * (1.0 + _card("thrust_distance"))
 	var speed := Balance.get_float("sword.thrust.speed")
@@ -495,7 +604,7 @@ func _release_thrust() -> void:
 	_buffered_thrust = false
 	_state = State.THRUSTING
 	_player.start_dash(Vector3(_thrust_direction.x, 0.0, _thrust_direction.y), distance, speed)
-	_play_stretched("thrust", distance / speed + _thrust_recover)
+	_play_stretched(_anim("thrust"), distance / speed + _thrust_recover)
 	_check_thrust_hit() # steht schon jemand direkt vor uns?
 
 
@@ -504,14 +613,18 @@ func _update_thrusting(delta: float) -> void:
 		_buffered_tap = true
 	if Input.is_action_just_pressed("thrust"):
 		_buffered_thrust = true
-	if _player.is_dashing():
-		_check_thrust_hit()
-		return
-	_thrust_recover -= delta
-	if _thrust_recover > 0.0:
-		return
+	if _moves != null:
+		if bool(_moves.call("update_rmb", delta)):
+			return
+	else:
+		if _player.is_dashing():
+			_check_thrust_hit()
+			return
+		_thrust_recover -= delta
+		if _thrust_recover > 0.0:
+			return
 	_state = State.READY
-	_animation.play("rest", ANIMATION_BLEND)
+	_animation.play(_anim("rest"), ANIMATION_BLEND)
 	_animation.speed_scale = 1.0
 	_run_buffered_input()
 
@@ -541,11 +654,71 @@ func _damage(base: float) -> float:
 
 ## Bonus einer Level-up-Karte (0, solange sie nicht gewählt ist).
 func _card(id: String) -> float:
-	return _player.upgrades.bonus(id) if _player.upgrades != null else 0.0
+	if id == "" or _player.upgrades == null:
+		return 0.0
+	return _player.upgrades.bonus(id)
 
 
 func _rage() -> Rage:
 	return _player.rage
+
+
+## Werte der Waffe in der Hand aus balance.json: Tap, LMB halten, RMB.
+func _tap(key: String) -> float:
+	return Balance.get_float(_w["tap"] + "." + key)
+
+
+func _chg(key: String) -> float:
+	return Balance.get_float(_w["charge"] + "." + key)
+
+
+func _rmb(key: String) -> float:
+	return Balance.get_float(_w["rmb"] + "." + key)
+
+
+## Name der Animation für die Waffe in der Hand ("rest" → "shield_rest" beim Schild). Fliegt die
+## Waffe gerade, zeigt die Ruhehaltung leere Hände ("shield_empty").
+func _anim(base: String) -> String:
+	if base == "rest" and is_weapon_away():
+		return _w["prefix"] + "empty"
+	return _w["prefix"] + base
+
+
+## Nur das Modell der Waffe in der Hand zeigen, Hände an ihren Griff.
+func _show_model() -> void:
+	for model in ["Sword", "Shield", "Knife"]:
+		($Pivot.get_node(model) as Node3D).visible = model == _w["model"] and not is_weapon_away()
+	_right_hand.position = _w["right_hand"]
+	_left_hand.position = _w["left_hand"]
+	_place_chain()
+	_blade_material = ($Pivot.get_node(_w["glow"]) as MeshInstance3D).get_surface_override_material(0)
+
+
+## Kette vom Ring am Messergriff zur linken Hand (fliegt das Messer, zeichnet KnifeMoves die Kette).
+func _place_chain() -> void:
+	var chain := $Pivot/Chain as Node3D
+	chain.visible = weapon == "kette" and not is_weapon_away()
+	if not chain.visible:
+		return
+	var from := ($Pivot/Knife/Ring as Node3D).position
+	var to := ($Pivot as Node3D).to_local(_left_hand.global_position)
+	if from.distance_to(to) < 0.01:
+		return
+	chain.position = (from + to) * 0.5
+	chain.basis = Basis.looking_at(to - from, Vector3.UP) * Basis.from_scale(Vector3(1.0, 1.0, from.distance_to(to)))
+
+
+## Schild oder Messer ist zurück in der Hand (ruft ShieldMoves/KnifeMoves).
+func _on_weapon_back() -> void:
+	_show_model()
+	if _state == State.READY:
+		_animation.play(_anim("rest"), 0.12)
+		_animation.speed_scale = 1.0
+
+
+## Schild oder Messer verlässt die Hand (Wurf).
+func _on_weapon_thrown() -> void:
+	_show_model()
 
 ## Spielt eine Animation so schnell ab, dass sie genau "duration" Sekunden dauert.
 func _play_stretched(animation_name: String, duration: float) -> void:

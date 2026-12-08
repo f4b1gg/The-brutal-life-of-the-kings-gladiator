@@ -13,8 +13,6 @@ extends Control
 const ARC_POINTS := 48
 
 var _sword: Sword
-var _min_hold: float
-var _full_hold: float
 var _flash_time: float
 var _ready_flash := 0.0
 var _full_flash := 0.0
@@ -26,8 +24,6 @@ var _was_thrust_full := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_min_hold = Balance.get_float("sword.cleave.min_hold")
-	_full_hold = Balance.get_float("sword.cleave.full_hold")
 	_flash_time = Balance.get_float("hud.indicator.flash_time")
 
 
@@ -54,8 +50,8 @@ func _process(delta: float) -> void:
 		return
 	var hold := _sword.get_charge_time()
 	var affordable := _sword.can_afford_cleave()
-	var ready := hold >= _min_hold and affordable
-	var full := hold >= _full_hold and affordable
+	var ready := hold >= _sword.charge_min_hold() and affordable
+	var full := hold >= _sword.charge_full_hold() and affordable
 	if ready and not _was_ready:
 		_ready_flash = _flash_time
 	if full and not _was_full:
@@ -102,17 +98,17 @@ func _draw_charge_ring(center: Vector2) -> void:
 	var color: Color
 	if not _sword.can_afford_cleave():
 		color = Balance.get_color("hud.indicator.no_stamina_color")
-	elif hold >= _full_hold:
+	elif hold >= _sword.charge_full_hold():
 		color = Balance.get_color("hud.indicator.full_color")
-	elif hold >= _min_hold:
+	elif hold >= _sword.charge_min_hold():
 		color = Balance.get_color("hud.indicator.ready_color")
 	else:
 		color = Balance.get_color("hud.indicator.charge_color")
-	var fraction := clampf(hold / _full_hold, 0.0, 1.0)
+	var fraction := clampf(hold / _sword.charge_full_hold(), 0.0, 1.0)
 	if fraction > 0.0:
 		draw_arc(center, radius, top, top + TAU * fraction, ARC_POINTS, color, width, true)
 	# Markierung: ab hier geht der Cleave.
-	var tick_angle := top + TAU * (_min_hold / _full_hold)
+	var tick_angle := top + TAU * (_sword.charge_min_hold() / _sword.charge_full_hold())
 	var tick_dir := Vector2.from_angle(tick_angle)
 	draw_line(center + tick_dir * (radius - width * 1.5), center + tick_dir * (radius + width * 1.5), Balance.get_color("hud.indicator.tick_color"), 2.0, true)
 	_draw_flash(center, radius, 0.0, TAU, _ready_flash)

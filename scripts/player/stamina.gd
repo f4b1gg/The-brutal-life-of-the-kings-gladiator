@@ -54,6 +54,11 @@ func try_spend(cost: float) -> bool:
 	return true
 
 
+## Gibt Ausdauer zurück (Kettenzug mit Kill), höchstens bis zum Maximum.
+func refund(amount: float) -> void:
+	current = minf(maximum, current + maxf(0.0, amount))
+
+
 func reset() -> void:
 	maximum = Balance.get_float("stamina.max")
 	current = maximum

@@ -16,3 +16,17 @@ thrust_stamina,card_thrust_stamina,waffe,schwert,3,5,10
 rage_duration,card_rage_duration,rage,alle,1.5,4,8
 rage_cooldown,card_rage_cooldown,rage,alle,3,5,8
 rage_power,card_rage_power,rage,alle,0.2,5,8
+shield_bash_damage,card_shield_bash_damage,waffe,schild,0.6,5,10
+shield_throw_damage,card_shield_throw_damage,waffe,schild,0.4,5,10
+shield_throw_range,card_shield_throw_range,waffe,schild,0.15,5,10
+shield_throw_stamina,card_shield_throw_stamina,waffe,schild,4,5,10
+shield_charge_distance,card_shield_charge_distance,waffe,schild,0.15,5,10
+shield_charge_stun,card_shield_charge_stun,waffe,schild,0.3,5,10
+shield_charge_stamina,card_shield_charge_stamina,waffe,schild,4,5,10
+knife_tap_speed,card_knife_tap_speed,waffe,kette,0.12,5,10
+knife_tap_damage,card_knife_tap_damage,waffe,kette,0.6,5,10
+knife_throw_damage,card_knife_throw_damage,waffe,kette,0.4,5,10
+knife_throw_pierce,card_knife_throw_pierce,waffe,kette,1,3,8
+chain_range,card_chain_range,waffe,kette,2,4,10
+chain_damage,card_chain_damage,waffe,kette,0.5,5,10
+chain_stamina,card_chain_stamina,waffe,kette,3,5,10

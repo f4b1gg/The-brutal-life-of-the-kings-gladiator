@@ -72,14 +72,15 @@ func _ready() -> void:
 func _check_table() -> void:
 	print("--- Karten aus upgrades.csv ---")
 	var ids := _cards.get_ids()
-	check("17 Karten geladen (Verhalten kommt in M6)", ids.size() == 17, ", ".join(ids))
+	check("31 Karten geladen (17 Schwert und alle, 7 Rundschild, 7 Kettenmesser; Verhalten kommt in M6)", ids.size() == 31, ", ".join(ids))
 	var counts := {}
 	var texts_ok := true
 	for id in ids:
 		var card := _cards.get_card(id)
 		counts[card["category"]] = int(counts.get(card["category"], 0)) + 1
 		texts_ok = texts_ok and _cards.get_title(id) != card["name"] and not _cards.get_description(id).contains("{")
-	check("Kategorien: 5 Werte, 9 Fähigkeiten (je 2–4 für Tap, Cleave, Stoß), 3 Rage", counts == {"werte": 5, "waffe": 9, "rage": 3}, str(counts))
+	check("Kategorien: 5 Werte, 23 Fähigkeiten (Schwert 9, Schild 7, Kette 7), 3 Rage", counts == {"werte": 5, "waffe": 23, "rage": 3}, str(counts))
+	check("Mit dem Schwert: 17 Karten im Angebot", _cards.get_available_ids().size() == 17, str(_cards.get_available_ids().size()))
 	var tap_per := float(_cards.get_card("tap_damage")["per_level"])
 	var thrust_per := float(_cards.get_card("thrust_damage")["per_level"])
 	var cleave_per := float(_cards.get_card("cleave_damage")["per_level"])
@@ -204,7 +205,12 @@ func _check_choices() -> void:
 		for id in choices:
 			seen[id] = true
 	check("300 Auswahlen: immer 3 verschiedene, mindestens 1 Werte- und 1 Fähigkeits- oder Rage-Karte", all_valid)
-	check("Jede Karte kommt irgendwann vor", seen.size() == _cards.get_ids().size(), "%d von %d" % [seen.size(), _cards.get_ids().size()])
+	var available := _cards.get_available_ids()
+	check("Jede Schwert- und Allgemein-Karte kommt irgendwann vor", seen.size() == available.size(), "%d von %d" % [seen.size(), available.size()])
+	var foreign := false
+	for id in seen:
+		foreign = foreign or not _cards.fits_weapon(id)
+	check("Mit dem Schwert keine Schild- oder Messer-Karte", not foreign)
 	for i in int(_cards.get_card("cleave_radius")["max_level"]):
 		_cards.pick("cleave_radius")
 	var offered := false

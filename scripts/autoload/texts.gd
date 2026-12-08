@@ -16,6 +16,12 @@ func t(id: String) -> String:
 	return _texts[id]
 
 
+## Gibt es diesen Text? (Für Listen mit offener Länge, z. B. die Zeilen der Waffenkarten.)
+func has(id: String) -> bool:
+	_ensure_loaded()
+	return _texts.has(id)
+
+
 func _ensure_loaded() -> void:
 	if not _texts.is_empty():
 		return

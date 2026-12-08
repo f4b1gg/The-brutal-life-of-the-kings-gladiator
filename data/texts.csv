@@ -78,3 +78,51 @@ card_rage_cooldown,RAGE Cooldown
 card_rage_cooldown_desc,RAGE recharges {value} s faster
 card_rage_power,RAGE Power
 card_rage_power_desc,+{percent}% damage during RAGE
+card_shield_bash_damage,Shield Bash Damage
+card_shield_bash_damage_desc,+{percent}% shield bash damage
+card_shield_throw_damage,Shield Throw Damage
+card_shield_throw_damage_desc,+{percent}% shield throw damage
+card_shield_throw_range,Shield Throw Range
+card_shield_throw_range_desc,Shield flies {percent}% further
+card_shield_throw_stamina,Shield Throw Stamina Cost
+card_shield_throw_stamina_desc,Shield throw costs {value} less stamina
+card_shield_charge_distance,Shield Charge Distance
+card_shield_charge_distance_desc,Shield charge goes {percent}% further
+card_shield_charge_stun,Shield Charge Stun
+card_shield_charge_stun_desc,Shield charge stuns {value} s longer
+card_shield_charge_stamina,Shield Charge Stamina Cost
+card_shield_charge_stamina_desc,Shield charge costs {value} less stamina
+card_knife_tap_speed,Knife Speed
+card_knife_tap_speed_desc,+{percent}% knife stab speed
+card_knife_tap_damage,Knife Damage
+card_knife_tap_damage_desc,+{percent}% knife stab damage
+card_knife_throw_damage,Knife Throw Damage
+card_knife_throw_damage_desc,+{percent}% knife throw damage
+card_knife_throw_pierce,Knife Throw Pierce
+card_knife_throw_pierce_desc,Thrown knife pierces {value} more enemy
+card_chain_range,Chain Range
+card_chain_range_desc,+{value} m chain pull range
+card_chain_damage,Chain Pull Damage
+card_chain_damage_desc,+{percent}% chain pull damage
+card_chain_stamina,Chain Pull Stamina Cost
+card_chain_stamina_desc,Chain pull costs {value} less stamina
+weapon_select_title,CHOOSE YOUR WEAPON
+weapon_select_hint,Click a weapon or press 1 / 2 / 3 (Enter = last weapon)
+weapon_schwert,Two-Handed Sword
+weapon_schwert_role,Area damage
+weapon_schild,Round Shield
+weapon_schild_role,Control and defense
+weapon_kette,Chain Knife
+weapon_kette_role,Mobility and single target
+weapon_last,last pick (Enter)
+weapon_schwert_line1,Tap: heavy single strike
+weapon_schwert_line2,Hold LMB: cleave in a wide arc
+weapon_schwert_line3,RMB: thrust dash to the first enemy
+weapon_schild_line1,Tap: shield bash with big knockback
+weapon_schild_line2,Hold LMB: throw the shield - it comes back
+weapon_schild_line3,RMB: shield charge stuns everyone in the way
+weapon_schild_line4,Parry window 40% longer
+weapon_kette_line1,Tap: fast stabs
+weapon_kette_line2,Hold LMB: thrown knife pierces a line
+weapon_kette_line3,RMB: chain pull to the enemy at the crosshair
+weapon_kette_line4,Kill with the pull = stamina back

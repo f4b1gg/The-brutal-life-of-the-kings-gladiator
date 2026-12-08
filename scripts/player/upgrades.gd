@@ -1,7 +1,7 @@
 class_name Upgrades
 extends Node
 ## Karten aus dem Level-up (M5, KONZEPT §3 "Level-up"). Die Karten stehen in data/upgrades.csv:
-##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten), waffe_tag (alle/schwert/kette),
+##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage), waffe_tag (alle/schwert/schild/kette),
 ##   wert_pro_stufe, max_stufe, gewicht (wie oft sie im Vergleich angeboten wird).
 ## Jede Karte hat eine Stufe (0 = nicht gewählt). bonus("id") = Stufe × wert_pro_stufe.
 ## Die Systeme fragen ihren Bonus selbst ab (Laufen, Tap-Tempo, Cleave, Ausdauer-Regeneration,
@@ -9,6 +9,8 @@ extends Node
 ## steigen um denselben Betrag). Ein neuer Run setzt alle Stufen auf 0.
 ## Texte der Karte: "<name>" (Titel) und "<name>_desc" mit {value} (Wert pro Stufe) oder
 ## {percent} (Wert × 100, für Karten mit Anteilen wie 0,06 = 6 %).
+## Waffenwahl (Fabi 2026-12-08): Angeboten werden nur Karten mit waffe_tag "alle" oder der Waffe des
+## Runs (weapon, setzt Player.equip()).
 
 const PATH := "res://data/upgrades.csv"
 const COLUMNS: Array[String] = ["id", "name", "kategorie", "waffe_tag", "wert_pro_stufe", "max_stufe", "gewicht"]
@@ -20,6 +22,9 @@ signal picked(id: String, level: int)
 
 ## Für Tests: fester Zufall.
 var rng := RandomNumberGenerator.new()
+
+## Waffe des Runs (waffe_tag): Karten anderer Waffen kommen nicht in die Auswahl.
+var weapon := "schwert"
 
 var _cards: Array[Dictionary] = []
 var _by_id := {}
@@ -40,6 +45,21 @@ func setup(health: Health, stamina: Stamina) -> void:
 ## Neuer Run: alle Karten zurück auf Stufe 0.
 func reset() -> void:
 	_levels.clear()
+
+
+## Passt die Karte zur Waffe des Runs?
+func fits_weapon(id: String) -> bool:
+	var tag: String = _by_id[id]["weapon_tag"]
+	return tag == "alle" or tag == weapon
+
+
+## Alle Karten, die mit der aktuellen Waffe angeboten werden können.
+func get_available_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for card in _cards:
+		if fits_weapon(card["id"]):
+			ids.append(card["id"])
+	return ids
 
 
 func get_ids() -> PackedStringArray:
@@ -86,7 +106,7 @@ func roll_choices(count: int) -> PackedStringArray:
 	var stats: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
 	for card in _cards:
-		if is_maxed(card["id"]):
+		if is_maxed(card["id"]) or not fits_weapon(card["id"]):
 			continue
 		if card["category"] == STAT:
 			stats.append(card)

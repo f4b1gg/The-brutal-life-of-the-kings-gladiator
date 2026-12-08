@@ -35,7 +35,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ## 2. Nicht in v0.1 (ausdrücklich NICHT bauen)
 
-- Kettenmesser (zweite Waffe) und Waffenwahl beim Run-Start → v0.2
+- ~~Kettenmesser (zweite Waffe) und Waffenwahl beim Run-Start → v0.2~~ **Vorgezogen (Fabi 2026-12-08, §12 #24):** Auf dem Experiment-Zweig gibt es die Waffenwahl vor jedem Run mit Zweihandschwert, Rundschild und Kettenmesser (§3).
 - Eigene Sprungtaste (die Schockwelle kommt über das Upgrade "Sprungschlag", siehe §3)
 - Zwischensequenzen, Story-Texte, Berater; der König als Figur in der Loge → v0.2
 - Bosse 2–5 und deren Tore (nur Boss "Der Riese")
@@ -87,6 +87,27 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | Tap-Schlag | LMB kurz | 20 Schaden (Experiment, früher 24; 5 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
 | Aufgeladener Cleave | LMB halten | **Aufladen im Laufen** (Fabi 2026-12-08: Das Stillstehen vom 2026-12-03 ist wieder raus, es hat das Spielgefühl gestört). Ohne Ausdauer für den Cleave bleibt man beweglich und **es lädt nichts vor** (Fabi 2026-12-05): Der Ring erscheint rot, das Laden beginnt erst, wenn die Ausdauer reicht. Karten (§3 Level-up): Schaden, Radius, Ladetempo, Ausdauerkosten. Mindestens 0,6 s halten, voll nach 1,2 s. 12 → 20 Schaden (Experiment, früher 30 → 60), Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
 | Stoß-Dash | RMB (halten = aufladen) | Aufladen im Laufen (Fabi 2026-12-08, das Stillstehen ist wieder raus). Karten: Schaden, Weite, Ausdauerkosten. Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 15 Schaden, voll 7 m und 35 Schaden (Experiment, früher 20/55; tötet einen Magier mit 30 HP, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
+
+### Waffenwahl (Experiment 2026-12-08, Fabi: „Jetzt bauen“, §12 #24)
+- Vor jedem Run (Spielstart, Neustart nach dem Tod, neue Test-Phase) wählt man eine von drei Waffen: **Zweihandschwert** (Fläche), **Rundschild** (Kontrolle und Verteidigung) oder **Kettenmesser** (Bewegung und Einzelziel). Das Spiel pausiert. Wahl per Klick oder Taste 1/2/3, Enter nimmt die zuletzt gewählte Waffe. 0,3 s Sperre nach dem Öffnen.
+- Für alle Waffen gleich: Tap kostet nie Ausdauer, LMB halten und RMB kosten Ausdauer und sind aufladbar (Tippen geht immer, §12 #10), Parade und Konter-Stich, Rage, Ausdauer, keine Abklingzeiten.
+- Die Level-up-Karten passen zur Waffe (`waffe_tag` in `data/upgrades.csv`): Werte- und Rage-Karten gibt es immer, Fähigkeits-Karten nur für die Waffe in der Hand.
+- Fliegt die Waffe gerade (Schildwurf, Messerwurf), sind die Hände leer: kein Angriff und keine Parade, bis sie zurück ist.
+
+### Rundschild (Experiment 2026-12-08, T Zahlen, §12 #9)
+| Aktion | Eingabe | Werte |
+|---|---|---|
+| Schildschlag | LMB kurz | 16 Schaden, Einzelziel, 1,9 m Reichweite, 0,5 s pro Schlag, stößt 1,3 m zurück (Schwert-Tap 0,5 m), **kostenlos** |
+| Schildwurf | LMB halten | Ab 0,4 s, voll nach 1,0 s, 25 Ausdauer. Der Schild fliegt geradeaus (7 → 13 m, 20 m/s) und kehrt dann zum Spieler zurück, **egal wo er inzwischen steht** (22 m/s). Jeder Gegner auf dem Hinweg und jeder auf dem Rückweg wird je einmal getroffen (14 → 24 Schaden). Taktik: so laufen, dass der Rückweg durch die Menge geht |
+| Schildansturm | RMB (halten = aufladen) | Voll nach 0,8 s, 25 Ausdauer. Dash 4 → 10 m (22 m/s, weiter als der Stoß des Schwerts), **hält nicht an**. Jeder Gegner auf dem Weg wird zur Seite geschoben, bekommt 6 → 12 Schaden und ist 0,6 → 1,5 s betäubt. Keine Unverwundbarkeit |
+| Parade | Leertaste | Parierfenster ×1,4 (0,35 statt 0,25 s), sonst wie beim Schwert |
+
+### Kettenmesser (Experiment 2026-12-08, T Zahlen, §12 #3)
+| Aktion | Eingabe | Werte |
+|---|---|---|
+| Stich | LMB kurz | 11 Schaden, Einzelziel, 1,7 m Reichweite, **0,26 s pro Stich** (fast doppelt so schnell wie das Schwert), **kostenlos** |
+| Messerwurf | LMB halten | Ab 0,35 s, voll nach 0,9 s, 20 Ausdauer. Das Messer fliegt geradeaus (16 m) und durchbohrt die **2 nächsten Gegner** auf der Linie (25 → 60 Schaden), dann holt die Kette es zurück |
+| Kettenzug | RMB (halten = aufladen) | Voll nach 0,6 s, 20 Ausdauer. Ziel = Gegner am nächsten am Fadenkreuz (bis 12 m, ±7°). Das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm (30 m/s). Gegner auf dem Weg: 8 Schaden. Ziel: 15 → 45 Schaden. **Stirbt das Ziel, kommt die Ausdauer zurück** (von Kill zu Kill springen). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit, keine Abklingzeit |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -240,6 +261,23 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | RAGE Cooldown | Rage | −3 s (nie unter 5 s) | 5 |
   | RAGE Power | Rage | +20 % Schaden im Rage | 5 |
   Jede Auswahl hat mindestens 1 Werte-Karte und 1 Fähigkeits- oder Rage-Karte.
+- **Karten für Rundschild und Kettenmesser (2026-12-08, je 7, Werte T).** Die Schwert-Karten oben kommen nur mit dem Schwert. Pro Waffe sind 15–17 Karten im Angebot:
+  | Karte | Waffe | Pro Stufe | Max. Stufe |
+  |---|---|---|---|
+  | Shield Bash Damage | Schild | +60 % | 5 |
+  | Shield Throw Damage | Schild | +40 % | 5 |
+  | Shield Throw Range | Schild | +15 % Weite | 5 |
+  | Shield Throw Stamina Cost | Schild | −4 Ausdauer | 5 |
+  | Shield Charge Distance | Schild | +15 % Weite | 5 |
+  | Shield Charge Stun | Schild | +0,3 s Betäubung | 5 |
+  | Shield Charge Stamina Cost | Schild | −4 Ausdauer | 5 |
+  | Knife Speed | Kettenmesser | +12 % Stich-Tempo | 5 |
+  | Knife Damage | Kettenmesser | +60 % | 5 |
+  | Knife Throw Damage | Kettenmesser | +40 % | 5 |
+  | Knife Throw Pierce | Kettenmesser | +1 Gegner durchbohrt | 3 |
+  | Chain Range | Kettenmesser | +2 m | 4 |
+  | Chain Pull Damage | Kettenmesser | +50 % | 5 |
+  | Chain Pull Stamina Cost | Kettenmesser | −3 Ausdauer | 5 |
 - 3 Karten, Spiel pausiert. Gewichtung: mindestens 1 Werte-Karte und 1 Waffen- oder Verhaltens-Karte.
 - Ursprünglicher Pool v0.1 (15 Karten; die Verhaltens-Karten kommen in M6, Frustration/Berserker-Karten passen nur ohne Rage):
   | Karte | Kategorie | Pro Stufe | Max. Stufe |
@@ -289,7 +327,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 
 - **Alle Zahlen** in `data/balance.json` (Spieler, Kamera, Ausdauer, Schwert, Parade, Angriffs-Token, Frustration, Berserker, Kill-Heal, Gunst, Geschenke, Narben, Gegner). Kein Zahlenwert im Code.
 - **Wellen** in `data/waves.csv`: `welle, zeit_s, gegner_typ, anzahl, tor, intervall_s`. In Google Sheets editierbar, als CSV exportieren.
-- **Upgrades** in `data/upgrades.csv`: `id, name, kategorie, waffe_tag, wert_pro_stufe, max_stufe, gewicht`. `kategorie` = `werte`/`waffe`/`verhalten`. Das Feld `waffe_tag` (`alle`/`schwert`/`kette`) existiert ab v0.1, damit das Kettenmesser später keine Umbauten braucht.
+- **Upgrades** in `data/upgrades.csv`: `id, name, kategorie, waffe_tag, wert_pro_stufe, max_stufe, gewicht`. `kategorie` = `werte`/`waffe`/`verhalten`. Das Feld `waffe_tag` (`alle`/`schwert`/`schild`/`kette`) existiert ab v0.1, damit das Kettenmesser später keine Umbauten braucht. Seit 2026-12-08 bietet die Kartenwahl nur Karten mit `alle` oder der Waffe des Runs an.
 - **Narben-Positionen** in `data/scars.csv`: `gegner_typ, slot (1–5), koerperstelle, position_xyz`.
 - **Texte** (Todesbildschirm, Karten, Geschenke, Narben) in `data/texts.csv`: `id, en` (Spalte `de` später möglich).
 - Debug-Tasten: F1 Welle überspringen · F2 Level-up auslösen · F3 Frustration voll · F4 FPS und Gegnerzahl anzeigen · F5 Narbe vom zuletzt treffenden Gegnertyp · F6 Gunst voll · F7 Speichern zurücksetzen.
@@ -365,7 +403,7 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 |---|---|---|
 | 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
 | 2 | Grafikstil? **Fabi 2026-12-08:** Retro-3D gefällt ihm nicht („creepy Vibes“). Lieber Low-Budget, aber nicht retro, mit Fokus auf Effekten (Blutspritzer, Physik) und Sound statt auf Modellen, Richtung TABS oder „How they built the pyramids“. „Wir können es ja mal beides probieren“ | Stiltest mit beiden Richtungen nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit jetzt: stilisiertes Low-Poly mit viel Effekt statt Retro-3D |
-| 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
+| 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | **Gebaut 2026-12-08 (Experiment):** keine Unverwundbarkeit, keine Sperre. Ein Kill mit dem Zug gibt die Ausdauer zurück, ein Fehlwurf kostet sie. Nach dem Playtest prüfen, ob Ketten von Kill zu Kill zu stark sind |
 
 **Neu aus Fabis Brainstorm (2026-12-02), betreffen v0.1, Entscheidung vor M4:**
 
@@ -381,8 +419,8 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
 | 8 | ~~Schwert ohne Wurf, dafür Stoß-Dash auf RMB~~ **Entschieden und gebaut (2026-12-02), siehe §3 und ENTSCHEIDUNGEN.** Fabi: hält am ersten Gegner an (nicht durch die Menge). Noch offen: Überschneidung mit der Karte „Sprungschlag“ (auch ein Heranspringen mit dem Schwert), Entscheidung vor M6 | – |
-| 9 | **Rundschild als eigene Waffe** (ersetzt die Bumerang-Idee): LMB tippen = Schildschlag, LMB halten = Schild werfen. Es fliegt geradeaus aufs Ziel und prallt zurück zum Spieler (wie der heutige Schwertwurf, nur ohne Magie-Erklärung). Strategie: neben oder hinter sich werfen und sich so stellen, dass der Rückweg durch die Menge geht. RMB = Schildansturm: kurzer Dash, wenig Schaden, betäubt. Aufgeladen = weiter und längere Betäubung. Schild-Dash weiter als Schwert-Dash. Parade mit Schild etwas stärker | Nicht in v0.1 (Feature-Freeze). Frühestens zusammen mit dem Kettenmesser (v0.2) |
-| 10 | **RMB bei allen Waffen aufladbar** (beim Schwert so gebaut, siehe §3): Tippen geht immer, kostet gleich viel Ausdauer, wirkt aber schwächer (Schwert: weniger Schaden und kürzer, Schild: kürzere Betäubung, Kettenmesser: volle Reichweite, aber kein Kill = kein Reset). Später machen Karten das Tippen stark genug für Kills („Meilenstein-Gefühl“). Dazu 2 Karten für kürzere Aufladezeit (LMB und RMB) | Für Schild und Kettenmesser beim Bau (v0.2) |
+| 9 | **Rundschild als eigene Waffe** (ersetzt die Bumerang-Idee): LMB tippen = Schildschlag, LMB halten = Schild werfen. Es fliegt geradeaus aufs Ziel und prallt zurück zum Spieler (wie der heutige Schwertwurf, nur ohne Magie-Erklärung). Strategie: neben oder hinter sich werfen und sich so stellen, dass der Rückweg durch die Menge geht. RMB = Schildansturm: kurzer Dash, wenig Schaden, betäubt. Aufgeladen = weiter und längere Betäubung. Schild-Dash weiter als Schwert-Dash. Parade mit Schild etwas stärker | **Gebaut 2026-12-08 (Experiment, #24)** wie beschrieben, Werte in §3 „Rundschild“ |
+| 10 | **RMB bei allen Waffen aufladbar** (beim Schwert so gebaut, siehe §3): Tippen geht immer, kostet gleich viel Ausdauer, wirkt aber schwächer (Schwert: weniger Schaden und kürzer, Schild: kürzere Betäubung, Kettenmesser: volle Reichweite, aber kein Kill = kein Reset). Später machen Karten das Tippen stark genug für Kills („Meilenstein-Gefühl“). Dazu 2 Karten für kürzere Aufladezeit (LMB und RMB) | **Gebaut 2026-12-08** für Schild und Kettenmesser (Tippen: kürzerer Ansturm und kürzere Betäubung, Kettenzug mit voller Reichweite, aber weniger Schaden) |
 | 11 | **Blocken + perfekte Parade:** Leertaste halten = Blocken (man nimmt etwas Schaden), Leertaste im richtigen Moment = Parade (kein Schaden, Konterfenster). Für Spieler, die das Timing noch nicht können (Speerkämpfer!). Fabi verwirft das Zurückholen von Leben wie in „Lies of P“: Hier gibt es zu wenig Druck, man würde nur blocken und zurückschlagen. **Offen:** Was kostet Blocken (Ausdauer pro Treffer? sonst stellt man sich blockend in die Menge)? Gilt die Horden-Regel auch beim Blocken? **M3 ist mit dem Standard gebaut** (Parade nur per Timing). Blocken ließe sich ohne Umbau ergänzen (Leertaste gehalten nach dem Parierfenster). Entscheidung nach Fabis M3-Test | Parade wie in §3 (nur Timing, Fehlparade 0,4 s Erholung) |
 | 12 | **Erschöpfung:** In den letzten 10–20 % Ausdauer (oder bei 0) läuft der Gladiator langsamer, weil er sich erholen muss. Soll Kiten bestrafen | Nein. Erst prüfen, wenn Magier schießen und Speerkämpfer stürmen (M3/M4). Fehlt dann noch Druck, eher „erschöpft bei 0“ als eine versteckte Schwelle |
 | 13 | ~~Kettenmesser schon jetzt zum Testen~~ **Entschieden (Fabi, 2026-12-02): warten**, bleibt v0.2 wie in §2 | – |
@@ -411,7 +449,7 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
-| 24 | **Waffenauswahl jetzt schon?** (Fabi: „jetzt könnten wir auch mal so langsam die Waffenauswahl einführen, oder? Dass wir das Schild und das Messer einführen.“) Widerspricht §2 (Rundschild und Kettenmesser sind v0.2). Größere Änderung am Umfang | Nicht gebaut. Fabi entscheidet, ob es vor dem v0.1-Playtest kommt |
+| 24 | ~~**Waffenauswahl jetzt schon?**~~ **Entschieden (Fabi, 2026-12-08): „Jetzt bauen“.** Alter Text: (Fabi: „jetzt könnten wir auch mal so langsam die Waffenauswahl einführen, oder? Dass wir das Schild und das Messer einführen.“) Widerspricht §2 (Rundschild und Kettenmesser sind v0.2). Größere Änderung am Umfang | Gebaut auf dem Experiment-Zweig, siehe §3 „Waffenwahl“ |
 | 25 | **Dauernder Skill-Check** (Fabi): In regelmäßigen Abständen Angriffe, denen man ausweichen (Stoß-Dash) oder die man parieren muss, mit Ton und Richtungspfeil, am Anfang noch nicht so strafend. Teilweise da (Speer-Ansturm, Magier-Kugel, Warnton und Pfeile). Möglich: eigener Fernangriff (Wurfspeer, Pfeil), der in festen Abständen aus einer Richtung kommt | Nach dem Playtest der Wellen. Bogenschützen (#19) wären der passende Gegner dafür |
 | 26 | **One-Shots spät im Run?** (Fabi: „irgendwann wird man auch geoneshottet“) Gegner-Schaden in Welle 8 ist jetzt ×2,5 (Rekrut 20, Schildträger 50, Speer-Ansturm 62). Ein echter One-Shot bräuchte ca. ×12 | ×2,5 in Welle 8, im Playtest nachschärfen |
 

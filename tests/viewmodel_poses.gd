@@ -1,11 +1,35 @@
 extends "res://tests/check_base.gd"
-## Werkzeug (kein Check): fotografiert alle Schwert-Haltungen und die Anzeigen am Fadenkreuz.
+## Werkzeug (kein Check): fotografiert alle Haltungen einer Waffe und die Anzeigen am Fadenkreuz.
 ## Hilft beim Bearbeiten der Keyframes in scenes/player/viewmodel.tscn.
 ## Start mit Fenster (im Projektordner):
-##   <Godot>_console.exe --path . res://tests/viewmodel_poses.tscn -- <Zielordner> [Sichtfeld]
-## Ohne Zielordner landen die Bilder in user://poses/.
+##   <Godot>_console.exe --path . res://tests/viewmodel_poses.tscn -- <Zielordner> [Sichtfeld] [Waffe]
+## Waffe = schwert (Standard), schild oder kette. Ohne Zielordner landen die Bilder in user://poses/.
 
-## [Animation, Zeitpunkt in Sekunden, Schwert sichtbar?]
+## [Animation, Zeitpunkt in Sekunden, Waffe sichtbar?]
+const SHOTS_SHIELD := [
+	["shield_rest", 0.0, true],
+	["shield_tap", 0.07, true],
+	["shield_tap", 0.12, true],
+	["shield_charge", 0.3, true],
+	["shield_throw", 0.12, true],
+	["shield_empty", 0.0, false],
+	["shield_thrust_charge", 0.3, true],
+	["shield_thrust", 0.2, true],
+	["shield_parry", 0.1, true],
+	["shield_counter", 0.14, true],
+]
+const SHOTS_KNIFE := [
+	["knife_rest", 0.0, true],
+	["knife_tap", 0.04, true],
+	["knife_tap", 0.08, true],
+	["knife_charge", 0.3, true],
+	["knife_throw", 0.1, true],
+	["knife_empty", 0.0, false],
+	["knife_thrust_charge", 0.3, true],
+	["knife_thrust", 0.2, true],
+	["knife_parry", 0.1, true],
+	["knife_counter", 0.14, true],
+]
 const SHOTS := [
 	["rest", 0.0, true],
 	["tap", 0.06, true],
@@ -35,9 +59,11 @@ func _ready() -> void:
 	var main := load_main(false, true)
 	if args.size() >= 2:
 		Settings.set_fov(float(args[1]))
+	var weapon := args[2] if args.size() >= 3 else "schwert"
 	var manager: EnemyManager = main.get_node("EnemyManager")
 	var player: Player = main.get_node("Player")
 	var sword: Sword = player.sword
+	player.equip(weapon)
 	var rig: CameraRig = player.camera_rig
 	await wait(0.3)
 	manager.frozen = true
@@ -51,8 +77,9 @@ func _ready() -> void:
 		manager.hit(PackedInt32Array([manager.index_of_id(ids[k])]), 4.0 + k * 3.0, 0.0, PackedVector2Array([Vector2.ZERO]))
 	await wait(0.2)
 	var animation: AnimationPlayer = sword.get_node("AnimationPlayer")
-	var in_hand: Node3D = sword.get_node("Pivot/Sword")
-	for shot in SHOTS:
+	var in_hand: Node3D = sword.get_node("Pivot/" + String(Sword.WEAPONS[weapon]["model"]))
+	var shots: Array = {"schwert": SHOTS, "schild": SHOTS_SHIELD, "kette": SHOTS_KNIFE}[weapon]
+	for shot in shots:
 		animation.play(shot[0])
 		animation.speed_scale = 1.0
 		animation.seek(shot[1], true)
@@ -61,7 +88,11 @@ func _ready() -> void:
 		await frames(4)
 		await _save("%s_%03d.png" % [shot[0], int(shot[1] * 1000.0)])
 	in_hand.visible = true
-	animation.play("rest")
+	animation.play(String(Sword.WEAPONS[weapon]["prefix"]) + "rest")
+	if weapon != "schwert":
+		_save_sheet("sheet.png")
+		get_tree().quit()
+		return
 	await wait(1.1) # weißer Schadens-Streifen ist geschrumpft
 	await _save("bars_after.png")
 	# Lade-Ring: kurz nach dem Start, bereit, voll.
