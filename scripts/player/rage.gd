@@ -4,16 +4,19 @@ extends Node
 ## Übernahme Frustration und Berserker aus KONZEPT §3).
 ##
 ## So läuft er:
-##  1. BEREIT: Fällt das Leben durch einen Treffer auf 20 % oder weniger, bricht Rage aus.
+##  1. BEREIT: Liegt das Leben bei 20 % oder darunter, kann der Spieler Rage mit E auslösen
+##     (Fabi 2026-12-08, vorher brach sie von selbst aus). In der Bildmitte steht dann der Hinweis.
 ##  2. AKTIV (8 s): Beim Ausbruch ein Schrei, der nahe Gegner zurückwirft und kurz betäubt.
 ##     Ausdauer sofort voll und lädt schneller. Schneller schlagen, Cleave und Stoß laden schneller,
 ##     schneller laufen. Lebensraub: Jeder Treffer heilt einen Teil des verursachten Schadens
 ##     (Einzelziel-Angriffe mehr, der Cleave weniger pro Gegner). Das ist die einzige Heilung.
 ##  3. ABKLINGEN (25 s): Kein Rage, keine Heilung. Wer jetzt wieder unter 20 % fällt, muss sich
 ##     zurückziehen. Jede gelungene Parade verkürzt das Abklingen um 3 s.
-##  Danach wieder BEREIT: Der nächste Treffer unter 20 % löst Rage aus.
-## Das Schwert fragt attack_speed(), charge_factor() und meldet Schaden über on_damage_dealt().
-## Der Spieler fragt move_factor(). Alle Zahlen in balance.json unter "rage".
+##  Danach wieder BEREIT: Unter 20 % geht E wieder.
+## Das Schwert fragt attack_speed(), charge_factor(), damage_factor() und meldet Schaden über
+## on_damage_dealt(). Der Spieler fragt move_factor(). Alle Zahlen in balance.json unter "rage".
+## Level-up-Karten (Player.upgrades): RAGE Duration (länger), RAGE Cooldown (kürzer),
+## RAGE Power (mehr Schaden im Rage, damit heilt der Lebensraub auch mehr).
 
 enum State { READY, ACTIVE, COOLDOWN }
 
@@ -31,7 +34,8 @@ var _player: Node3D
 var _health: Health
 var _stamina: Stamina
 var _enemies: EnemyManager
-var _last_hp := INF # Leben beim letzten Signal: Rage zündet nur, wenn es gesunken ist
+## Level-up-Karten (setzt player.gd), null = keine.
+var upgrades: Upgrades
 
 
 func setup(player: Node3D, health: Health, stamina: Stamina, enemies: EnemyManager) -> void:
@@ -39,7 +43,6 @@ func setup(player: Node3D, health: Health, stamina: Stamina, enemies: EnemyManag
 	_health = health
 	_stamina = stamina
 	_enemies = enemies
-	_health.changed.connect(_on_health_changed)
 
 
 ## Neuer Run: Rage ist sofort bereit.
@@ -53,7 +56,7 @@ func is_active() -> bool:
 	return state == State.ACTIVE
 
 
-## Ab diesem Anteil der HP (0..1) bricht Rage aus.
+## Ab diesem Anteil der HP (0..1) und darunter lässt sich Rage per E auslösen.
 func get_threshold() -> float:
 	return Balance.get_float("rage.hp_threshold")
 
@@ -66,6 +69,34 @@ func attack_speed() -> float:
 ## Ladezeit-Faktor für Cleave und Stoß (0,6 = in 60 % der Zeit voll).
 func charge_factor() -> float:
 	return Balance.get_float("rage.charge_factor") if is_active() else 1.0
+
+
+## Schaden im Rage (Karte RAGE Power), sonst 1.
+func damage_factor() -> float:
+	return 1.0 + _bonus("rage_power") if is_active() else 1.0
+
+
+## Dauer des Rage mit der Karte RAGE Duration.
+func get_duration() -> float:
+	return Balance.get_float("rage.duration") + _bonus("rage_duration")
+
+
+## Abklingzeit mit der Karte RAGE Cooldown (nie unter cooldown_min).
+func get_cooldown() -> float:
+	return maxf(Balance.get_float("rage.cooldown_min"), Balance.get_float("rage.cooldown") - _bonus("rage_cooldown"))
+
+
+## Kann der Spieler Rage jetzt mit E auslösen? Bereit und Leben bei der Schwelle oder darunter.
+func can_activate() -> bool:
+	return state == State.READY and _health != null and _health.current > 0.0 and _health.current <= _health.maximum * get_threshold()
+
+
+## Taste E: löst Rage aus, wenn es geht. false = geht gerade nicht (Leben zu hoch, Abklingen).
+func activate() -> bool:
+	if not can_activate():
+		return false
+	_start()
+	return true
 
 
 func move_factor() -> float:
@@ -89,17 +120,26 @@ func on_parried() -> void:
 		time_left = maxf(0.0, time_left - Balance.get_float("rage.parry_cooldown_cut"))
 
 
-func _on_health_changed(current: float, maximum: float) -> void:
-	# Nur ein Treffer (Leben sinkt) zündet Rage, nicht die Level-up-Karte "Max HP" (Leben steigt).
-	var dropped := current < _last_hp
-	_last_hp = current
-	if dropped and state == State.READY and current > 0.0 and current <= maximum * get_threshold():
-		_start()
+## Name der Rage-Taste aus der Tastenbelegung (für Hinweise), z. B. "E".
+static func key_name() -> String:
+	for event in InputMap.action_get_events("rage"):
+		if event is InputEventKey:
+			return OS.get_keycode_string((event as InputEventKey).physical_keycode)
+	return "?"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("rage") and activate():
+		get_viewport().set_input_as_handled()
+
+
+func _bonus(id: String) -> float:
+	return upgrades.bonus(id) if upgrades != null else 0.0
 
 
 func _start() -> void:
 	state = State.ACTIVE
-	time_left = Balance.get_float("rage.duration")
+	time_left = get_duration()
 	activations += 1
 	healed = 0.0
 	_stamina.current = _stamina.maximum
@@ -118,7 +158,7 @@ func _physics_process(delta: float) -> void:
 			time_left -= delta
 			if time_left <= 0.0:
 				state = State.COOLDOWN
-				time_left = Balance.get_float("rage.cooldown")
+				time_left = get_cooldown()
 				ended.emit()
 		State.COOLDOWN:
 			time_left -= delta

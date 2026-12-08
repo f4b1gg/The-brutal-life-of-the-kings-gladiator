@@ -6,6 +6,8 @@ extends Node
 ## jedes Spiel beginnt mit phases.default. Werte der Phase über phase_float()/phase_int().
 ## Seit M4 folgt die Phase im Run der Welle (WaveSpawner, waves.phase_by_wave). Der Knopf im
 ## Pausenmenü legt fest, mit welcher Phase (und damit ab welcher Welle) ein neuer Run beginnt.
+## Seit 2026-12-08 gibt die Phase keinen Spieler-Schaden mehr (der wächst nur über Karten). Den
+## Gegner-Schaden regelt die Welle: enemy_damage_factor() (waves.enemy_damage_by_wave).
 
 signal changed
 ## Eine andere Spielphase wurde gewählt (main.gd startet dann den Run neu).
@@ -23,6 +25,8 @@ var mouse_sensitivity: float
 var phase: String = String(Balance.get_value("phases.default"))
 ## Mit dieser Phase beginnt ein neuer Run (zuletzt im Pausenmenü gewählt).
 var start_phase: String = String(Balance.get_value("phases.default"))
+## Aktuelle Welle im Run (setzt der WaveSpawner, 0 = noch keine).
+var run_wave := 0
 
 
 func _ready() -> void:
@@ -37,6 +41,7 @@ func use_defaults() -> void:
 	mouse_sensitivity = Balance.get_float("mouse.sensitivity_default")
 	phase = String(Balance.get_value("phases.default"))
 	start_phase = phase
+	run_wave = 0
 	changed.emit()
 
 
@@ -62,7 +67,19 @@ func set_run_phase(value: String) -> void:
 	phase = value
 
 
-## Ein Wert der aktuellen Spielphase, z. B. phase_float("player_damage").
+## Die Welle im Run hat gewechselt (WaveSpawner).
+func set_run_wave(number: int) -> void:
+	run_wave = number
+
+
+## Schaden der Gegner als Faktor: steigt von Welle zu Welle (waves.enemy_damage_by_wave,
+## die letzte Zahl gilt für alle weiteren Wellen, vor der ersten Welle die erste).
+func enemy_damage_factor() -> float:
+	var factors: Array = Balance.get_array("waves.enemy_damage_by_wave")
+	return float(factors[clampi(run_wave - 1, 0, factors.size() - 1)])
+
+
+## Ein Wert der aktuellen Spielphase, z. B. phase_int("max_tokens").
 func phase_float(key: String) -> float:
 	return Balance.get_float("phases.%s.%s" % [phase, key])
 

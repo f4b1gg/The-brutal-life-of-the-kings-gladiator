@@ -71,6 +71,7 @@ func reset() -> void:
 	_wave_ids.clear()
 	_next_gate = 0
 	Settings.set_run_phase(Settings.start_phase)
+	Settings.set_run_wave(0)
 
 
 func get_wave_count() -> int:
@@ -133,6 +134,7 @@ func start_wave(number: int) -> void:
 		job["timer"] = 0.0
 		_jobs.append(job)
 	Settings.set_run_phase(phase_of_wave(number))
+	Settings.set_run_wave(number) # Gegner-Schaden der Welle
 	wave_started.emit(number)
 
 

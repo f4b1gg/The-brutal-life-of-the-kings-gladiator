@@ -61,6 +61,19 @@ func frames(count: int) -> void:
 		await get_tree().process_frame
 
 
+## Drückt eine Aktion (z. B. "rage" = Taste E) einmal kurz, als Eingabe-Ereignis. Danach selbst
+## ein paar Frames warten, bis das Spiel es verarbeitet hat.
+func press_action(action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	Input.parse_input_event(event)
+	var release := InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
 ## Misst die Bildrate über "seconds" Sekunden.
 func measure_fps(seconds: float) -> float:
 	var count := 0

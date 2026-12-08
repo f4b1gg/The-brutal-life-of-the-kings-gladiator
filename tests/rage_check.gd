@@ -1,12 +1,13 @@
 extends "res://tests/check_base.gd"
 ## Check für das Experiment "Rage und Balance" (Zweig experiment/rage-balance, Fabi 2026-12-03):
-##  - Test-Spielphasen Early/Mid/Late im Pausenmenü (Run startet neu, Schaden und Gegnerzahl ändern sich)
+##  - Test-Spielphasen Early/Mid/Late im Pausenmenü (Run startet neu, Gegnerzahl ändert sich, Schaden nicht mehr)
 ##  - frühe Balance: Rekrut braucht 5 Taps, ein Konter tötet
 ##  - Salve oder Lücke: Gegner-Schläge kommen gleichzeitig oder mit mindestens 0,4 s Abstand
 ##  - Konter-Stich: kurzer Ausfallschritt, unverwundbar, tötet in Early
-##  - Rage: Ausbruch bei 20 % HP, Schrei, Lebensraub, Tempo, Abklingen, Parade verkürzt es
-##  - Druck (Fabi 2026-12-03, zweiter Test): Cleave und Stoß aufladen = stehen bleiben, Gegner holen
-##    schon beim Heranlaufen aus und schlagen im schnelleren Takt
+##  - Rage: per Taste E ab 20 % HP (Fabi 2026-12-08, kein Ausbruch von selbst), Hinweis in der
+##    Bildmitte, Schrei, Lebensraub, Tempo, Abklingen, Parade verkürzt es
+##  - Druck: Gegner holen schon beim Heranlaufen aus und schlagen im schnelleren Takt. Aufladen
+##    bremst seit Fabi 2026-12-08 nicht mehr (das Stillstehen vom 2026-12-03 ist wieder raus)
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/rage_check.tscn
@@ -29,6 +30,7 @@ var _rage: Rage
 var _rig: CameraRig
 var _bars: Control
 var _vignette: Control
+var _prompt: Control
 var _indicator: Control
 var _pause: CanvasLayer
 var _spawner: Node
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_rig = _player.camera_rig
 	_bars = _main.get_node("HUD/StatusBars")
 	_vignette = _main.get_node("HUD/RageVignette")
+	_prompt = _main.get_node("HUD/RagePrompt")
 	_indicator = _main.get_node("HUD/CombatIndicator")
 	_pause = _main.get_node("PauseMenu")
 	_spawner = _main.get_node("EndlessSpawner")
@@ -94,23 +97,18 @@ func _check_phases() -> void:
 	check("Neuer Run: Gegner weg, volle HP", _manager.get_count() == 0 and is_equal_approx(_health.current, _health.maximum), "%d Gegner, %.0f HP" % [_manager.get_count(), _health.current])
 	check("Late: Gegnerstrom bis 60", _spawner.max_alive == 60, "%d" % _spawner.max_alive)
 	await _reset_scene()
+	# Seit Fabi 2026-12-08 macht die Phase den Spieler nicht stärker (das tun nur die Karten) und die
+	# Gegner nicht härter (das regelt die Welle, ohne Wellen gilt Welle 1).
 	var late_one := _spawn_polar(1.4, 0.0)
 	await _click()
 	await wait(0.5) # Schlag fertig, sonst wird der nächste Klick nur gemerkt
-	check("Late: ein Tap tötet einen Rekruten (×%.1f Schaden)" % Settings.phase_float("player_damage"), _hp_of(late_one) < 0.0)
-	var group: Array[int] = []
-	for angle in [-40.0, 0.0, 40.0]:
-		group.append(_spawn_polar(2.5, angle))
-	Input.action_press("attack")
-	await wait(Balance.get_float("sword.cleave.full_hold") + 0.05)
-	Input.action_release("attack")
-	await wait(0.3)
-	check("Late: ein voller Cleave tötet alle 3", group.all(func(g: int) -> bool: return _hp_of(g) < 0.0))
+	check("Late ohne Karten: ein Tap macht weiter %.0f Schaden" % TAP, is_equal_approx(_hp_of(late_one), RECRUIT_HP - TAP), "%.0f HP" % _hp_of(late_one))
+	_manager.clear()
 	var striker := _spawn_polar(CONTACT, 0.0)
 	await _wait_windup_left(striker, 0.05)
 	await wait(0.15)
-	var late_damage := Balance.get_float("enemies.recruit.damage") * Settings.phase_float("enemy_damage")
-	check("Late: Gegner treffen härter (%.0f statt %.0f)" % [late_damage, Balance.get_float("enemies.recruit.damage")], is_equal_approx(_health.maximum - _health.current, late_damage), "%.0f HP" % _health.current)
+	var base_damage := Balance.get_float("enemies.recruit.damage")
+	check("Ohne Wellen: Gegner treffen mit Grundschaden (%.0f)" % base_damage, is_equal_approx(_health.maximum - _health.current, base_damage), "%.0f HP" % _health.current)
 	_pause.open()
 	await frames(2)
 	_pause.press_phase("early")
@@ -220,15 +218,26 @@ func _check_counter_stab() -> void:
 func _check_rage() -> void:
 	print("--- Rage: Ausbruch ---")
 	await _reset_scene()
-	check("Neuer Run: Rage bereit, Leiste zeigt bereit", _rage.state == Rage.State.READY and _bars.get_rage_state()["look"] == "ready")
+	var ready_text := Texts.t("rage_ready").format({"percent": roundi(Balance.get_float("rage.hp_threshold") * 100.0)})
+	check("Neuer Run: Rage bereit, Leiste zeigt \"%s\"" % ready_text, _rage.state == Rage.State.READY and _bars.get_rage_state()["look"] == "ready" and _bars.get_rage_state()["text"] == ready_text, _bars.get_rage_state()["text"])
+	check("Taste E heißt in Hinweisen \"E\"", Rage.key_name() == "E", Rage.key_name())
 	_health.take_damage(79.0)
-	check("21 HP (über 20 %): noch keine Rage", _rage.state == Rage.State.READY)
+	press_action("rage")
+	await frames(3)
+	check("21 HP (über 20 %): E löst keine Rage aus, kein Hinweis", _rage.state == Rage.State.READY and not _prompt.get_state()["visible"])
 	_stamina.current = 10.0
 	var near := _spawn_polar(2.0, 0.0)
 	var far := _spawn_polar(6.0, 30.0)
 	var far_before := _distance_to(far)
 	_health.take_damage(2.0)
-	check("Treffer auf 19 HP: Rage bricht aus", _rage.is_active() and _rage.activations == 1)
+	await frames(3)
+	check("Treffer auf 19 HP: Rage bricht NICHT von selbst aus", _rage.state == Rage.State.READY and _rage.activations == 0)
+	var prompt_text := Texts.t("rage_prompt").format({"key": "E"})
+	check("Hinweis in der Bildmitte: \"%s\"" % prompt_text, _prompt.get_state()["visible"] and _prompt.get_state()["text"] == prompt_text, str(_prompt.get_state()))
+	check("Leiste zeigt \"%s\"" % Texts.t("rage_available").format({"key": "E"}), _bars.get_rage_state()["text"] == Texts.t("rage_available").format({"key": "E"}), _bars.get_rage_state()["text"])
+	press_action("rage")
+	await frames(3)
+	check("E drücken: Rage bricht aus, Hinweis weg", _rage.is_active() and _rage.activations == 1 and not _prompt.get_state()["visible"])
 	check("Ausdauer sofort voll", is_equal_approx(_stamina.current, _stamina.maximum), "%.0f" % _stamina.current)
 	await wait(0.3)
 	check("Schrei: Gegner in 2 m fliegt ca. 3 m weg und ist betäubt", _distance_to(near) > 4.5 and _manager.is_stunned(_manager.index_of_id(near)), "%.2f m" % _distance_to(near))
@@ -301,15 +310,18 @@ func _check_rage() -> void:
 	check("Parade verkürzt das Abklingen um %.0f s" % cut, _sword.parries == parries_before + 1 and _rage.time_left < 20.0 - cut and _rage.time_left > 20.0 - cut - 1.2, "%.2f s übrig" % _rage.time_left)
 	_manager.clear()
 	_health.take_damage(_health.current - 10.0)
-	check("Unter 20 % im Abklingen: keine Rage", _rage.state == Rage.State.COOLDOWN and _rage.activations == 1)
+	press_action("rage")
+	await frames(3)
+	check("Unter 20 % im Abklingen: E löst keine Rage aus, kein Hinweis", _rage.state == Rage.State.COOLDOWN and _rage.activations == 1 and not _prompt.get_state()["visible"])
 	check("HP-Leiste warnt (pulsiert)", _bars.get_rage_state()["danger"])
 	await wait(Balance.get_float("hud.rage.vignette_fade_time") + 0.2)
 	check("Roter Bildrand wieder weg", _vignette.get_strength() < 0.001, "%.2f" % _vignette.get_strength())
 	_rage.time_left = 0.05
 	await wait(0.15)
-	check("Abklingen vorbei: wieder bereit (auch ohne Treffer kein Ausbruch)", _rage.state == Rage.State.READY)
-	_health.take_damage(1.0)
-	check("Nächster Treffer unter 20 %: Rage bricht wieder aus", _rage.is_active() and _rage.activations == 2)
+	check("Abklingen vorbei: wieder bereit, Hinweis erscheint (kein Ausbruch von selbst)", _rage.state == Rage.State.READY and _prompt.get_state()["visible"])
+	press_action("rage")
+	await frames(3)
+	check("E: Rage bricht wieder aus", _rage.is_active() and _rage.activations == 2)
 
 	print("--- Rage rettet nicht vor dem Tod ---")
 	await _reset_scene()
@@ -335,6 +347,9 @@ func _screenshots() -> void:
 		_spawn_polar(2.2 + (k % 3) * 0.8, -60.0 + k * 17.0)
 	_manager.frozen = false
 	_health.take_damage(81.0)
+	await wait(0.2)
+	await save_screenshot(date + "_exp_rage-taste-e.png") # Hinweis "Press E to unleash RAGE"
+	_rage.activate()
 	await wait(0.35)
 	await save_screenshot(date + "_exp_rage.png")
 	_rage.time_left = 0.01
@@ -359,7 +374,7 @@ func _screenshots() -> void:
 # --- Druck: Aufladen im Stand, Gegner greifen früher und schneller an ---
 
 func _check_pressure() -> void:
-	print("--- Aufladen = stehen bleiben ---")
+	print("--- Aufladen im Laufen (Fabi 2026-12-08: kein Stillstehen mehr) ---")
 	await _reset_scene()
 	var walk := Balance.get_float("player.walk_speed")
 	var show_after := Balance.get_float("sword.cleave.show_charge_after")
@@ -370,10 +385,10 @@ func _check_pressure() -> void:
 	await wait(show_after * 0.5)
 	check("Tap im Laufen: man bleibt in Bewegung", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
 	await wait(show_after + 0.2)
-	check("Cleave aufladen: der Gladiator steht", _sword.is_charge_rooted() and _flat_speed() < 0.3, "%.2f m/s" % _flat_speed())
+	check("Cleave aufladen: er läuft mit vollem Tempo weiter", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
 	Input.action_release("attack")
 	await wait(0.7)
-	check("Nach dem Cleave läuft er wieder", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	check("Nach dem Cleave läuft er weiter", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
 	_stamina.current = 0.0
 	Input.action_press("attack")
 	await wait(show_after + 0.3)
@@ -385,14 +400,14 @@ func _check_pressure() -> void:
 	_stamina.current = _stamina.maximum
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	check("Ohne Ausdauer lädt nichts vor: Reicht sie, beginnt das Laden erst jetzt (im Stand)", _sword.get_charge_time() < show_after + 0.1 and _sword.is_charge_rooted(), "%.2f s geladen" % _sword.get_charge_time())
+	check("Ohne Ausdauer lädt nichts vor: Reicht sie, beginnt das Laden erst jetzt", _sword.get_charge_time() < show_after + 0.1, "%.2f s geladen" % _sword.get_charge_time())
 	Input.action_press("move_forward")
 	Input.action_release("attack")
 	await wait(0.6)
 	_stamina.current = _stamina.maximum
 	Input.action_press("thrust")
 	await wait(Balance.get_float("sword.thrust.show_charge_after") + 0.2)
-	check("Stoß aufladen: der Gladiator steht", _sword.is_charge_rooted() and _flat_speed() < 0.3, "%.2f m/s" % _flat_speed())
+	check("Stoß aufladen: er läuft mit vollem Tempo weiter", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
 	Input.action_release("thrust")
 	await wait(0.1)
 	check("Loslassen: der Stoß-Dash reißt ihn trotzdem nach vorne", _flat_speed() > walk, "%.2f m/s" % _flat_speed())

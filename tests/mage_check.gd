@@ -1,7 +1,7 @@
 extends "res://tests/check_base.gd"
 ## Check für die zaubernden Hofmagier (Experiment, Fabi 2026-12-03, KONZEPT §12 #18):
 ##  - Kein Nahkampf: Der Magier verflucht den Spieler (lila Kugel, nicht ausweichbar)
-##  - Flüche: Brennen (Schaden über Zeit, kann Rage auslösen), Verlangsamung (der Dash bleibt schnell),
+##  - Flüche: Brennen (Schaden über Zeit, drückt das Leben unter die Rage-Schwelle, dann geht E), Verlangsamung (der Dash bleibt schnell),
 ##    Erschöpfung (Ausdauer lädt nicht)
 ##  - Ein Treffer, der Tod des Magiers oder der Rage-Schrei bricht den Zauber ab
 ##  - Nahkampf: Der Magier segnet die Rekruten um den Spieler (blauer Ring): fury, haste, armor
@@ -119,7 +119,8 @@ func _check_curses() -> void:
 	_health.current = 22.0
 	_curses.apply(Curses.Kind.BURN)
 	await wait(1.0)
-	check("Brennen kann Rage auslösen (unter 20 %)", _rage.is_active())
+	# Seit Fabi 2026-12-08 bricht Rage nicht mehr von selbst aus, sie wird mit E auslösbar.
+	check("Brennen drückt das Leben unter 20 %: kein Ausbruch, aber Rage per E auslösbar", _rage.state == Rage.State.READY and _rage.can_activate(), "%.1f HP" % _health.current)
 	_curses.reset()
 
 	print("--- Erschöpfung ---")
@@ -168,8 +169,9 @@ func _check_interrupts() -> void:
 	mage = _spawn_polar(2.5, 0.0, MAGE)
 	_manager.start_cast(_manager.index_of_id(mage))
 	await wait(0.3)
-	_health.current = 25.0
-	_health.take_damage(6.0)
+	_health.current = 19.0
+	press_action("rage") # Taste E
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	check("Rage-Schrei: Magier betäubt, Zauber abgebrochen", _rage.is_active() and _manager.is_stunned(_manager.index_of_id(mage)) and not _mage(mage)["casting"])
 

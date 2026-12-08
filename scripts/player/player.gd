@@ -55,6 +55,7 @@ func setup_combat(enemies: EnemyManager) -> void:
 	stamina.curses = curses
 	stamina.favor = favor
 	stamina.upgrades = upgrades
+	rage.upgrades = upgrades
 	upgrades.setup(health, stamina)
 	sword.parried.connect(rage.on_parried)
 

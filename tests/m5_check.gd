@@ -1,11 +1,13 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für Meilenstein M5 (KONZEPT §10), Experiment-Zweig: XP-Kugeln, Level-up und
-## Kartenwahl aus data/upgrades.csv (erst Werte- und Waffen-Karten, KONZEPT §6 Schritt 9).
+## Kartenwahl aus data/upgrades.csv (Werte-, Fähigkeits- und Rage-Karten, KONZEPT §6 Schritt 9).
 ## Frustration, Berserker und Kill-Heal sind auf diesem Zweig durch Rage ersetzt (rage_check).
+## Seit Fabi 2026-12-08: Schaden wächst pro Fähigkeit (Tap, Cleave, Stoß), Rage-Karten, die Test-Phasen
+## Mid/Late starten mit Kartenwahlen statt mit einem Schadens-Faktor.
 ##  - Tote Gegner lassen XP-Kugeln fallen (Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3)
 ##  - Kugeln im Sammelradius fliegen zum Spieler und geben XP, weiter weg bleiben sie liegen
 ##  - Level-up kostet level_base + level_step × (Level − 1), das Spiel pausiert, 3 verschiedene Karten,
-##    mindestens 1 Werte- und 1 Waffen-Karte, Wahl mit 1/2/3 oder Klick, kurze Sperre gegen Fehlklicks
+##    mindestens 1 Werte- und 1 Fähigkeits- oder Rage-Karte, Wahl mit 1/2/3 oder Klick, kurze Sperre
 ##  - jede Karte wirkt messbar, ausgeschöpfte Karten kommen nicht mehr, neuer Run setzt alles zurück
 ##  - Level-ups pro Run: ca. 10–12 (aus waves.csv berechnet)
 ##
@@ -55,6 +57,9 @@ func _ready() -> void:
 	await _check_level_up()
 	await _check_choices()
 	await _check_card_effects()
+	await _check_ability_cards()
+	await _check_rage_cards()
+	await _check_phase_level_ups()
 	await _check_reset()
 	_check_run_estimate()
 	if is_windowed():
@@ -67,16 +72,20 @@ func _ready() -> void:
 func _check_table() -> void:
 	print("--- Karten aus upgrades.csv ---")
 	var ids := _cards.get_ids()
-	check("8 Karten geladen (6 Werte, 2 Waffe; Verhalten kommt in M6)", ids.size() == 8, ", ".join(ids))
-	var stats := 0
-	var weapons := 0
+	check("17 Karten geladen (Verhalten kommt in M6)", ids.size() == 17, ", ".join(ids))
+	var counts := {}
 	var texts_ok := true
 	for id in ids:
 		var card := _cards.get_card(id)
-		stats += 1 if card["category"] == "werte" else 0
-		weapons += 1 if card["category"] == "waffe" else 0
+		counts[card["category"]] = int(counts.get(card["category"], 0)) + 1
 		texts_ok = texts_ok and _cards.get_title(id) != card["name"] and not _cards.get_description(id).contains("{")
-	check("Kategorien: %d Werte, %d Waffe" % [stats, weapons], stats == 6 and weapons == 2)
+	check("Kategorien: 5 Werte, 9 Fähigkeiten (je 2–4 für Tap, Cleave, Stoß), 3 Rage", counts == {"werte": 5, "waffe": 9, "rage": 3}, str(counts))
+	var tap_per := float(_cards.get_card("tap_damage")["per_level"])
+	var thrust_per := float(_cards.get_card("thrust_damage")["per_level"])
+	var cleave_per := float(_cards.get_card("cleave_damage")["per_level"])
+	check("Cleave-Schaden wächst langsamer als Einzelziel (Cleave +%.0f %%, Stoß +%.0f %%, Tap +%.0f %% pro Stufe)" % [cleave_per * 100.0, thrust_per * 100.0, tap_per * 100.0], cleave_per < thrust_per and cleave_per < tap_per)
+	var tap_max := Balance.get_float("sword.tap.damage") * (1.0 + tap_per * float(_cards.get_card("tap_damage")["max_level"]))
+	check("Tap Damage voll ausgebaut: ein Tap tötet einen Rekruten (%.0f ≥ %.0f HP)" % [tap_max, RECRUIT_HP], tap_max >= RECRUIT_HP)
 	check("Jede Karte hat Titel und Wirkungstext", texts_ok)
 	check("Beispiel: \"%s\" = \"%s\"" % [_cards.get_title("move_speed"), _cards.get_description("move_speed")], _cards.get_description("move_speed") == "+6% running speed")
 
@@ -135,12 +144,12 @@ func _check_level_up() -> void:
 	await frames(2)
 	check("Genug XP: Level 2, Kartenwahl offen, Spiel pausiert", _xp.level == 2 and _screen.is_open() and get_tree().paused)
 	var choices: PackedStringArray = _screen.get_choices()
-	check("3 verschiedene Karten, mindestens 1 Werte- und 1 Waffen-Karte", _valid_choices(choices), ", ".join(choices))
+	check("3 verschiedene Karten, mindestens 1 Werte- und 1 Fähigkeits- oder Rage-Karte", _valid_choices(choices), ", ".join(choices))
 	check("XP-Leiste blinkt, zeigt LV 2", _bar.get_state()["flash"] and _bar.get_state()["text"] == "LV 2")
 	_press_key(KEY_1)
 	await frames(2)
 	check("In den ersten %.2f s zählt weder Taste noch Klick (Schutz vor Fehlklicks im Kampf)" % DELAY, _screen.is_open() and not _screen.choose(0) and _total_levels() == 0)
-	_press_action("pause")
+	press_action("pause")
 	await frames(2)
 	check("Esc öffnet währenddessen kein Pausenmenü", not _pause.visible and _screen.is_open())
 	await wait(DELAY)
@@ -176,7 +185,7 @@ func _check_level_up() -> void:
 
 	print("--- F2 (Debug) ---")
 	var level := _xp.level
-	_press_action("debug_level_up")
+	press_action("debug_level_up")
 	await frames(3)
 	check("F2 löst ein Level-up aus", _xp.level == level + 1 and _screen.is_open())
 	await wait(DELAY + 0.05)
@@ -194,22 +203,30 @@ func _check_choices() -> void:
 		all_valid = all_valid and _valid_choices(choices)
 		for id in choices:
 			seen[id] = true
-	check("300 Auswahlen: immer 3 verschiedene, mindestens 1 Werte- und 1 Waffen-Karte", all_valid)
+	check("300 Auswahlen: immer 3 verschiedene, mindestens 1 Werte- und 1 Fähigkeits- oder Rage-Karte", all_valid)
 	check("Jede Karte kommt irgendwann vor", seen.size() == _cards.get_ids().size(), "%d von %d" % [seen.size(), _cards.get_ids().size()])
 	for i in int(_cards.get_card("cleave_radius")["max_level"]):
 		_cards.pick("cleave_radius")
 	var offered := false
-	var weapon_left := true
 	for roll in 200:
-		var choices := _cards.roll_choices(3)
-		offered = offered or choices.has("cleave_radius")
-		weapon_left = weapon_left and choices.has("cleave_damage")
+		offered = offered or _cards.roll_choices(3).has("cleave_radius")
 	check("Ausgeschöpfte Karte (Cleave Radius 5/5) kommt nicht mehr", not offered)
-	check("Die letzte Waffen-Karte kommt dann jedes Mal", weapon_left)
-	for i in int(_cards.get_card("cleave_damage")["max_level"]):
-		_cards.pick("cleave_damage")
+	# Alle Fähigkeits- und Rage-Karten bis auf eine ausschöpfen: Die letzte kommt dann jedes Mal.
+	for id in _cards.get_ids():
+		if _cards.get_card(id)["category"] != Upgrades.STAT and id != "thrust_damage":
+			while not _cards.is_maxed(id):
+				_cards.pick(id)
+	var last_left := true
+	for roll in 200:
+		last_left = last_left and _cards.roll_choices(3).has("thrust_damage")
+	check("Die letzte Fähigkeits-Karte kommt dann jedes Mal", last_left)
+	for i in int(_cards.get_card("thrust_damage")["max_level"]):
+		_cards.pick("thrust_damage")
 	var choices := _cards.roll_choices(3)
-	check("Keine Waffen-Karte mehr: 3 Werte-Karten füllen auf", choices.size() == 3 and not choices.has("cleave_damage"), ", ".join(choices))
+	var only_stats := true
+	for id in choices:
+		only_stats = only_stats and _cards.get_card(id)["category"] == Upgrades.STAT
+	check("Keine Fähigkeits-Karte mehr: 3 Werte-Karten füllen auf", choices.size() == 3 and only_stats, ", ".join(choices))
 	for id in _cards.get_ids():
 		while not _cards.is_maxed(id):
 			_cards.pick(id)
@@ -227,18 +244,13 @@ func _check_card_effects() -> void:
 	_health.invulnerable = true
 	_cards.pick("max_hp")
 	check("Max HP: 100 → 120, aktuelles Leben 70 → 90", is_equal_approx(_health.maximum, 120.0) and is_equal_approx(_health.current, 90.0), "%.0f/%.0f" % [_health.current, _health.maximum])
-	# Rage zündet nur durch einen Treffer: Die Karte hebt das Leben, auch wenn es danach unter 20 % liegt.
+	# Rage kommt nur per Taste E (Fabi 2026-12-08): Die Karte hebt das Leben, Rage bleibt auslösbar.
 	var rage: Rage = _player.rage
-	rage.state = Rage.State.COOLDOWN
 	_health.invulnerable = false
 	_health.take_damage(_health.current - 3.0)
-	rage.state = Rage.State.READY
-	rage.time_left = 0.0
 	_cards.pick("max_hp")
-	var after_card := rage.state
-	_health.take_damage(1.0)
 	_health.invulnerable = true
-	check("Rage bereit, 3 HP: Karte Max HP (23/140) zündet keine Rage, der nächste Treffer schon", after_card == Rage.State.READY and rage.state == Rage.State.ACTIVE, "%.0f/%.0f" % [_health.current, _health.maximum])
+	check("Rage bereit, 3 HP: nach Karte Max HP (23/140) kein Ausbruch, E geht weiter", rage.state == Rage.State.READY and rage.can_activate(), "%.0f/%.0f" % [_health.current, _health.maximum])
 	rage.reset()
 	_stamina.current = 50.0
 	_cards.pick("max_stamina")
@@ -285,6 +297,128 @@ func _check_card_effects() -> void:
 	check("Cleave Damage: voller Cleave macht %.0f statt %.0f" % [damage, Balance.get_float("sword.cleave.damage_max")], is_equal_approx(RECRUIT_HP - _hp(near), damage), "%.1f" % (RECRUIT_HP - _hp(near)))
 
 
+## Karten pro Fähigkeit (Fabi 2026-12-08): Tap Damage, Cleave Charge Speed, Cleave Stamina Cost,
+## Thrust Damage, Thrust Distance, Thrust Stamina Cost.
+func _check_ability_cards() -> void:
+	print("--- Karten pro Fähigkeit ---")
+	var tap := Balance.get_float("sword.tap.damage")
+	await _reset_scene()
+	_cards.pick("tap_damage")
+	var victim := _spawn_polar(1.4, 0.0)
+	await _click()
+	await wait(0.4)
+	var tap_damage := tap * (1.0 + float(_cards.get_card("tap_damage")["per_level"]))
+	check("Tap Damage: ein Tap macht %.0f statt %.0f" % [tap_damage, tap], is_equal_approx(RECRUIT_HP - _hp(victim), tap_damage), "%.1f" % (RECRUIT_HP - _hp(victim)))
+
+	await _reset_scene()
+	await wait(0.2)
+	var plain := await _charge_for(0.5)
+	_cards.pick("cleave_charge")
+	_stamina.current = _stamina.maximum
+	var quick := await _charge_for(0.5)
+	var charge_factor := 1.0 + float(_cards.get_card("cleave_charge")["per_level"])
+	check("Cleave Charge Speed: lädt %.0f %% schneller (%.2f → %.2f s Ladung in 0,5 s)" % [(charge_factor - 1.0) * 100.0, plain, quick], plain > 0.0 and absf(quick / plain - charge_factor) < 0.06, "×%.2f" % (quick / plain if plain > 0.0 else 0.0))
+
+	await _reset_scene()
+	_cards.pick("cleave_stamina")
+	var cleave_cost := Balance.get_float("sword.cleave.stamina_cost") - float(_cards.get_card("cleave_stamina")["per_level"])
+	await wait(0.2)
+	Input.action_press("attack")
+	await wait(Balance.get_float("sword.cleave.full_hold") + 0.15)
+	var before := _stamina.current
+	Input.action_release("attack")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var spent := before - _stamina.current
+	await wait(0.5)
+	check("Cleave Stamina Cost: Cleave kostet %.0f statt %.0f" % [cleave_cost, Balance.get_float("sword.cleave.stamina_cost")], is_equal_approx(_sword.cleave_cost(), cleave_cost) and absf(spent - cleave_cost) < 0.6, "%.1f ausgegeben" % spent)
+
+	await _reset_scene()
+	_cards.pick("thrust_damage")
+	var target := _spawn_polar(4.0, 0.0)
+	await _full_thrust()
+	var thrust_damage := Balance.get_float("sword.thrust.damage_max") * (1.0 + float(_cards.get_card("thrust_damage")["per_level"]))
+	check("Thrust Damage: voller Stoß macht %.0f statt %.0f" % [thrust_damage, Balance.get_float("sword.thrust.damage_max")], is_equal_approx(RECRUIT_HP - _hp(target), thrust_damage), "%.1f" % (RECRUIT_HP - _hp(target)))
+
+	await _reset_scene()
+	_cards.pick("thrust_distance")
+	_cards.pick("thrust_stamina")
+	var start := _player.global_position
+	var result := await _full_thrust()
+	var moved := Vector2(_player.global_position.x - start.x, _player.global_position.z - start.z).length()
+	var distance := Balance.get_float("sword.thrust.distance_max") * (1.0 + float(_cards.get_card("thrust_distance")["per_level"]))
+	check("Thrust Distance: voller Stoß fliegt %.2f m statt %.1f m" % [distance, Balance.get_float("sword.thrust.distance_max")], absf(moved - distance) < 0.3, "%.2f m" % moved)
+	var thrust_cost := Balance.get_float("sword.thrust.stamina_cost") - float(_cards.get_card("thrust_stamina")["per_level"])
+	check("Thrust Stamina Cost: Stoß kostet %.0f statt %.0f" % [thrust_cost, Balance.get_float("sword.thrust.stamina_cost")], is_equal_approx(_sword.thrust_cost(), thrust_cost) and absf(result - thrust_cost) < 0.6, "%.1f ausgegeben" % result)
+
+
+## Rage-Karten (Fabi 2026-12-08): Dauer, Abklingen, Stärke (nur im Rage).
+func _check_rage_cards() -> void:
+	print("--- Rage-Karten ---")
+	await _reset_scene()
+	var rage: Rage = _player.rage
+	_cards.pick("rage_duration")
+	_cards.pick("rage_cooldown")
+	_cards.pick("rage_power")
+	var duration := Balance.get_float("rage.duration") + float(_cards.get_card("rage_duration")["per_level"])
+	var cooldown := Balance.get_float("rage.cooldown") - float(_cards.get_card("rage_cooldown")["per_level"])
+	check("RAGE Duration: %.1f s statt %.1f s" % [duration, Balance.get_float("rage.duration")], is_equal_approx(rage.get_duration(), duration), "%.1f s" % rage.get_duration())
+	check("RAGE Cooldown: %.0f s statt %.0f s" % [cooldown, Balance.get_float("rage.cooldown")], is_equal_approx(rage.get_cooldown(), cooldown), "%.1f s" % rage.get_cooldown())
+	var tap := Balance.get_float("sword.tap.damage")
+	var victim := _spawn_polar(1.4, 0.0)
+	await _click()
+	await wait(0.4)
+	check("RAGE Power wirkt nur im Rage: ohne Rage %.0f Schaden" % tap, is_equal_approx(RECRUIT_HP - _hp(victim), tap), "%.1f" % (RECRUIT_HP - _hp(victim)))
+	_manager.clear()
+	_health.invulnerable = false
+	_health.take_damage(_health.maximum * 0.85)
+	_health.invulnerable = true
+	check("Bei 15 % HP: Rage per E auslösbar", rage.can_activate())
+	rage.activate()
+	check("Rage läuft %.1f s" % duration, rage.is_active() and absf(rage.time_left - duration) < 0.05, "%.2f s" % rage.time_left)
+	await wait(0.3)
+	victim = _spawn_polar(1.4, 0.0)
+	await _click()
+	await wait(0.4)
+	var power := tap * (1.0 + float(_cards.get_card("rage_power")["per_level"]))
+	check("RAGE Power: im Rage macht ein Tap %.0f statt %.0f" % [power, tap], is_equal_approx(RECRUIT_HP - _hp(victim), power), "%.1f" % (RECRUIT_HP - _hp(victim)))
+	rage.time_left = 0.01
+	await wait(0.1)
+	check("Danach Abklingen %.0f s" % cooldown, rage.state == Rage.State.COOLDOWN and absf(rage.time_left - cooldown) < 0.2, "%.1f s" % rage.time_left)
+	while not _cards.is_maxed("rage_cooldown"):
+		_cards.pick("rage_cooldown")
+	var floor_cd := maxf(Balance.get_float("rage.cooldown_min"), Balance.get_float("rage.cooldown") - float(_cards.get_card("rage_cooldown")["per_level"]) * float(_cards.get_card("rage_cooldown")["max_level"]))
+	check("RAGE Cooldown voll ausgebaut: %.0f s (nie unter %.0f s)" % [floor_cd, Balance.get_float("rage.cooldown_min")], is_equal_approx(rage.get_cooldown(), floor_cd), "%.1f s" % rage.get_cooldown())
+	rage.reset()
+
+
+## Test-Phasen (Fabi 2026-12-08): Mid und Late starten mit so vielen Kartenwahlen, wie man bis dahin
+## ungefähr hätte, statt mit einem Schadens-Faktor.
+func _check_phase_level_ups() -> void:
+	print("--- Test-Phasen starten mit Kartenwahlen ---")
+	await _reset_scene()
+	var count := Balance.get_int("phases.mid.start_level_ups")
+	_pause.open()
+	await frames(2)
+	_pause.press_phase("mid")
+	await frames(4)
+	check("Phase Mid: neuer Run auf Level %d, %d Kartenwahlen warten, Auswahl offen" % [count + 1, count], _xp.level == count + 1 and _xp.pending == count and _screen.is_open(), "Level %d, %d offen" % [_xp.level, _xp.pending])
+	var picks := 0
+	for k in count + 3:
+		if not _screen.is_open():
+			break
+		await wait(DELAY + 0.05)
+		if _screen.choose(0):
+			picks += 1
+		await frames(2)
+	check("Alle %d nacheinander gewählt, danach läuft das Spiel" % count, picks == count and _total_levels() == count and not _screen.is_open() and not get_tree().paused, "%d gewählt, %d Stufen" % [picks, _total_levels()])
+	_pause.open()
+	await frames(2)
+	_pause.press_phase("early")
+	await frames(4)
+	check("Phase Early: Level 1 ohne Karten", _xp.level == 1 and _xp.pending == 0 and _total_levels() == 0 and not _screen.is_open())
+
+
 func _check_reset() -> void:
 	print("--- Neuer Run ---")
 	_xp.add(30.0)
@@ -318,10 +452,11 @@ func _screenshots() -> void:
 		var id := _spawn_polar(5.0 + (k % 4) * 1.3, -35.0 + k * 5.0, EnemyManager.Type.SHIELD if k % 5 == 0 else EnemyManager.Type.RECRUIT)
 		_kill(id)
 	await wait(1.0)
-	await save_screenshot("2026-12-07_m5_xp-kugeln.png")
+	var date := Time.get_date_string_from_system()
+	await save_screenshot(date + "_m5_xp-kugeln.png")
 	_xp.force_level_up()
 	await wait(0.6)
-	await save_screenshot("2026-12-07_m5_kartenwahl.png")
+	await save_screenshot(date + "_m5_kartenwahl.png")
 	_screen.choose(1)
 	await frames(2)
 	# Bildrate: 60 Gegner laufen auf den Spieler zu, dazu 300 Kugeln am Boden.
@@ -380,14 +515,14 @@ func _valid_choices(choices: PackedStringArray) -> bool:
 	if choices.size() != 3:
 		return false
 	var stat := false
-	var weapon := false
+	var other := false
 	for i in choices.size():
 		if choices.find(choices[i]) != i:
 			return false
 		var category: String = _cards.get_card(choices[i])["category"]
-		stat = stat or category == "werte"
-		weapon = weapon or category == "waffe"
-	return stat and weapon
+		stat = stat or category == Upgrades.STAT
+		other = other or category != Upgrades.STAT
+	return stat and other
 
 
 ## Level-ups für "total" XP nach der Formel aus balance.json.
@@ -411,17 +546,6 @@ func _press_key(key: Key) -> void:
 	Input.parse_input_event(release)
 
 
-func _press_action(action: String) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = true
-	Input.parse_input_event(event)
-	var release := InputEventAction.new()
-	release.action = action
-	release.pressed = false
-	Input.parse_input_event(release)
-
-
 func _click() -> void:
 	Input.action_press("attack")
 	await wait(0.05)
@@ -437,6 +561,31 @@ func _full_cleave() -> void:
 	await wait(Balance.get_float("sword.cleave.full_hold") + 0.15)
 	Input.action_release("attack")
 	await wait(0.5)
+
+
+## LMB "seconds" halten, Ladezeit merken, loslassen, Schlag abwarten. Gibt die Ladezeit zurück.
+func _charge_for(seconds: float) -> float:
+	Input.action_press("attack")
+	await wait(seconds)
+	var charged := _sword.get_charge_time()
+	Input.action_release("attack")
+	await wait(0.7)
+	return charged
+
+
+## Voller Stoß: RMB voll aufladen, loslassen, Dash abwarten. Gibt die ausgegebene Ausdauer zurück.
+func _full_thrust() -> float:
+	_stamina.current = _stamina.maximum
+	await wait(0.2)
+	Input.action_press("thrust")
+	await wait(Balance.get_float("sword.thrust.full_hold") + 0.1)
+	var before := _stamina.current
+	Input.action_release("thrust")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var spent := before - _stamina.current
+	await wait(0.7)
+	return spent
 
 
 ## Dauer eines Tap-Schlags: vom Loslassen bis das Schwert wieder bereit ist.

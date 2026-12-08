@@ -10,11 +10,13 @@ debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, shields {sh
 kill_counter,Kills {kills}
 kill_burst,+{count}
 pause_phase,Test phase
-pause_phase_hint,Starts a new run at the first wave of that part. Your base damage follows the wave (test stand-in until there are damage cards).
+pause_phase_hint,Starts a new run at the first wave of that part, with the level-ups you would have by then.
 phase_early,Early
 phase_mid,Mid
 phase_late,Late
-rage_ready,RAGE ready
+rage_ready,RAGE ready at {percent}% HP
+rage_available,RAGE! Press {key}
+rage_prompt,Press {key} to unleash RAGE
 rage_active,RAGE
 rage_cooldown,RAGE in {seconds}s
 
@@ -40,6 +42,7 @@ level_up_rank,Rank {rank}/{max}
 level_up_category_werte,STAT
 level_up_category_waffe,WEAPON
 level_up_category_verhalten,BEHAVIOR
+level_up_category_rage,RAGE
 xp_level,LV {level}
 card_max_hp,Max HP
 card_max_hp_desc,+{value} max HP (and heals {value})
@@ -57,3 +60,21 @@ card_cleave_radius,Cleave Radius
 card_cleave_radius_desc,+{value} m cleave radius
 card_cleave_damage,Cleave Damage
 card_cleave_damage_desc,+{percent}% cleave damage
+card_tap_damage,Tap Damage
+card_tap_damage_desc,+{percent}% tap damage
+card_cleave_charge,Cleave Charge Speed
+card_cleave_charge_desc,Cleave charges {percent}% faster
+card_cleave_stamina,Cleave Stamina Cost
+card_cleave_stamina_desc,Cleave costs {value} less stamina
+card_thrust_damage,Thrust Damage
+card_thrust_damage_desc,+{percent}% thrust damage
+card_thrust_distance,Thrust Distance
+card_thrust_distance_desc,Thrust dash flies {percent}% further
+card_thrust_stamina,Thrust Stamina Cost
+card_thrust_stamina_desc,Thrust costs {value} less stamina
+card_rage_duration,RAGE Duration
+card_rage_duration_desc,RAGE lasts {value} s longer
+card_rage_cooldown,RAGE Cooldown
+card_rage_cooldown_desc,RAGE recharges {value} s faster
+card_rage_power,RAGE Power
+card_rage_power_desc,+{percent}% damage during RAGE

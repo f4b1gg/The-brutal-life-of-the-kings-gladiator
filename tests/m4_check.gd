@@ -347,6 +347,33 @@ func _check_spear_charge() -> void:
 	var recover := (Time.get_ticks_msec() - recover_start) / 1000.0
 	check("Danach %.1f s Erholung" % Balance.get_float("enemies.spear.charge.miss_recover"), absf(recover - Balance.get_float("enemies.spear.charge.miss_recover")) < 0.1, "%.2f s" % recover)
 
+	# Knapp vorbei (Fabi 2026-12-08): Der Spieler steht seitlich zwischen Treffer- und Parier-Abstand.
+	# Ohne Parade läuft der Speerkämpfer vorbei, mit Parade wird er trotzdem pariert.
+	var margin := Balance.get_float("enemies.spear.charge.parry_margin")
+	var near_side := CHARGE_RANGE + margin * 0.5
+	await _reset_scene()
+	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
+	direction = _manager.get_spear_info(_index(id))["direction"]
+	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * near_side
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_RECOVER, 3.0)
+	check("Knapp vorbei (%.1f m neben der Bahn): ohne Parade kein Treffer" % near_side, is_equal_approx(_health.current, _health.maximum) and not _manager.is_stunned(_index(id)))
+	await _reset_scene()
+	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
+	direction = _manager.get_spear_info(_index(id))["direction"]
+	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * near_side
+	var parry_range := CHARGE_RANGE + margin
+	var contact_along := sqrt(parry_range * parry_range - near_side * near_side)
+	for frame in int(3.0 / TICK):
+		var along := (_player_flat() - _manager.get_positions()[_index(id)]).dot(direction)
+		if (along - contact_along) / CHARGE_SPEED <= 0.08:
+			break
+		await get_tree().physics_frame
+	await _parry()
+	await wait(0.1)
+	check("Knapp vorbei mit Parade: trotzdem pariert und betäubt (Parier-Zone %.1f m breiter als der Treffer)" % margin, _manager.is_stunned(_index(id)) and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
+
 	# Parade: 2 s betäubt, Konter tötet.
 	await _reset_scene()
 	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
@@ -443,6 +470,7 @@ func _crowd_run(rage_ready: bool) -> Dictionary:
 	var time := 0.0
 	var rage_end := -1.0
 	var was_raging := false
+	var activations_before := _player.rage.activations
 	while time < 20.0:
 		var center := Vector2.ZERO
 		var count := 0
@@ -465,6 +493,9 @@ func _crowd_run(rage_ready: bool) -> Dictionary:
 			Input.action_release("move_forward")
 			if nearest_distance < INF:
 				_face(nearest)
+		# Seit Fabi 2026-12-08 bricht Rage nicht mehr von selbst aus: Der Test-Bot drückt E, sobald es geht.
+		if rage_ready and _player.rage.can_activate():
+			press_action("rage")
 		Input.action_press("attack")
 		await wait(0.05)
 		Input.action_release("attack")
@@ -478,7 +509,7 @@ func _crowd_run(rage_ready: bool) -> Dictionary:
 			died = true
 			break
 	Input.action_release("move_forward")
-	print("    (Lauf %s Rage: %s nach %.1f s, Rage-Ende bei %.1f s)" % ["mit" if rage_ready else "ohne", "tot" if died else "lebt", time, rage_end])
+	print("    (Lauf %s Rage: %s nach %.1f s, Rage %d× ausgelöst, Rage-Ende bei %.1f s)" % ["mit" if rage_ready else "ohne", "tot" if died else "lebt", time, _player.rage.activations - activations_before, rage_end])
 	_main.start_run()
 	_waves.enabled = false
 	_manager.clear()
@@ -520,6 +551,7 @@ func _screenshots() -> void:
 
 func _reset_scene() -> void:
 	_manager.clear()
+	Settings.set_run_wave(0) # Grundschaden der Gegner (Welle 1), auch nach den Wellen-Tests
 	_player.reset_for_run()
 	_health.invulnerable = false
 	_manager.frozen = true

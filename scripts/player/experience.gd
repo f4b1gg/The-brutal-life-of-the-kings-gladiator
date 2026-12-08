@@ -54,6 +54,15 @@ func force_level_up() -> void:
 	add(needed() - xp)
 
 
+## Mehrere Level-ups auf einmal schenken (Test-Phasen Mid/Late starten mit Karten, Fabi 2026-12-08).
+## Jedes wartet wie sonst in "pending" auf seine Kartenwahl.
+func grant_level_ups(count: int) -> void:
+	for i in count:
+		level += 1
+		pending += 1
+		leveled_up.emit(level)
+
+
 func reset() -> void:
 	level = 1
 	xp = 0.0

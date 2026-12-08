@@ -25,6 +25,7 @@ func _ready() -> void:
 	$HUD/DebugStats.enemy_manager = _enemy_manager
 	$HUD/StatusBars.setup(_player.health, _player.stamina, _player.rage, _player.curses, _player.favor)
 	$HUD/RageVignette.setup(_player.rage)
+	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/CurseVignette.setup(_player.curses)
 	$HUD/MageStatus.setup(_enemy_manager)
 	$HUD/FavorBar.setup(_player.favor)
@@ -60,6 +61,9 @@ func start_run() -> void:
 	$HUD/KillCounter.reset()
 	$HUD/WaveDisplay.reset()
 	$HUD/ThreatIndicator.clear()
+	# Test-Phase Mid/Late: so viele Kartenwahlen, wie man bis dahin ungefähr gehabt hätte.
+	if $XpOrbs.enabled:
+		_player.experience.grant_level_ups(Balance.get_int("phases.%s.start_level_ups" % Settings.start_phase))
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

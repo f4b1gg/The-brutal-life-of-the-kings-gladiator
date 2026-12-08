@@ -177,6 +177,7 @@ var _charge_windup: float
 var _charge_speed: float
 var _charge_distance: float
 var _charge_hit_range: float
+var _charge_parry_range: float # knapp vorbei zählt für die Parade noch (Fabi 2026-12-08)
 var _charge_damage: float
 var _charge_push: float
 var _spear_parry_stun: float
@@ -277,6 +278,7 @@ func _ready() -> void:
 	_charge_speed = Balance.get_float("enemies.spear.charge.speed")
 	_charge_distance = Balance.get_float("enemies.spear.charge.distance")
 	_charge_hit_range = _stop_distance + Balance.get_float("enemies.spear.charge.hit_gap")
+	_charge_parry_range = _charge_hit_range + Balance.get_float("enemies.spear.charge.parry_margin")
 	_charge_damage = Balance.get_float("enemies.spear.charge.damage")
 	_charge_push = Balance.get_float("enemies.spear.charge.push")
 	_spear_parry_stun = Balance.get_float("enemies.spear.charge.parry_stun")
@@ -1004,7 +1006,7 @@ func _strike(i: int, player_pos: Vector2) -> void:
 		_stun(i, _stun_time, player_pos)
 		attack_parried.emit(from)
 		return
-	var damage: float = _damages[_types[i]] * Settings.phase_float("enemy_damage")
+	var damage: float = _damages[_types[i]] * Settings.enemy_damage_factor()
 	if _buffs[i] == Buff.FURY:
 		damage *= _fury_factor # Segen "fury"
 	player_hit.emit(damage, _types[i], from)
@@ -1170,6 +1172,15 @@ func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 	var to_player := player_pos - start
 	var along := to_player.dot(dir)
 	var side_sq := to_player.length_squared() - along * along
+	# Erst die Parade: Läuft er knapp vorbei (bis parry_margin weiter als ein Treffer) und das
+	# Parierfenster ist offen, zählt das als pariert. Sonst ärgert man sich über Vorbeiläufer.
+	var parry_sq := _charge_parry_range * _charge_parry_range
+	if side_sq <= parry_sq and defender != null and defender.has_method("is_parry_open") and defender.is_parry_open(start):
+		var parry_contact := along - sqrt(parry_sq - side_sq)
+		if parry_contact <= step and along + sqrt(parry_sq - side_sq) >= 0.0:
+			_positions[i] = start + dir * maxf(0.0, parry_contact)
+			_charge_contact(i, player_pos)
+			return
 	var range_sq := _charge_hit_range * _charge_hit_range
 	if side_sq <= range_sq:
 		var contact := along - sqrt(range_sq - side_sq)
@@ -1209,7 +1220,7 @@ func _charge_contact(i: int, player_pos: Vector2) -> void:
 	for j in _positions.size():
 		if j != i and _groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP):
 			_end_charge_missed(j)
-	player_hit.emit(_charge_damage * Settings.phase_float("enemy_damage"), Type.SPEAR, from)
+	player_hit.emit(_charge_damage * Settings.enemy_damage_factor(), Type.SPEAR, from)
 	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push)
 
 

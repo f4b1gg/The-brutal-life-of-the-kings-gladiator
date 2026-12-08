@@ -3,7 +3,7 @@ extends Node
 ## Flüche der Hofmagier auf den Spieler (Fabi 2026-12-03, KONZEPT §12 #18, Experiment).
 ## Magier verfluchen den Spieler, wenn er nicht im Nahkampf ist (Kiten, Zeit schinden).
 ## Ein Fluch ist nicht ausweichbar. Er läuft eine feste Zeit, derselbe Fluch noch mal startet sie neu.
-##  - BURN (Brennen): Schaden über Zeit. Kann Rage auslösen.
+##  - BURN (Brennen): Schaden über Zeit. Kann das Leben unter die Rage-Schwelle drücken (dann geht E).
 ##  - SLOW (Verlangsamung): langsamer laufen. Der Stoß-Dash bleibt schnell, damit kann man fliehen.
 ##  - EXHAUST (Erschöpfung): Ausdauer lädt nicht (wer wegrennt, um aufzuladen, wird bestraft).
 ## Der Spieler fragt move_factor(), die Ausdauer stamina_regen_factor(). Zahlen in balance.json

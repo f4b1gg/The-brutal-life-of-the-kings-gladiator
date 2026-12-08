@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/ui/favor_bar.gd" id="10_favor"]
 [ext_resource type="Script" path="res://scripts/ui/wave_display.gd" id="11_waves"]
 [ext_resource type="Script" path="res://scripts/ui/xp_bar.gd" id="12_xp"]
+[ext_resource type="Script" path="res://scripts/ui/rage_prompt.gd" id="13_rageprompt"]
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -102,6 +103,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("11_waves")
+
+[node name="RagePrompt" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_rageprompt")
 
 [node name="XpBar" type="Control" parent="."]
 layout_mode = 3

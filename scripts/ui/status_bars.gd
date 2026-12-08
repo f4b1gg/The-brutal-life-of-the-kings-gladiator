@@ -1,7 +1,7 @@
 extends Control
 ## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ausdauer-Leiste,
 ## darüber die Rage-Leiste (Experiment 2026-12-03, statt der Frustration-Leiste):
-##  - bereit: voll, dunkelrot, Schrift "RAGE ready"
+##  - bereit: voll, dunkelrot, Schrift "RAGE ready at 20% HP", darunter "RAGE! Press E" (Taste E löst aus)
 ##  - aktiv: leuchtend rot, läuft in 8 s ab
 ##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
 ## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
@@ -128,9 +128,9 @@ func _rage_fill() -> float:
 		return 1.0
 	match _rage.state:
 		Rage.State.ACTIVE:
-			return _rage.time_left / Balance.get_float("rage.duration")
+			return _rage.time_left / _rage.get_duration()
 		Rage.State.COOLDOWN:
-			return 1.0 - _rage.time_left / Balance.get_float("rage.cooldown")
+			return 1.0 - _rage.time_left / _rage.get_cooldown()
 	return 1.0
 
 
@@ -140,7 +140,10 @@ func _rage_text() -> String:
 			return Texts.t("rage_active")
 		"cooldown":
 			return Texts.t("rage_cooldown").format({"seconds": ceili(_rage.time_left)})
-	return Texts.t("rage_ready")
+	if _rage != null and _rage.can_activate():
+		return Texts.t("rage_available").format({"key": Rage.key_name()})
+	var percent := roundi((_rage.get_threshold() if _rage != null else 0.0) * 100.0)
+	return Texts.t("rage_ready").format({"percent": percent})
 
 
 ## Leben unter der Schwelle, aber Rage klingt noch ab: Gefahr.

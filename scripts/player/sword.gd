@@ -130,8 +130,8 @@ func is_invulnerable() -> bool:
 
 
 ## Laufgeschwindigkeit als Anteil. Der Spieler fragt das jeden Takt ab.
-## Fehlparade: halbes Tempo. Cleave oder Stoß sichtbar aufladen: stehen bleiben (Fabi 2026-12-03),
-## damit schweres Aufladen ein Risiko ist. Tap und getippter Stoß bleiben beweglich.
+## Fehlparade: halbes Tempo. Aufladen: sword.charge_move_factor (seit Fabi 2026-12-08 wieder 1,0 =
+## volles Tempo; das Stillstehen vom 2026-12-03 hat das Spielgefühl gestört).
 func get_move_factor() -> float:
 	if _state == State.PARRY_RECOVER:
 		return Balance.get_float("parry.fail_move_factor")
@@ -140,10 +140,10 @@ func get_move_factor() -> float:
 	return 1.0
 
 
-## Steht der Gladiator gerade zum Aufladen still? Nur wenn die Lade-Anzeige läuft und (beim Cleave)
-## die Ausdauer reicht. Sonst wäre langes Halten ohne Ausdauer eine Falle.
+## Bremst das Aufladen gerade? Nur wenn charge_move_factor unter 1 liegt, die Lade-Anzeige läuft
+## und (beim Cleave) die Ausdauer reicht. Sonst wäre langes Halten ohne Ausdauer eine Falle.
 func is_charge_rooted() -> bool:
-	if not _charge_shown:
+	if not _charge_shown or Balance.get_float("sword.charge_move_factor") >= 1.0:
 		return false
 	return _state == State.THRUST_CHARGING or (_state == State.CHARGING and can_afford_cleave())
 
@@ -152,11 +152,7 @@ func is_charge_rooted() -> bool:
 ## Ja, solange das Parierfenster offen ist und er im Bogen vor dem Spieler steht (180°, breiter als
 ## das Sichtfeld). Im Fenster klappt das für jeden Schlag von vorne, auch mehrere gleichzeitig.
 func try_parry(from: Vector2) -> bool:
-	if _parry_left <= 0.0:
-		return false
-	var offset := from - _player_flat()
-	var half_arc := deg_to_rad(Balance.get_float("parry.arc_deg")) * 0.5
-	if offset.length_squared() > 0.0001 and absf(_forward_flat().angle_to(offset)) > half_arc:
+	if not is_parry_open(from):
 		return false
 	parries += 1
 	_counter_left = Balance.get_float("parry.counter_window")
@@ -170,12 +166,31 @@ func try_parry(from: Vector2) -> bool:
 	return true
 
 
+## Ist das Parierfenster gerade offen für einen Angriff von "from"? Fragt nur, pariert nicht
+## (der Speer-Ansturm will wissen, ob ein knapper Vorbeilauf noch pariert wird).
+func is_parry_open(from: Vector2) -> bool:
+	if _parry_left <= 0.0:
+		return false
+	var offset := from - _player_flat()
+	var half_arc := deg_to_rad(Balance.get_float("parry.arc_deg")) * 0.5
+	return offset.length_squared() <= 0.0001 or absf(_forward_flat().angle_to(offset)) <= half_arc
+
+
 func can_afford_cleave() -> bool:
-	return _stamina.has(Balance.get_float("sword.cleave.stamina_cost"))
+	return _stamina.has(cleave_cost())
 
 
 func can_afford_thrust() -> bool:
-	return _stamina.has(Balance.get_float("sword.thrust.stamina_cost"))
+	return _stamina.has(thrust_cost())
+
+
+## Ausdauer-Kosten mit den Level-up-Karten "Cleave/Thrust Stamina Cost" (zieht feste Punkte ab).
+func cleave_cost() -> float:
+	return maxf(0.0, Balance.get_float("sword.cleave.stamina_cost") - _card("cleave_stamina"))
+
+
+func thrust_cost() -> float:
+	return maxf(0.0, Balance.get_float("sword.thrust.stamina_cost") - _card("thrust_stamina"))
 
 
 func _physics_process(delta: float) -> void:
@@ -229,7 +244,8 @@ func _update_charging(delta: float) -> void:
 	if not Input.is_action_pressed("attack"):
 		_release_charge()
 		return
-	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Cleave schneller
+	# Im Rage und mit der Karte "Cleave Charge Speed" lädt der Cleave schneller.
+	_hold_time += delta / _rage().charge_factor() * (1.0 + _card("cleave_charge"))
 	# Ohne Ausdauer für den Cleave lädt nichts auf (Fabi 2026-12-05). Sonst könnte man ohne Ausdauer
 	# im Laufen vorladen und stünde voll geladen da, sobald sie reicht. Der Ring erscheint (rot), die
 	# Ladung bleibt am Anfang stehen. Reicht die Ausdauer, beginnt das Laden erst dann, im Stand.
@@ -246,13 +262,13 @@ func _update_charging(delta: float) -> void:
 func _release_charge() -> void:
 	_set_glow(0.0)
 	_charge_shown = false
-	var cost := Balance.get_float("sword.cleave.stamina_cost")
+	var cost := cleave_cost()
 	if _hold_time >= Balance.get_float("sword.cleave.min_hold") and _stamina.try_spend(cost):
 		var level := _charge_level()
 		var damage := _damage(lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level))
-		damage *= 1.0 + _player.upgrades.bonus("cleave_damage") # Level-up-Karte
+		damage *= 1.0 + _card("cleave_damage") # Level-up-Karte (bewusst schwächer als Einzelziel)
 		var radius := lerpf(Balance.get_float("sword.cleave.radius_min"), Balance.get_float("sword.cleave.radius_max"), level)
-		radius += _player.upgrades.bonus("cleave_radius") # Level-up-Karte
+		radius += _card("cleave_radius") # Level-up-Karte
 		var speed := _rage().attack_speed()
 		_start_swing("cleave", Balance.get_float("sword.cleave.duration") / speed, Balance.get_float("sword.cleave.hit_time") / speed, _hit_cleave.bind(damage, radius))
 	else:
@@ -274,7 +290,7 @@ func _do_tap() -> void:
 
 ## Tempo des Tap-Schlags als Faktor: Rage und die Level-up-Karte "Tap Speed".
 func tap_speed() -> float:
-	return _rage().attack_speed() * (1.0 + _player.upgrades.bonus("tap_speed"))
+	return _rage().attack_speed() * (1.0 + _card("tap_speed"))
 
 
 func _start_swing(animation_name: String, duration: float, hit_time: float, on_hit: Callable) -> void:
@@ -332,8 +348,13 @@ func _hit_tap() -> void:
 	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), Balance.get_float("sword.tap.reach"), Balance.get_float("sword.tap.arc_deg"))
 	if target >= 0:
 		# Nur beim Tap hält der Frontschild des Schildträgers dagegen (halber Schaden von vorne).
-		_enemies.hit(PackedInt32Array([target]), _damage(Balance.get_float("sword.tap.damage")), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]), true)
+		_enemies.hit(PackedInt32Array([target]), tap_damage(), Balance.get_float("sword.tap.knockback"), PackedVector2Array([_player_flat()]), true)
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "tap")
+
+
+## Schaden eines Tap-Schlags mit Karte "Tap Damage" (Einzelziel-Spielweise: irgendwann ein Schlag pro Kill).
+func tap_damage() -> float:
+	return _damage(Balance.get_float("sword.tap.damage")) * (1.0 + _card("tap_damage"))
 
 
 func _hit_cleave(damage: float, radius: float) -> void:
@@ -458,14 +479,15 @@ func _thrust_level() -> float:
 func _release_thrust() -> void:
 	_set_glow(0.0)
 	_charge_shown = false
-	if not _stamina.try_spend(Balance.get_float("sword.thrust.stamina_cost")):
+	if not _stamina.try_spend(thrust_cost()):
 		_state = State.READY
 		_animation.play("rest", ANIMATION_BLEND)
 		return
 	var level := _thrust_level()
-	var distance := lerpf(Balance.get_float("sword.thrust.distance_min"), Balance.get_float("sword.thrust.distance_max"), level)
+	# Karten "Thrust Distance" und "Thrust Damage". Das Tempo bleibt, der Dash dauert also etwas länger.
+	var distance := lerpf(Balance.get_float("sword.thrust.distance_min"), Balance.get_float("sword.thrust.distance_max"), level) * (1.0 + _card("thrust_distance"))
 	var speed := Balance.get_float("sword.thrust.speed")
-	_thrust_damage = _damage(lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level))
+	_thrust_damage = _damage(lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level)) * (1.0 + _card("thrust_damage"))
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_landed = false
 	_thrust_recover = Balance.get_float("sword.thrust.recover_time") / _rage().attack_speed()
@@ -510,9 +532,16 @@ func _check_thrust_hit() -> void:
 
 # --- Hilfen ---
 
-## Schaden aus balance.json mal Stärke der Test-Spielphase (Early ×1, Mid ×2,5, Late ×5).
+## Schaden aus balance.json mal Geschenk "Fleischkeule" mal Rage-Stärke (Karte "RAGE Power", nur im
+## Rage). Seit Fabi 2026-12-08 kein allgemeiner Phasen-Faktor mehr: Stärker wird man über die Karten
+## der einzelnen Fähigkeiten (Tap, Cleave, Stoß).
 func _damage(base: float) -> float:
-	return base * Settings.phase_float("player_damage") * _player.favor.damage_factor() # Geschenk "Fleischkeule"
+	return base * _player.favor.damage_factor() * _rage().damage_factor()
+
+
+## Bonus einer Level-up-Karte (0, solange sie nicht gewählt ist).
+func _card(id: String) -> float:
+	return _player.upgrades.bonus(id) if _player.upgrades != null else 0.0
 
 
 func _rage() -> Rage:

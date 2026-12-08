@@ -85,8 +85,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | Aktion | Eingabe | Werte |
 |---|---|---|
 | Tap-Schlag | LMB kurz | 20 Schaden (Experiment, früher 24; 5 Taps pro Rekrut), Einzelziel, 1,8 m Reichweite, 0,45 s pro Schlag, **kostenlos** |
-| Aufgeladener Cleave | LMB halten | **Experiment 2026-12-03 (Fabi): Wer sichtbar auflädt, steht still** (Umsehen geht). Verschätzt man sich, trifft einen der Gegner. Ohne Ausdauer für den Cleave bleibt man beweglich und **es lädt nichts vor** (Fabi 2026-12-05): Der Ring erscheint rot, das Laden beginnt erst, wenn die Ausdauer reicht. Mindestens 0,6 s halten, voll nach 1,2 s. 12 → 20 Schaden (Experiment, früher 30 → 60), Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
-| Stoß-Dash | RMB (halten = aufladen) | **Experiment 2026-12-03: Aufladen = stehen bleiben** wie beim Cleave, getippt bleibt man beweglich. Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 15 Schaden, voll 7 m und 35 Schaden (Experiment, früher 20/55; tötet einen Magier mit 30 HP, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
+| Aufgeladener Cleave | LMB halten | **Aufladen im Laufen** (Fabi 2026-12-08: Das Stillstehen vom 2026-12-03 ist wieder raus, es hat das Spielgefühl gestört). Ohne Ausdauer für den Cleave bleibt man beweglich und **es lädt nichts vor** (Fabi 2026-12-05): Der Ring erscheint rot, das Laden beginnt erst, wenn die Ausdauer reicht. Karten (§3 Level-up): Schaden, Radius, Ladetempo, Ausdauerkosten. Mindestens 0,6 s halten, voll nach 1,2 s. 12 → 20 Schaden (Experiment, früher 30 → 60), Radius 3,0 → 4,5 m, 150° Bogen vorne (breiter als das Sichtfeld, mit Absicht), 30 Ausdauer |
+| Stoß-Dash | RMB (halten = aufladen) | Aufladen im Laufen (Fabi 2026-12-08, das Stillstehen ist wieder raus). Karten: Schaden, Weite, Ausdauerkosten. Fabi 2026-12-02, Vorbild Langschwert in „The Finals“. Halten zieht das Schwert zurück (voll nach 0,8 s), Loslassen = Stich nach vorne, die Wucht reißt den Gladiator in Blickrichtung mit (28 m/s). Getippt 2,5 m und 15 Schaden, voll 7 m und 35 Schaden (Experiment, früher 20/55; tötet einen Magier mit 30 HP, nicht einen Rekruten). **Hält am ersten Gegner auf dem Weg an und trifft nur ihn** (kein Durchstoßen der Menge, Movement- und Einzelziel-Fähigkeit). Keine Unverwundbarkeit. 20 Ausdauer (getippt und voll gleich), keine Abklingzeit. RMB während eines Schlags wird gemerkt |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -100,22 +100,24 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 
 ### Rage-Modus (Experiment 2026-12-03, Zweig `experiment/rage-balance`, Fabis Idee)
 Ersetzt auf diesem Zweig Frustration, Berserker, Kill-Heal und Heil-Reserve (die drei Abschnitte darunter). Übernimmt Fabi das Experiment, werden sie gestrichen. Ziel: das „Hauptcharakter“-Gefühl, sich durch die Menge zu schlachten und dabei Schaden und Heilung auszubalancieren.
-- **Auslöser:** Ein Treffer drückt das Leben auf **20 %** (T) oder weniger, und Rage ist bereit. Keine Taste. Ein tödlicher Treffer löst keine Rage aus.
+- **Auslöser (Fabi 2026-12-08): Taste E.** Geht nur, solange das Leben bei **20 %** (T) oder darunter liegt und Rage bereit ist. Dann steht pulsierend in der Bildmitte „Press E to unleash RAGE“, die Rage-Leiste zeigt „RAGE! Press E“. Von selbst bricht Rage nicht mehr aus (bis 2026-12-08 zündete der Treffer unter 20 %). Ein tödlicher Treffer rettet nicht.
 - **Rage (8 s, T):** Beim Ausbruch ein Schrei: Gegner im Umkreis von 4 m fliegen 3 m weg und sind 0,6 s betäubt. Ausdauer sofort voll und lädt 2,5× so schnell. Schläge 30 % schneller, Cleave und Stoß laden in 60 % der Zeit, 15 % schneller laufen. Roter Bildrand mit Herzschlag-Pulsieren.
 - **Lebensraub (einzige Heilung im Spiel):** Jeder Treffer im Rage heilt einen Anteil des verursachten Schadens: Tap 40 % · Stoß 40 % · Konter 50 % · Cleave 15 % pro getroffenem Gegner. Überschüssiger Schaden an einem fast toten Gegner zählt nicht. **Pro Treffer statt pro Kill**, weil frühe Gegner 5 Treffer brauchen: Man sieht die HP mit jedem Schlag steigen, und es funktioniert auch gegen Bosse. Über einen ganzen Gegner gerechnet heilt es gleich viel wie die alte Kill-Heal-Tabelle.
 - **Abklingen (25 s, T):** Danach keine Rage und keine Heilung. Fällt man jetzt unter 20 %, rettet nichts: zurückziehen, während Magier und Bogenschützen weiter schießen. Die HP-Leiste pulsiert dann als Warnung. **Jede gelungene Parade verkürzt das Abklingen um 3 s** (Grund zum Parieren).
-- Danach wieder bereit: Der nächste Treffer unter 20 % löst Rage aus (man kann bewusst einen Treffer nehmen, um sie zu zünden).
+- Danach wieder bereit: Liegt das Leben unter 20 %, geht E sofort wieder. Die Schleife „bis zur Schwelle kämpfen, Rage, wiederholen“ ist gewollt (Fabi 2026-12-08: Sie hat Risiko, weil jeder Fehler im Abklingen tödlich sein kann).
+- **Rage-Karten (Fabi 2026-12-08, §3 Level-up):** Dauer +1,5 s, Abklingen −3 s (nie unter 5 s), Stärke +20 % Schaden im Rage. Die 20-%-Schwelle verschieben gibt es nicht (Fabi: „Quatsch“).
 - **Anti-Exploit:** Statt der Heil-Reserve begrenzt das Abklingen, wie oft man heilen kann. Absichtlich auf 20 % fallen ist riskant, weil der nächste Fehler im Abklingen tödlich sein kann.
 - Gilt für alle Waffen (Tempo, Laden, Lebensraub), Narben bleiben die Meta-Progression.
-- HUD: Rage-Leiste über der HP-Leiste (bereit = dunkelrot „RAGE ready“, aktiv = leuchtend rot und läuft ab, Abklingen = grau mit Sekunden). In der HP-Leiste ein Strich an der 20-%-Schwelle.
+- HUD: Rage-Leiste über der HP-Leiste (bereit = dunkelrot „RAGE ready at 20% HP“, auslösbar „RAGE! Press E“, aktiv = leuchtend rot und läuft ab, Abklingen = grau mit Sekunden). In der HP-Leiste ein Strich an der 20-%-Schwelle.
 
 ### Test-Spielphasen (Experiment 2026-12-03, nur zum Testen)
-Knöpfe **Early / Mid / Late** im Pausenmenü. Bis es Wellen (M4) und Level-ups (M5) gibt, simulieren sie, wie stark man früh, in der Mitte und spät im Run ist. Ein Klick startet den Run neu. Jedes Spiel beginnt in Early.
-| Phase | Spieler-Schaden | Gegner-Schaden | Gegner gleichzeitig | Magier | Angreifer gleichzeitig |
-|---|---|---|---|---|---|
-| Early | ×1 (Rekrut: 5 Taps) | ×1 (8) | 8 | keine | 4 (bis 2026-12-03 zweiter Test: 3) |
-| Mid | ×2,5 (2 Taps) | ×1,5 (12) | 30 | bis 3 | 4 |
-| Late | ×5 (1 Tap, voller Cleave tötet) | ×2 (16) | 60 | bis 6 | 4 |
+Knöpfe **Early / Mid / Late** im Pausenmenü. Ein Klick startet einen neuen Run bei der ersten Welle der Phase (Welle 1, 4 oder 7). Jedes Spiel beginnt in Early.
+**Seit Fabi 2026-12-08:** Die Phase macht den Spieler nicht mehr stärker (bis dahin Spieler-Schaden ×1 / ×2,5 / ×5). Stärker wird man nur über die Karten der einzelnen Fähigkeiten. Damit Mid und Late trotzdem testbar sind, startet der Run mit so vielen Kartenwahlen, wie man bis dahin ungefähr gehabt hätte. Den Gegner-Schaden regelt die Welle (§3 Wellen), nicht mehr die Phase.
+| Phase | Kartenwahlen beim Start | Gegner gleichzeitig (nur alter Strom) | Magier (alter Strom) | Angreifer gleichzeitig |
+|---|---|---|---|---|
+| Early | 0 | 8 | 1 | 4 |
+| Mid | 5 | 30 | bis 3 | 4 |
+| Late | 10 | 60 | bis 6 | 4 |
 
 ### Frustration (Leiste im Run) und Berserker (F Regeln, T Zahlen)
 - Leiste 0–100 %, startet jeden Run bei 0.
@@ -186,7 +188,7 @@ HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 
 **Speerkämpfer:** Zwingt zum Parieren.
 - Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen, Kampfschrei), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
 - **Stürmt nur los, wenn er im Sichtfeld des Spielers steht (F).** Der Ansturm ist der Parier-Moment, also muss man ihn sehen können. Hinter dem Spieler positioniert er sich nur.
-- Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. Oder per Stoß vorher töten.
+- Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. **Parier-Zone 1 m breiter als der Treffer (Fabi 2026-12-08):** Läuft er knapp vorbei, kann man ihn trotzdem parieren (vorher verfehlten Speerkämpfer den Spieler, und die Parade ging ins Leere). Oder per Stoß vorher töten.
 - Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
 - Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
 
@@ -210,14 +212,36 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - Welle 1–2 nur Rekruten und Schildträger. Speerkämpfer und Hofmagier ab Welle 3 (T). Das kostet in v0.1 nichts und bereitet die spätere Story-Wende vor (`docs/STORY.md`).
 - **Maximal 60 Gegner gleichzeitig** (T). In der Ego-Perspektive ist mehr nicht lesbar.
 - **Gebaut in M4 (2026-12-07):** 8 Wellen in `data/waves.csv` (20 bis 90 Gegner), jede höchstens 70 s. Die nächste Welle kommt, wenn höchstens 10 % der Welle leben **und** alle ihre Gegner da waren, oder nach 70 s. Phalanx ab Welle 6. Nach Welle 8 steht „The Giant's gate opens...“, der Riese kommt in M7. Anzeige oben links neben dem Kill-Zähler („Wave 3/8“ und Restzeit), großes „WAVE 3“ beim Start. F1 überspringt eine Welle. Jede neue Welle gibt der Gunst 5 s Schonzeit.
-- **Test-Phasen und Wellen:** Die Phase folgt der Welle (Welle 1–3 Early, 4–6 Mid, 7–8 Late, `waves.phase_by_wave`), weil die Level-up-Karten keinen Grundschaden geben (auch nach M5, §12 #23). Die Knöpfe im Pausenmenü starten einen neuen Run bei Welle 1, 4 oder 7.
+- **Test-Phasen und Wellen:** Die Phase folgt der Welle (Welle 1–3 Early, 4–6 Mid, 7–8 Late, `waves.phase_by_wave`). Die Knöpfe im Pausenmenü starten einen neuen Run bei Welle 1, 4 oder 7.
+- **Gegner-Schaden pro Welle (Fabi 2026-12-08, Schwierigkeits-Hebel, T):** ×1,0 · 1,1 · 1,25 · 1,4 · 1,6 · 1,8 · 2,1 · 2,5 (Welle 1–8, `waves.enemy_damage_by_wave`). Fehler sollen später immer härter bestraft werden, perfektes Spiel (Parade, Ausweichen) bleibt schadlos. Der Spieler wächst nur über Karten.
 
 ### Level-up (T)
 - XP für Level L: `5 + 4 × (L − 1)`. Ziel: ca. 10–12 Level-ups pro Run.
-- **Gebaut in M5 (2026-12-07, Zweig `experiment/rage-balance`, Werte T):** Formel `5 + 6 × (L − 1)` statt `+ 4`. Grund: Alle 8 Wellen geben zusammen 588 XP. Mit `+ 4` wären das ca. 16 Level-ups, mit `+ 6` sind es 13 (bis Welle 6: 10), und nicht jede Kugel wird eingesammelt. XP-Kugeln (grün, Schildträger-Kugeln größer und heller) springen beim Tod kurz hoch und schweben dann über dem Boden. Im Sammelradius (2 m, Karte +0,8 m) fliegen sie zum Spieler. Kartenwahl: 3 Karten nebeneinander, Spiel pausiert, Wahl per Klick oder Taste 1/2/3. Die ersten 0,45 s zählt keine Eingabe (wer gerade kämpft und klickt, wählt sonst aus Versehen). Mehrere Level-ups auf einmal = mehrere Auswahlen hintereinander. Karte „Max-HP“ heilt die +20 gleich mit. Gebaut sind die 6 Werte- und 2 Waffen-Karten (KONZEPT §6 Schritt 9), die Verhaltens-Karten kommen in M6. Zahlen in `balance.json` unter `xp` und `level_up`, Karten in `data/upgrades.csv`. **XP-Leiste** dünn am unteren Bildrand, rechts darüber „LV 3“. **F2** löst ein Level-up aus.
-- **Test-Phasen bleiben (§12 #23):** Die Karten geben keinen Grundschaden. Ohne die Phasen hätte man in Welle 8 noch 20 Schaden pro Tap gegen 100-HP-Rekruten. Darum folgt der Spieler-Schaden weiter der Welle (Early/Mid/Late), die Karten kommen obendrauf.
+- **Gebaut in M5 (2026-12-07, Zweig `experiment/rage-balance`, Werte T):** Formel `5 + 6 × (L − 1)` statt `+ 4`. Grund: Alle 8 Wellen geben zusammen 588 XP. Mit `+ 4` wären das ca. 16 Level-ups, mit `+ 6` sind es 13 (bis Welle 6: 10), und nicht jede Kugel wird eingesammelt. XP-Kugeln (grün, Schildträger-Kugeln größer und heller) springen beim Tod kurz hoch und schweben dann über dem Boden. Im Sammelradius (2 m, Karte +0,8 m) fliegen sie zum Spieler. Kartenwahl: 3 Karten nebeneinander, Spiel pausiert, Wahl per Klick oder Taste 1/2/3. Die ersten 0,45 s zählt keine Eingabe (wer gerade kämpft und klickt, wählt sonst aus Versehen). Mehrere Level-ups auf einmal = mehrere Auswahlen hintereinander. Karte „Max-HP“ heilt die +20 gleich mit. Gebaut waren die 6 Werte- und 2 Waffen-Karten (KONZEPT §6 Schritt 9), seit 2026-12-08 17 Karten (unten), die Verhaltens-Karten kommen in M6. Zahlen in `balance.json` unter `xp` und `level_up`, Karten in `data/upgrades.csv`. **XP-Leiste** dünn am unteren Bildrand, rechts darüber „LV 3“. **F2** löst ein Level-up aus.
+- **Schaden pro Fähigkeit statt allgemein (Fabi 2026-12-08, §12 #23 entschieden):** Jede Fähigkeit hat eigene Karten. Zwei Spielweisen: **Tap + Stoß** (Bewegung, Einzelziel; Tap Damage voll ausgebaut = ein Tap tötet einen Rekruten) oder **Cleave** (Fläche). Der Cleave-Schaden wächst bewusst langsamer als der Einzelziel-Schaden. Es gibt keinen Spieler-Schaden mehr aus den Test-Phasen.
+- **Gebaut auf dem Zweig (2026-12-08, 17 Karten, Werte T, `data/upgrades.csv`):**
+  | Karte | Kategorie | Pro Stufe | Max. Stufe |
+  |---|---|---|---|
+  | Max HP | Werte | +20 HP | 5 |
+  | Max Stamina | Werte | +20 | 5 |
+  | Stamina Regeneration | Werte | +1,5/s | 5 |
+  | Running Speed | Werte | +6 % | 5 |
+  | Pickup Radius | Werte | +0,8 m | 3 |
+  | Tap Speed | Fähigkeit (Tap) | +12 % Tempo | 5 |
+  | Tap Damage | Fähigkeit (Tap) | +80 % | 5 |
+  | Cleave Damage | Fähigkeit (Cleave) | +50 % | 5 |
+  | Cleave Radius | Fähigkeit (Cleave) | +0,4 m | 5 |
+  | Cleave Charge Speed | Fähigkeit (Cleave) | lädt 20 % schneller | 5 |
+  | Cleave Stamina Cost | Fähigkeit (Cleave) | −4 Ausdauer | 5 |
+  | Thrust Damage | Fähigkeit (Stoß) | +60 % | 5 |
+  | Thrust Distance | Fähigkeit (Stoß) | +15 % Weite | 5 |
+  | Thrust Stamina Cost | Fähigkeit (Stoß) | −3 Ausdauer | 5 |
+  | RAGE Duration | Rage | +1,5 s | 4 |
+  | RAGE Cooldown | Rage | −3 s (nie unter 5 s) | 5 |
+  | RAGE Power | Rage | +20 % Schaden im Rage | 5 |
+  Jede Auswahl hat mindestens 1 Werte-Karte und 1 Fähigkeits- oder Rage-Karte.
 - 3 Karten, Spiel pausiert. Gewichtung: mindestens 1 Werte-Karte und 1 Waffen- oder Verhaltens-Karte.
-- Pool v0.1 (15 Karten):
+- Ursprünglicher Pool v0.1 (15 Karten; die Verhaltens-Karten kommen in M6, Frustration/Berserker-Karten passen nur ohne Rage):
   | Karte | Kategorie | Pro Stufe | Max. Stufe |
   |---|---|---|---|
   | Max-HP | Werte | +20 HP | 5 |
@@ -340,7 +364,7 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | # | Frage | Standard bis zur Entscheidung |
 |---|---|---|
 | 1 | Asset-Regel lockern: neben CC0 auch gekaufte/kostenlose Assets, deren Lizenz kommerzielle Nutzung in Godot erlaubt? | Ja, ab v0.2. Bedingungen in `docs/ASSET-PLAN.md`. `CLAUDE.md` wird erst nach Fabis Ja geändert |
-| 2 | Grafikstil? | Entscheidung per Stiltest nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit: Retro-3D |
+| 2 | Grafikstil? **Fabi 2026-12-08:** Retro-3D gefällt ihm nicht („creepy Vibes“). Lieber Low-Budget, aber nicht retro, mit Fokus auf Effekten (Blutspritzer, Physik) und Sound statt auf Modellen, Richtung TABS oder „How they built the pyramids“. „Wir können es ja mal beides probieren“ | Stiltest mit beiden Richtungen nach dem v0.1-Playtest (`docs/ASSET-PLAN.md`). Favorit jetzt: stilisiertes Low-Poly mit viel Effekt statt Retro-3D |
 | 3 | Kettenmesser: Unverwundbarkeit beim Zug? Reset-Sperre? | Erst v0.2 |
 
 **Neu aus Fabis Brainstorm (2026-12-02), betreffen v0.1, Entscheidung vor M4:**
@@ -378,8 +402,16 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 17 | **Gebaut als Experiment (2026-12-05), Werte wie Claudes Vorschlag, siehe §3 Gunst.** **Gunst als Pflicht-Leiste** (Fabis Richtung): eigene Leiste neben den HP. Sie **sinkt ständig**. Treffer füllen etwas, Kills mehr, Paraden auch. **Bei 0 schockt der König den Gladiator** (Implantat, siehe docs/STORY.md) → Run vorbei. Über 100 gibt es eine **Überladung bis 120**, dort steigt sie langsamer. Wer 120 erreicht, bekommt eine Belohnung (Geschenk) und springt zurück auf 100. Ersetzt den Kombo-Teil und „Treffer halbiert die Gunst“. **Vorschlag Claude (T):** Start 60, sinkt 2 pro Sekunde (aus 60 nach 30 s leer), Treffer +1, Kill +4, Parade +3, Konter-Kill +6. Erste 5 s jeder Welle sinkt nichts. Ab 25 Buhrufe und blinkende Leiste. Fernkampf-Treffer zählen genauso (Fabi: Fern und Kiten werden gleich behandelt, die Magier bestrafen das, #18) | Auf dem Zweig gebaut. Offen: Bleibt es so? Zu streng oder zu locker? |
 | 18 | **Gebaut als Experiment (2026-12-05), Werte wie Claudes Vorschlag, siehe §3 „Hofmagier zaubern“.** **Magier-Regel „Nahkampf oder nicht“** (Fabi): Bekommen Gegner in der Nähe des Spielers regelmäßig Schaden (Nahkampf), wirken die Magier **Buffs auf ihre Kollegen** (Schaden, Tempo, Verteidigung). Sonst (Kiten, Fernkampf, Zeit schinden) **verfluchen sie den Spieler**: zufällige Flüche, nicht ausweichbar, z. B. Brennen (Schaden über Zeit), Verlangsamung. Schwertkämpfer haben es dadurch im Nahkampf schwerer, Fernkämpfer (Messer, Schild) müssen zuerst die Magier töten. **Vorschlag Claude:** „Nahkampf“ = der Spieler hat in den letzten 3 s einen Gegner im Umkreis von 3 m getroffen (T). Die Magier zeigen ihren Modus farbig (Buff blau, Fluch lila), damit man die Regel sieht. Ein Fluch braucht 1,5 s sichtbares Wirken (lila Kreis über dem Magier) und bricht ab, wenn der Magier stirbt. Flüche sind über ein Symbol neben der HP-Leiste zu sehen | Auf dem Zweig gebaut. Offen: Bleibt es so? Zu stark oder zu schwach? |
 | 19 | **Bogenschützen** (Fabi, ergänzt #5): Pfeile sind ausweichbar, evtl. parierbar. Weniger wichtig als die Magier, kommen nach ihnen | Kein Bogenschütze in v0.1, frühestens nach den Magiern |
-| 20 | **Aufladen = stehen bleiben** (Fabi): gebaut als Test auf dem Zweig (§3, `sword.charge_move_factor` = 0). Mögliche Abschwächung: stark verlangsamt statt ganz stehen (z. B. 0,2) | 0 = stehen |
+| 20 | ~~Aufladen = stehen bleiben~~ **Entschieden (Fabi 2026-12-08): wieder raus**, es zerstört das Spielgefühl. `sword.charge_move_factor` = 1,0. Ausgleich über den Schwierigkeits-Hebel (Gegner-Schaden pro Welle, §3 Wellen) | – |
 | 21 | **Phalanx ohne Parade:** Zählt nur ein Treffer (25 + Rückstoß, die anderen laufen ins Leere) oder trifft jeder Speerkämpfer einzeln (3–5 × 25 = meist tot)? | Ein Treffer zählt (M4 so gebaut). Seitlich ausweichen geht bei der breiten Front kaum, die Parade bleibt die Antwort |
 | 22 | **Rage gegen „mitten in der Menge nur tappen“:** In Mid (Tap 50) heilt der Lebensraub 20 HP pro Tap. Mit frischem Rage überlebt man in Welle 5 die Menge manchmal die ganzen 8 s. Gewollt (Rage = Comeback), oder soll der Lebensraub im Gedränge schwächer sein? | Bleibt so. Der M4-Check prüft „ohne Rage tot in unter 5 s“ und „tot spätestens 5 s nach Rage-Ende“ |
-| 23 | **Wie wächst der Grundschaden ohne Test-Phasen?** (M5, 2026-12-07) Die 8 Karten aus KONZEPT geben keinen Schaden auf alle Angriffe (nur Cleave-Schaden +15 %). Seit dem Experiment braucht ein Rekrut aber 5 Taps, in späten Wellen wäre das zu zäh. Möglichkeiten: (a) Phasen bleiben als „Stärke der Welle“, (b) neue Karte „Schaden“ (z. B. +25 % auf alles, 5 Stufen), (c) Gegner-HP sinkt nicht, dafür steigt der Schaden über Narben/Hass | (a): Spieler-Schaden folgt weiter der Welle, die Karten kommen obendrauf |
+| 23 | **Wie wächst der Grundschaden ohne Test-Phasen?** (M5, 2026-12-07) Die 8 Karten aus KONZEPT geben keinen Schaden auf alle Angriffe (nur Cleave-Schaden +15 %). Seit dem Experiment braucht ein Rekrut aber 5 Taps, in späten Wellen wäre das zu zäh. Möglichkeiten: (a) Phasen bleiben als „Stärke der Welle“, (b) neue Karte „Schaden“ (z. B. +25 % auf alles, 5 Stufen), (c) Gegner-HP sinkt nicht, dafür steigt der Schaden über Narben/Hass | **Entschieden (Fabi 2026-12-08):** Schaden pro Fähigkeit über eigene Karten (§3 Level-up), keine allgemeine Schadens-Karte, kein Spieler-Schaden aus den Phasen |
+
+**Neu aus Fabis Nachricht vom 2026-12-08:**
+
+| # | Frage | Standard bis zur Entscheidung |
+|---|---|---|
+| 24 | **Waffenauswahl jetzt schon?** (Fabi: „jetzt könnten wir auch mal so langsam die Waffenauswahl einführen, oder? Dass wir das Schild und das Messer einführen.“) Widerspricht §2 (Rundschild und Kettenmesser sind v0.2). Größere Änderung am Umfang | Nicht gebaut. Fabi entscheidet, ob es vor dem v0.1-Playtest kommt |
+| 25 | **Dauernder Skill-Check** (Fabi): In regelmäßigen Abständen Angriffe, denen man ausweichen (Stoß-Dash) oder die man parieren muss, mit Ton und Richtungspfeil, am Anfang noch nicht so strafend. Teilweise da (Speer-Ansturm, Magier-Kugel, Warnton und Pfeile). Möglich: eigener Fernangriff (Wurfspeer, Pfeil), der in festen Abständen aus einer Richtung kommt | Nach dem Playtest der Wellen. Bogenschützen (#19) wären der passende Gegner dafür |
+| 26 | **One-Shots spät im Run?** (Fabi: „irgendwann wird man auch geoneshottet“) Gegner-Schaden in Welle 8 ist jetzt ×2,5 (Rekrut 20, Schildträger 50, Speer-Ansturm 62). Ein echter One-Shot bräuchte ca. ×12 | ×2,5 in Welle 8, im Playtest nachschärfen |
 

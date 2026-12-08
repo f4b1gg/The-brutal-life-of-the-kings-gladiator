@@ -369,7 +369,7 @@ func _run() -> void:
 	_manager.frozen = false # sie sollen nach dem Rage-Schrei wieder herankommen
 	# Nach 1,2 s haben die ersten Token-Halter getroffen, aber nie mehr als max_tokens (Phase Early: 3).
 	var tokens := Settings.phase_int("max_tokens")
-	var hit_damage := Balance.get_float("enemies.recruit.damage") * Settings.phase_float("enemy_damage")
+	var hit_damage := Balance.get_float("enemies.recruit.damage") * Settings.enemy_damage_factor()
 	await wait(1.2)
 	var lost := _health.maximum - _health.current
 	check("Nach 1,2 s: getroffen, aber höchstens %d Treffer (Token)" % tokens, lost >= hit_damage - 0.01 and lost <= tokens * hit_damage + 0.01, "%.0f HP verloren" % lost)
