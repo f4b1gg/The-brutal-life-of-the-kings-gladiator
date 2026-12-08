@@ -5,8 +5,9 @@ extends "res://tests/check_base.gd"
 ##  - Rundschild: Schildschlag, Schildwurf (Hin- und Rückweg treffen, kommt zum Spieler zurück, solange
 ##    er fliegt kein Angriff und keine Parade), Schildansturm (hält nicht an, schiebt zur Seite, betäubt),
 ##    längeres Parierfenster
-##  - Kettenmesser: schneller Stich, Messerwurf durchbohrt 2 (Karte +1), Kettenzug zum Ziel am
-##    Fadenkreuz (trifft unterwegs, Kill gibt Ausdauer zurück), Fehlwurf ohne Ziel
+##  - Kettenmesser: Tap = Schnellwurf auf Distanz (erster Gegner, kostenlos, flüssiges Dauerklicken),
+##    schwerer Wurf durchbohrt 2 (Karte +1), Kettenzug zum Ziel am Fadenkreuz (trifft unterwegs, Kill gibt
+##    Ausdauer zurück), Fehlwurf ohne Ziel
 ##  - Level-up-Karten passen zur Waffe
 ##  - Waffenwahl-Bildschirm: pausiert, kurze Sperre, Tasten 1/2/3, Enter = letzte Waffe, Klick
 ##
@@ -187,18 +188,39 @@ func _check_shield_parry() -> void:
 # --- Kettenmesser ---
 
 func _check_knife_tap() -> void:
-	print("--- Kettenmesser: Stich ---")
+	print("--- Kettenmesser: Schnellwurf (Tap) ---")
 	await _reset_scene("kette")
-	var id := _spawn_polar(1.4, 0.0)
+	var moves := _sword.get_moves() as KnifeMoves
+	var near := _spawn_polar(9.0, 0.0)
+	var behind := _spawn_polar(12.0, 0.0)
+	var stamina_before := _stamina.current
 	await _click()
-	await wait(0.2)
-	var damage := 100.0 - _hp_of(id)
-	check("Tap trifft mit %.0f Schaden" % Balance.get_float("knife.tap.damage"), is_equal_approx(damage, Balance.get_float("knife.tap.damage")), "%.1f" % damage)
-	# Dauerfeuer: in 1,3 s schafft das Messer deutlich mehr Stiche als das Schwert.
-	var hits := await _count_taps(1.3)
-	await _reset_scene("schwert")
-	var sword_hits := await _count_taps(1.3)
-	check("Stiche schneller als Schwert-Taps (%d gegen %d in 1,3 s)" % [hits, sword_hits], hits > sword_hits)
+	await wait(0.3)
+	var damage := 100.0 - _hp_of(near)
+	check("Tap wirft das Messer: trifft aus 9 m mit %.0f Schaden" % Balance.get_float("knife.tap.damage"), is_equal_approx(damage, Balance.get_float("knife.tap.damage")), "%.1f" % damage)
+	check("Schnellwurf trifft nur den ersten Gegner auf der Linie", is_equal_approx(_hp_of(behind), 100.0))
+	check("Schnellwurf kostet keine Ausdauer", is_equal_approx(_stamina.current, stamina_before))
+	check("Messer ist gleich wieder in der Hand", not _sword.is_weapon_away())
+	await _reset_scene("kette")
+	var close := _spawn_polar(1.2, 0.0)
+	await _click()
+	await wait(0.3)
+	check("Trifft auch direkt vor der Brust (1,2 m)", _hp_of(close) < 100.0, "%.1f HP" % _hp_of(close))
+	# Dauerklicken: Der Klick während des Flugs wird gemerkt, das Messer fliegt gleich wieder.
+	await _reset_scene("kette")
+	moves = _sword.get_moves() as KnifeMoves
+	_spawn_polar(8.0, 0.0)
+	var before := moves.quick_hits
+	var end := Time.get_ticks_msec() + 1300
+	while Time.get_ticks_msec() < end:
+		Input.action_press("attack")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("attack")
+		await wait(0.05)
+	await wait(0.4)
+	var expected := int(1.3 / Balance.get_float("knife.tap.interval")) - 1
+	check("Dauerklicken aus 8 m: mindestens %d Schnellwürfe in 1,3 s" % expected, moves.quick_hits - before >= expected, "%d" % (moves.quick_hits - before))
 
 
 func _check_knife_throw() -> void:
@@ -418,28 +440,6 @@ func _hold_thrust(seconds: float) -> void:
 	await wait(seconds)
 	Input.action_release("thrust")
 	await get_tree().physics_frame
-
-
-## Klickt LMB im Wechsel (Dauerklicken) und zählt die Treffer. Nach jedem Treffer steht ein frischer
-## Gegner wieder in Reichweite (der Rückstoß schiebt ihn sonst weg).
-func _count_taps(seconds: float) -> int:
-	_manager.clear()
-	var id := _spawn_polar(1.4, 0.0)
-	var hits := 0
-	var hp := _hp_of(id)
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
-		Input.action_press("attack")
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		Input.action_release("attack")
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		if _hp_of(id) < hp:
-			hits += 1
-			_manager.clear()
-			id = _spawn_polar(1.4, 0.0)
-	return hits
 
 
 func _measure_parry_window() -> float:

@@ -46,6 +46,8 @@
     "order": ["schwert", "schild", "kette"],
     "default": "schwert",
     "select_input_delay": 0.3,
+    "away_click_buffer": 0.3,
+    "_away_click_buffer": "Klick, solange Schild oder Messer noch fliegt: Kommt die Waffe innerhalb dieser Sekunden zurück, wird der Klick dann ausgeführt (flüssiges Dauerklicken mit dem Schnellwurf).",
     "_auswahl": "Waffenwahl-Bildschirm: Aussehen wie die Level-up-Karten (level_up.*), dazu Größe und Farbe pro Waffe. last_color = Markierung der zuletzt gewählten Waffe (Enter).",
     "card_width_px": 320.0,
     "card_height_px": 340.0,
@@ -75,18 +77,21 @@
   },
 
   "knife": {
-    "_hinweis": "Kettenmesser (VISION §4, Review §6): Beweglichkeit und Einzelziel. Tap = schneller Stich (weniger Schaden, doppelt so schnell wie das Schwert). LMB halten = Messerwurf: fliegt geradeaus bis range, durchbohrt die ersten pierce Gegner auf der Linie, die Kette holt es zurück. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b).",
-    "tap": { "damage": 11.0, "reach": 1.7, "arc_deg": 70.0, "interval": 0.26, "hit_time": 0.08, "knockback": 0.25 },
+    "_hinweis": "Kettenmesser (VISION §4, Review §6): Fernkampf und Beweglichkeit. Seit Fabi 2026-12-09: Tap = Schnellwurf (Fernangriff, kostenlos): das Messer fliegt sehr schnell geradeaus bis range, trifft den ersten Gegner auf der Linie und wird sofort von der Kette zurückgerissen. So macht man Gegner aus der Ferne schwach und zieht sich dann mit RMB zu ihnen. LMB halten = schwerer Wurf: lädt schneller als früher, durchbohrt die ersten pierce Gegner, kostet Ausdauer. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b). animation_time = Dauer der Wurf-Bewegung beim Kettenzug.",
+    "tap": {
+      "damage": 14.0, "range": 14.0, "speed": 80.0, "return_speed": 100.0, "width": 0.35,
+      "interval": 0.3, "hit_time": 0.05, "knockback": 0.25
+    },
     "throw": {
-      "min_hold": 0.35, "full_hold": 0.9, "show_charge_after": 0.1, "stamina_cost": 20.0,
-      "damage_min": 25.0, "damage_max": 60.0, "range": 16.0, "speed": 45.0, "return_speed": 60.0,
-      "width": 0.35, "height": 1.5, "pierce": 2, "knockback": 0.6, "duration": 0.25, "release_time": 0.1
+      "min_hold": 0.25, "full_hold": 0.55, "show_charge_after": 0.12, "stamina_cost": 20.0,
+      "damage_min": 25.0, "damage_max": 60.0, "range": 18.0, "speed": 70.0, "return_speed": 100.0,
+      "width": 0.35, "height": 1.5, "pierce": 2, "knockback": 0.6, "duration": 0.16, "release_time": 0.04
     },
     "pull": {
-      "full_hold": 0.6, "show_charge_after": 0.1, "stamina_cost": 20.0,
-      "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 60.0, "speed": 30.0,
+      "full_hold": 0.4, "show_charge_after": 0.1, "stamina_cost": 20.0,
+      "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 110.0, "speed": 45.0,
       "damage_min": 15.0, "damage_max": 45.0, "line_damage": 8.0, "line_width": 0.5,
-      "kill_refund": 1.0, "knockback": 0.6, "recover_time": 0.15
+      "kill_refund": 1.0, "knockback": 0.6, "recover_time": 0.06, "animation_time": 0.22
     }
   },
 

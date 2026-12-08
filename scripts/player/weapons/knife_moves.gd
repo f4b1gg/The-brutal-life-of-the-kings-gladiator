@@ -1,8 +1,11 @@
 class_name KnifeMoves
 extends RefCounted
 ## Kettenmesser (Fabi 2026-12-08, VISION §4, Review §6): was nur das Kettenmesser kann. Gehört zum
-## Waffen-Knoten (scripts/player/sword.gd), der Tap (schneller Stich), Parade und Konter selbst erledigt.
-##   LMB halten = Messerwurf: Das Messer fliegt geradeaus bis range und durchbohrt die ersten pierce
+## Waffen-Knoten (scripts/player/sword.gd), der Parade und Konter selbst erledigt.
+##   LMB kurz   = Schnellwurf (Fabi 2026-12-09, statt Stich): Das Messer fliegt sehr schnell geradeaus,
+##                trifft den ersten Gegner auf der Linie (wie ein Tap: kostenlos, Frontschild hält dagegen)
+##                und wird sofort zurückgerissen. Erst aus der Ferne schwach machen, dann mit RMB hinziehen.
+##   LMB halten = schwerer Wurf: Das Messer fliegt geradeaus bis range und durchbohrt die ersten pierce
 ##                Gegner auf der Linie (Karte "Knife Throw Pierce" +1). Dann holt die Kette es zurück.
 ##   RMB        = Kettenzug: Ziel = der Gegner am nächsten am Fadenkreuz (bis range Meter, Karte
 ##                "Chain Range"). Loslassen: Das Messer hakt sich ein, die Kette zieht den Gladiator zu
@@ -16,6 +19,7 @@ enum Flight { NONE, THROW_OUT, RETURN, HOOK, MISS_OUT }
 var flight := Flight.NONE
 ## Für Tests: Treffer des Wurfs, Kills und Rückgaben des Kettenzugs (Summen seit dem Start).
 var throw_hits := 0
+var quick_hits := 0
 var pull_kills := 0
 var refunds := 0
 var last_pull_target := -1 # id des letzten Ziels (-1 = Fehlwurf)
@@ -29,6 +33,9 @@ var _travelled := 0.0
 var _range := 0.0
 var _damage := 0.0
 var _pierce_left := 0
+var _speed := 0.0
+var _return_speed := 0.0
+var _quick := false # Schnellwurf (Tap) statt schwerer Wurf
 var _hit := {}
 # Kettenzug
 var _pulling := false
@@ -59,6 +66,7 @@ func is_pulling() -> bool:
 
 func reset() -> void:
 	flight = Flight.NONE
+	_quick = false
 	_pulling = false
 	_recover = 0.0
 	_hide_visuals()
@@ -82,11 +90,28 @@ func pull_range() -> float:
 	return _v("pull.range") + _sword._card("chain_range")
 
 
-# --- Messerwurf (LMB halten) ---
+# --- Schnellwurf (LMB kurz) ---
+
+## Vom Schwert-Knoten im Moment des Abwurfs der Tap-Bewegung gerufen (statt eines Nahkampf-Treffers).
+func hit_tap() -> void:
+	_quick = true
+	_damage = _sword.tap_damage()
+	_pierce_left = 1
+	_speed = _v("tap.speed")
+	_return_speed = _v("tap.return_speed")
+	_range = _v("tap.range")
+	_launch()
+
+
+# --- Schwerer Wurf (LMB halten) ---
 
 func release_charge(level: float) -> void:
+	_quick = false
 	_damage = _sword._damage(lerpf(_v("throw.damage_min"), _v("throw.damage_max"), level)) * (1.0 + _sword._card("knife_throw_damage"))
 	_pierce_left = int(_v("throw.pierce") + _sword._card("knife_throw_pierce"))
+	_speed = _v("throw.speed")
+	_return_speed = _v("throw.return_speed")
+	_range = _v("throw.range")
 	var speed := _sword._rage().attack_speed()
 	_sword._start_swing(_sword._anim("throw"), _v("throw.duration") / speed, _v("throw.release_time") / speed, _launch)
 
@@ -97,11 +122,13 @@ func _launch() -> void:
 	_pos = _hand_position() + _dir * 0.4
 	_pos.y = _v("throw.height")
 	_travelled = 0.0
-	_range = _v("throw.range")
 	_hit.clear()
 	flight = Flight.THROW_OUT
 	_show_visuals()
 	_sword._on_weapon_thrown()
+	# Gegner direkt vor der Brust (zwischen Spieler und Abwurfpunkt) zählen auch.
+	var here := _sword._player.global_position
+	_throw_hits(Vector3(here.x, _pos.y, here.z), _pos)
 
 
 # --- Kettenzug (RMB) ---
@@ -110,6 +137,7 @@ func release_rmb(level: float) -> void:
 	_pull_cost = _sword.thrust_cost()
 	_pull_damage = _sword._damage(lerpf(_v("pull.damage_min"), _v("pull.damage_max"), level)) * (1.0 + _sword._card("chain_damage"))
 	_line_hit.clear()
+	_return_speed = _v("throw.return_speed")
 	_pulling = true
 	_recover = _v("pull.recover_time") / _sword._rage().attack_speed()
 	var target := find_pull_target()
@@ -127,7 +155,7 @@ func release_rmb(level: float) -> void:
 		_target_id = _sword._enemies.get_ids()[target]
 		last_pull_target = _target_id
 		flight = Flight.HOOK
-	_sword._play_stretched(_sword._anim("thrust"), 0.42)
+	_sword._play_stretched(_sword._anim("thrust"), _v("pull.animation_time"))
 
 
 ## true = der Kettenzug läuft noch (Haken fliegt, Zug, kurze Erholung).
@@ -155,7 +183,7 @@ func physics(delta: float) -> void:
 	match flight:
 		Flight.THROW_OUT:
 			var from := _pos
-			var step := minf(_v("throw.speed") * delta, _range - _travelled)
+			var step := minf(_speed * delta, _range - _travelled)
 			_pos += _dir * step
 			_travelled += step
 			_throw_hits(from, _pos)
@@ -170,7 +198,7 @@ func physics(delta: float) -> void:
 		Flight.RETURN:
 			var hand := _hand_position()
 			var offset := hand - _pos
-			var step := _v("throw.return_speed") * delta
+			var step := _return_speed * delta
 			if offset.length() <= step:
 				flight = Flight.NONE
 				if not _pulling:
@@ -262,6 +290,12 @@ func _throw_hits(from: Vector3, to: Vector3) -> void:
 		targets.append(entry[1])
 		_pierce_left -= 1
 	if targets.is_empty():
+		return
+	if _quick:
+		# Wie ein Tap: Der Frontschild des Schildträgers hält dagegen (vom Spieler aus gesehen).
+		enemies.hit(targets, _damage, _v("tap.knockback"), PackedVector2Array([_sword._player_flat()]), true)
+		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "knife_tap")
+		quick_hits += targets.size()
 		return
 	enemies.hit(targets, _damage, _v("throw.knockback"), PackedVector2Array([Vector2(from.x, from.z)]))
 	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "knife_throw")

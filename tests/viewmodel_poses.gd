@@ -20,10 +20,10 @@ const SHOTS_SHIELD := [
 ]
 const SHOTS_KNIFE := [
 	["knife_rest", 0.0, true],
-	["knife_tap", 0.04, true],
-	["knife_tap", 0.08, true],
+	["knife_tap", 0.02, true],
+	["knife_tap", 0.045, true],
 	["knife_charge", 0.3, true],
-	["knife_throw", 0.1, true],
+	["knife_throw", 0.06, true],
 	["knife_empty", 0.0, false],
 	["knife_thrust_charge", 0.3, true],
 	["knife_thrust", 0.2, true],

@@ -102,12 +102,13 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | Schildansturm | RMB (halten = aufladen) | Voll nach 0,8 s, 25 Ausdauer. Dash 4 → 10 m (22 m/s, weiter als der Stoß des Schwerts), **hält nicht an**. Jeder Gegner auf dem Weg wird zur Seite geschoben, bekommt 6 → 12 Schaden und ist 0,6 → 1,5 s betäubt. Keine Unverwundbarkeit |
 | Parade | Leertaste | Parierfenster ×1,4 (0,35 statt 0,25 s), sonst wie beim Schwert |
 
-### Kettenmesser (Experiment 2026-12-08, T Zahlen, §12 #3)
+### Kettenmesser (Experiment 2026-12-08, umgebaut 2026-12-09, T Zahlen, §12 #3)
+Fernkampf und Beweglichkeit. **Fabi 2026-12-09:** Das Messer soll Gegner aus der Ferne schwach machen, dann zieht man sich mit RMB heran. Deshalb ist der Tap jetzt ein Wurf (vorher Stich, 11 Schaden, 1,7 m), und alles ist schneller (Wurf, Laden, Kettenzug).
 | Aktion | Eingabe | Werte |
 |---|---|---|
-| Stich | LMB kurz | 11 Schaden, Einzelziel, 1,7 m Reichweite, **0,26 s pro Stich** (fast doppelt so schnell wie das Schwert), **kostenlos** |
-| Messerwurf | LMB halten | Ab 0,35 s, voll nach 0,9 s, 20 Ausdauer. Das Messer fliegt geradeaus (16 m) und durchbohrt die **2 nächsten Gegner** auf der Linie (25 → 60 Schaden), dann holt die Kette es zurück |
-| Kettenzug | RMB (halten = aufladen) | Voll nach 0,6 s, 20 Ausdauer. Ziel = Gegner am nächsten am Fadenkreuz (bis 12 m, ±7°). Das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm (30 m/s). Gegner auf dem Weg: 8 Schaden. Ziel: 15 → 45 Schaden. **Stirbt das Ziel, kommt die Ausdauer zurück** (von Kill zu Kill springen). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit, keine Abklingzeit |
+| Schnellwurf | LMB kurz | 14 Schaden, trifft den **ersten Gegner auf der Linie** bis 14 m (auch direkt vor der Brust), fliegt 80 m/s, die Kette reißt es sofort zurück (100 m/s). 0,3 s pro Wurf, **kostenlos**. Wie jeder Tap: Der Frontschild des Schildträgers hält dagegen. Klicks, während das Messer noch fliegt, werden gemerkt (0,3 s) |
+| Schwerer Wurf | LMB halten | Ab 0,25 s, voll nach 0,55 s (vorher 0,35/0,9 s), 20 Ausdauer. Das Messer fliegt geradeaus (18 m, 70 m/s) und durchbohrt die **2 nächsten Gegner** auf der Linie (25 → 60 Schaden), dann holt die Kette es zurück |
+| Kettenzug | RMB (halten = aufladen) | Voll nach 0,4 s (vorher 0,6 s), 20 Ausdauer. Ziel = Gegner am nächsten am Fadenkreuz (bis 12 m, ±7°). Das Messer hakt sich ein (110 m/s), die Kette zieht den Gladiator zu ihm (45 m/s, vorher 30). Gegner auf dem Weg: 8 Schaden. Ziel: 15 → 45 Schaden. **Stirbt das Ziel, kommt die Ausdauer zurück** (von Kill zu Kill springen). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit, keine Abklingzeit |
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -271,10 +272,10 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Shield Charge Distance | Schild | +15 % Weite | 5 |
   | Shield Charge Stun | Schild | +0,3 s Betäubung | 5 |
   | Shield Charge Stamina Cost | Schild | −4 Ausdauer | 5 |
-  | Knife Speed | Kettenmesser | +12 % Stich-Tempo | 5 |
-  | Knife Damage | Kettenmesser | +60 % | 5 |
-  | Knife Throw Damage | Kettenmesser | +40 % | 5 |
-  | Knife Throw Pierce | Kettenmesser | +1 Gegner durchbohrt | 3 |
+  | Quick Throw Speed | Kettenmesser | +12 % Schnellwurf-Tempo | 5 |
+  | Quick Throw Damage | Kettenmesser | +60 % | 5 |
+  | Heavy Throw Damage | Kettenmesser | +40 % | 5 |
+  | Heavy Throw Pierce | Kettenmesser | +1 Gegner durchbohrt | 3 |
   | Chain Range | Kettenmesser | +2 m | 4 |
   | Chain Pull Damage | Kettenmesser | +50 % | 5 |
   | Chain Pull Stamina Cost | Kettenmesser | −3 Ausdauer | 5 |
@@ -452,4 +453,4 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 24 | ~~**Waffenauswahl jetzt schon?**~~ **Entschieden (Fabi, 2026-12-08): „Jetzt bauen“.** Alter Text: (Fabi: „jetzt könnten wir auch mal so langsam die Waffenauswahl einführen, oder? Dass wir das Schild und das Messer einführen.“) Widerspricht §2 (Rundschild und Kettenmesser sind v0.2). Größere Änderung am Umfang | Gebaut auf dem Experiment-Zweig, siehe §3 „Waffenwahl“ |
 | 25 | **Dauernder Skill-Check** (Fabi): In regelmäßigen Abständen Angriffe, denen man ausweichen (Stoß-Dash) oder die man parieren muss, mit Ton und Richtungspfeil, am Anfang noch nicht so strafend. Teilweise da (Speer-Ansturm, Magier-Kugel, Warnton und Pfeile). Möglich: eigener Fernangriff (Wurfspeer, Pfeil), der in festen Abständen aus einer Richtung kommt | Nach dem Playtest der Wellen. Bogenschützen (#19) wären der passende Gegner dafür |
 | 26 | **One-Shots spät im Run?** (Fabi: „irgendwann wird man auch geoneshottet“) Gegner-Schaden in Welle 8 ist jetzt ×2,5 (Rekrut 20, Schildträger 50, Speer-Ansturm 62). Ein echter One-Shot bräuchte ca. ×12 | ×2,5 in Welle 8, im Playtest nachschärfen |
-
+| 27 | **Verwandlungs-Karten: Fähigkeiten ändern ihre Funktionsweise** (Fabi 2026-12-09: „Die Fähigkeiten sollen sich später in ihrer Funktionsweise ändern“, Beispiel Schild: Der Wurf fliegt nicht mehr gerade, sondern springt beim ersten Gegner zum nächsten über, bis zu 5 Ziele. „Dann müssen wir uns für den Cleave und das Messer auch noch was überlegen.“). Passt zu den Verhaltens-Karten in M6 (dort steht schon „Sprungschlag“ für den Cleave). **Claudes Vorschläge, je Fähigkeit eine Karte (Stufe max. 1, ab Level 4 im Angebot):** **Schild:** *Ricochet Shield* (Fabis Idee: Wurf springt von Gegner zu Gegner, bis 5 Ziele, dann zurück), *Bulldozer* (Ansturm schiebt die Gegner vor sich her statt zur Seite und schleudert sie am Ende weg). **Schwert:** *Sprungschlag* (schon geplant: voller Cleave = Sprung zum Fadenkreuz mit Schockwelle) oder *Whirlwind* (voller Cleave = ganze Drehung 360°), *Piercing Thrust* (Stoß hält nicht am ersten Gegner an, durchbohrt die Reihe). **Kettenmesser:** *Fan of Knives* (Schnellwurf wirft 3 Messer im Fächer), *Harpoon* (schwerer Wurf hakt sich ein und reißt den Gegner zu dir), *Chain Reaction* (Kill mit dem Kettenzug: Die Kette springt sofort zum nächsten Ziel, bis 3 Mal) | Nicht gebaut. Fabi wählt die Karten, dann in M6 |

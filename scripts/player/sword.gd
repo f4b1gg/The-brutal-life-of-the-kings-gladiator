@@ -1,7 +1,7 @@
 class_name Sword
 extends Node3D
 ## Zweihandschwert mit sichtbaren Händen (KONZEPT §3, Meilenstein M2).
-##   LMB kurz   = Tap-Schlag: Einzelziel, kostet nie Ausdauer
+##   LMB kurz   = Tap-Schlag: Einzelziel, kostet nie Ausdauer (Kettenmesser: Schnellwurf, KnifeMoves.hit_tap)
 ##   LMB halten = Cleave: ab 0,6 s aufgeladen, voll nach 1,2 s, trifft alle im Bogen vorne, kostet Ausdauer
 ##   RMB        = Stoß-Dash: halten lädt auf (Schwert zurückziehen), Loslassen = Stich nach vorne,
 ##                die Wucht reißt den Gladiator mit. Je länger geladen, desto weiter und stärker.
@@ -98,6 +98,8 @@ var _thrust_direction := Vector2.ZERO
 var _thrust_landed := false
 var _thrust_recover := 0.0
 var _buffered_parry := false
+var _away_click := "" # "attack" oder "thrust": Klick, während Schild oder Messer noch fliegt
+var _away_click_ms := 0
 var _parry_left := 0.0 # Restzeit des Parierfensters
 var _counter_left := 0.0 # Restzeit des Konterfensters
 var _parry_recover_left := 0.0 # Restzeit der Fehlparade
@@ -177,6 +179,7 @@ func reset() -> void:
 	_buffered_tap = false
 	_buffered_thrust = false
 	_buffered_parry = false
+	_away_click = ""
 	_parry_left = 0.0
 	_counter_left = 0.0
 	_parry_recover_left = 0.0
@@ -292,7 +295,11 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.READY:
 			if is_weapon_away():
-				pass # Schild oder Messer fliegt noch: erst fangen
+				# Schild oder Messer fliegt noch: erst fangen. Den Klick merken (away_click_buffer).
+				if Input.is_action_just_pressed("thrust"):
+					_remember_away_click("thrust")
+				elif Input.is_action_just_pressed("attack"):
+					_remember_away_click("attack")
 			elif Input.is_action_just_pressed("thrust"):
 				_try_start_thrust()
 			elif Input.is_action_just_pressed("attack"):
@@ -432,7 +439,12 @@ func _run_buffered_input() -> void:
 	_buffered_thrust = false
 	_buffered_tap = false
 	if is_weapon_away():
-		return # nach dem Wurf ist die Hand leer
+		# Nach dem Wurf ist die Hand leer: Klick merken, bis die Waffe zurück ist.
+		if thrust:
+			_remember_away_click("thrust")
+		elif tap:
+			_remember_away_click("attack")
+		return
 	if thrust and _try_start_thrust():
 		if not Input.is_action_pressed("thrust"):
 			_release_thrust() # schon losgelassen: getippter Stoß
@@ -444,6 +456,9 @@ func _run_buffered_input() -> void:
 
 
 func _hit_tap() -> void:
+	if _moves != null and _moves.has_method("hit_tap"):
+		_moves.call("hit_tap") # Kettenmesser: Schnellwurf statt Nahkampf-Treffer
+		return
 	var target := _enemies.find_best_in_front(_player_flat(), _forward_flat(), _tap("reach"), _tap("arc_deg"))
 	if target >= 0:
 		# Nur beim Tap hält der Frontschild des Schildträgers dagegen (halber Schaden von vorne).
@@ -711,9 +726,24 @@ func _place_chain() -> void:
 ## Schild oder Messer ist zurück in der Hand (ruft ShieldMoves/KnifeMoves).
 func _on_weapon_back() -> void:
 	_show_model()
-	if _state == State.READY:
-		_animation.play(_anim("rest"), 0.12)
-		_animation.speed_scale = 1.0
+	if _state != State.READY:
+		return
+	var click := _away_click
+	_away_click = ""
+	if click != "" and Time.get_ticks_msec() - _away_click_ms <= int(Balance.get_float("weapons.away_click_buffer") * 1000.0):
+		# Kurz vor dem Fangen geklickt: gleich ausführen (flüssiges Dauerklicken).
+		_buffered_tap = click == "attack"
+		_buffered_thrust = click == "thrust"
+		_run_buffered_input()
+		if _state != State.READY:
+			return
+	_animation.play(_anim("rest"), 0.12)
+	_animation.speed_scale = 1.0
+
+
+func _remember_away_click(action: String) -> void:
+	_away_click = action
+	_away_click_ms = Time.get_ticks_msec()
 
 
 ## Schild oder Messer verlässt die Hand (Wurf).
