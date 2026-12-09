@@ -87,3 +87,7 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-09 | Konter mit Schild und Messer: eigene Konter-Bewegung (Schildkante, schneller Doppelstich) statt derselben Werte wie beim Schwert | nach Fabis Waffen-Test |
 | 2026-12-09 | Einzelziel-Waffe austauschbar: Falls das Kettenmesser-Design keinen Sinn mehr ergibt, dieselbe Spielweise (hoher Einzelziel-Schaden auf Distanz, von Gegner zu Gegner springen) mit einer anderen Waffe, z. B. Lasso (Fabi) | nur wenn das Messer nicht mehr passt |
 | 2026-12-09 | Blink Chain: Spur oder Nachbild beim Zug, kurzer Zeitlupen-Moment beim Kill (Gefühl von Teleport) | Juice (M8) |
+| 2026-12-09 | **Klingensturm: echte Dreh-Animation** der Hände und des Schwerts (jetzt nur Ring und Treffer), Wirbel-Ton, Funken | Juice (M8) |
+| 2026-12-09 | **Weitere Rechtsklick-Varianten** als Verwandlungs-Karten (KONZEPT §12 #31): Blutspur, Doppelstoß (Schwert); Schockwelle, Phalanxbrecher (Schild); Rückzug, Würgekette (Kettenmesser) | Fabi wählt nach dem Test |
+| 2026-12-09 | **Ulti-Bereitschaft deutlicher:** Ton und kurzes Aufleuchten der Waffe, wenn Q wieder bereit ist | Juice (M8) |
+| 2026-12-09 | **XP und Kartenanzahl neu abstimmen**, wenn die Wellen-Masse feststeht (jetzt 13 Level-ups bei 716 XP) | nach Fabis Endgame-Test |
