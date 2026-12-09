@@ -1,5 +1,14 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-09)
+- **Neu (2026-12-09, vierte Runde nach Fabis Nachricht): Abklingzeiten und Ulti statt Ausdauer und Aufladen** (KONZEPT §3 „Abklingzeiten statt Ausdauer“, Waffen-Tabellen, Level-up; neu §12 #30/#31):
+  - **Kein Tap, kein Aufladen, keine Ausdauer mehr.** LMB = Hauptangriff, geht sofort los, halten = Dauerangriff, keine Abklingzeit. RMB = Bewegung mit Abklingzeit (Schwert 2,5 s, Schild 3 s, Messer 2 s), Karte pro Waffe bis 0 s. **Q = Ulti** (30 s, zwei Phasen): Klingensturm (Schwert), Schildbeben (Schild), Todesreigen (Messer).
+  - **Schwert-Stoß läuft durch die Menge** und trifft jeden auf der Bahn. **Schild** fliegt doppelt so schnell und kommt schneller zurück, dafür 12 Schaden pro Treffer. **Bulldozer** betäubt am Ende 2 s. **Kettenzug** fast ein Teleport (Haken 400 m/s, Zug 140 m/s), Kill = sofort wieder bereit.
+  - **9 Verwandlungs-Karten** (je LMB/RMB/Ulti pro Waffe), neu: Wirbelstoß, Vortex, Nachbeben, Endloser Reigen. 37 Karten insgesamt.
+  - **Masse statt Schaden:** max. 90 Gegner, 50 % mehr Rekruten in Welle 3–8, Gegner-Schaden nur noch bis ×1,6. XP-Formel `+ 8` (13 Level-ups).
+  - Anzeige: Bogen rechts am Fadenkreuz = RMB-Abklingzeit, unten links die Ulti-Leiste statt Ausdauer.
+  - Alle Checks auf das neue System umgeschrieben (M4-Kriterium Welle 5 jetzt „tot in unter 8 s“, weil der Spieler stärker ist).
+  - **Noch offen aus dieser Runde:** ENTSCHEIDUNGEN-Zeilen, CLAUDE.md-Architektur (Cooldowns, SwordUlt, Taste Q, Eingabe-Puffer), PARKPLATZ (Dreh-Animation Klingensturm, weitere RMB-Varianten), Screenshots mit Fenster.
+  - **Testen:** Projekt in Godot neu laden, F5, Waffe wählen. LMB klicken/halten, RMB in eine Gruppe, Q für die Ulti. Mit jeder Waffe einmal.
 - **Neu (2026-12-09, dritte Runde nach Fabis Endgame-Test):** (KONZEPT §3 Kettenmesser, Speerkämpfer, Hofmagier, Level-up; neu §12 #29)
   - **Kettenmesser stärker:** Kettenzug 25 → 70 Schaden (vorher 15 → 45), unterwegs 12. Schwerer Wurf 30 → 75 und durchbohrt **alle** Gegner auf der Linie (Gegner in eine Reihe kiten). Magier und Speerkämpfer sterben an einem vollen Zug, mit einer Karte Chain Pull Damage auch Rekruten. Die Karte Heavy Throw Pierce ist raus.
   - **Neue Verwandlungs-Karte Blink Chain** (Messer): RMB geht beim Drücken sofort voll los, Haken und Zug fast wie ein Teleport, +8 m Reichweite. Kill = Ausdauer zurück, also von Gegner zu Gegner springen.

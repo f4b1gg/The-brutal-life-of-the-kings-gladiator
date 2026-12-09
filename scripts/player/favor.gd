@@ -11,7 +11,7 @@ extends Node
 ##    Geschenk des Publikums (12 s: Wein, Fleisch oder Trauben) und springt zurück auf 100.
 ##  - Bei 0 drückt der König den Knopf: Das Implantat schockt den Gladiator, der Run ist vorbei
 ##    (Story: docs/STORY.md, "Der Loop").
-## Das Schwert fragt damage_factor() und parry_window_factor(), die Ausdauer stamina_regen_factor().
+## Das Schwert fragt damage_factor() und parry_window_factor(), die Abklingzeiten cooldown_rate().
 ## Zahlen in balance.json unter "favor" und "gifts".
 
 enum Gift { NONE = -1, WINE, MEAT, GRAPES }
@@ -96,8 +96,8 @@ func damage_factor() -> float:
 	return Balance.get_float("gifts.meat.damage_factor") if gift == Gift.MEAT else 1.0
 
 
-func stamina_regen_factor() -> float:
-	return Balance.get_float("gifts.wine.stamina_regen_factor") if gift == Gift.WINE else 1.0
+func cooldown_rate() -> float:
+	return Balance.get_float("gifts.wine.cooldown_rate") if gift == Gift.WINE else 1.0
 
 
 func parry_window_factor() -> float:

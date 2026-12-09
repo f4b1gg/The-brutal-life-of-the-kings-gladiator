@@ -1,5 +1,6 @@
 extends Control
-## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ausdauer-Leiste,
+## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ulti-Leiste (Fabi 2026-12-09, vierte Runde,
+## statt der Ausdauer: grau, solange die Ulti abklingt, gold mit Taste und Name, sobald sie bereit ist),
 ## darüber die Rage-Leiste (Experiment 2026-12-03, statt der Frustration-Leiste):
 ##  - bereit: voll, dunkelrot, Schrift "RAGE ready at 20% HP", darunter "RAGE! Press E" (Taste E löst aus)
 ##  - aktiv: leuchtend rot, läuft in 8 s ab
@@ -7,10 +8,10 @@ extends Control
 ## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
 ## während des Abklingens darunter, pulsiert die HP-Leiste: Rage kann nicht retten, zurückziehen!
 ## Darüber stehen die aktiven Flüche der Hofmagier mit Restzeit (lila), z. B. "Burning 4s", und ein
-## aktives Geschenk des Publikums (grün), z. B. "Wine: stamina x2 9s".
+## aktives Geschenk des Publikums (grün), z. B. "Wine: cooldowns x2 faster 9s".
 
 var _health: Health
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _rage: Rage
 var _curses: Curses
 var _favor: Favor
@@ -18,10 +19,9 @@ var _player: Player
 var _margin: float
 var _width: float
 var _hp_height: float
-var _stamina_height: float
+var _ult_height: float
 var _spacing: float
 var _hp_color: Color
-var _stamina_color: Color
 var _back_color: Color
 
 
@@ -32,17 +32,16 @@ func _ready() -> void:
 	_margin = Balance.get_float("hud.bar_margin_px")
 	_width = Balance.get_float("hud.bar_width_px")
 	_hp_height = Balance.get_float("hud.hp_bar_height_px")
-	_stamina_height = Balance.get_float("hud.stamina_bar_height_px")
+	_ult_height = Balance.get_float("hud.ult_bar_height_px")
 	_spacing = Balance.get_float("hud.bar_spacing_px")
 	_hp_color = Balance.get_color("hud.hp_color")
-	_stamina_color = Balance.get_color("hud.stamina_color")
 	_back_color = Balance.get_color("hud.bar_back_color")
 
 
-func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null, favor: Favor = null, player: Player = null) -> void:
+func setup(health: Health, cooldowns: Cooldowns, rage: Rage, curses: Curses = null, favor: Favor = null, player: Player = null) -> void:
 	_player = player
 	_health = health
-	_stamina = stamina
+	_cooldowns = cooldowns
 	_rage = rage
 	_curses = curses
 	_favor = favor
@@ -75,21 +74,26 @@ func get_rage_state() -> Dictionary:
 	return {"look": _rage_look(), "fill": _rage_fill(), "text": _rage_text(), "danger": _danger()}
 
 
+## Für Tests: was die Ulti-Leiste zeigt (bereit?, wie voll, Text daneben).
+func get_ult_state() -> Dictionary:
+	return {"ready": _cooldowns != null and _cooldowns.is_ready("ult"), "fill": _ult_fill(), "text": _ult_text()}
+
+
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _health == null or _stamina == null:
+	if _health == null or _cooldowns == null:
 		return
-	var stamina_rect := Rect2(_margin, size.y - _margin - _stamina_height, _width, _stamina_height)
-	var hp_rect := Rect2(_margin, stamina_rect.position.y - _spacing - _hp_height, _width, _hp_height)
+	var ult_rect := Rect2(_margin, size.y - _margin - _ult_height, _width, _ult_height)
+	var hp_rect := Rect2(_margin, ult_rect.position.y - _spacing - _hp_height, _width, _hp_height)
 	var hp_color := _hp_color
 	if _danger():
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * Balance.get_float("hud.rage.danger_pulse_hz"))
 		hp_color = _hp_color.lerp(Balance.get_color("hud.rage.danger_color"), pulse)
 	_draw_bar(hp_rect, _health.current / _health.maximum, hp_color)
-	_draw_bar(stamina_rect, _stamina.current / _stamina.maximum, _stamina_color)
+	_draw_ult_bar(ult_rect)
 	if _rage == null:
 		return
 	# Strich an der Rage-Schwelle in der HP-Leiste.
@@ -115,6 +119,31 @@ func _draw() -> void:
 		curse_pos.y -= Balance.get_float("hud.spells.curse_gap_px")
 		draw_string_outline(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
 		draw_string(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_color("hud.favor.gift_color"))
+
+
+## Ulti-Leiste mit Text rechts daneben: "Q  Bladestorm" (bereit) oder "Bladestorm 12s".
+func _draw_ult_bar(rect: Rect2) -> void:
+	var ready := _cooldowns.is_ready("ult")
+	_draw_bar(rect, _ult_fill(), Balance.get_color("hud.ult_ready_color") if ready else Balance.get_color("hud.ult_cooldown_color"))
+	var font := ThemeDB.fallback_font
+	var font_size := Balance.get_int("hud.ult_font_size")
+	var text_pos := Vector2(rect.end.x + Balance.get_float("hud.ult_label_gap_px"), rect.end.y)
+	var color := Balance.get_color("hud.ult_ready_color") if ready else Balance.get_color("hud.rage.text_color")
+	draw_string_outline(font, text_pos, _ult_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.rage.text_outline_px"), Balance.get_color("hud.rage.text_outline_color"))
+	draw_string(font, text_pos, _ult_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+
+
+func _ult_fill() -> float:
+	return 1.0 - _cooldowns.fraction("ult") if _cooldowns != null else 1.0
+
+
+func _ult_text() -> String:
+	if _cooldowns == null or _player == null:
+		return ""
+	var ult_name := _player.sword.ult_name()
+	if _cooldowns.is_ready("ult"):
+		return Texts.t("ult_ready").format({"key": Sword.ult_key_name(), "name": ult_name})
+	return Texts.t("ult_cooldown").format({"name": ult_name, "seconds": ceili(_cooldowns.time_left("ult"))})
 
 
 func _rage_look() -> String:

@@ -4,9 +4,9 @@ extends Node
 ##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage), waffe_tag (alle/schwert/schild/kette),
 ##   wert_pro_stufe, max_stufe, gewicht (wie oft sie im Vergleich angeboten wird).
 ## Jede Karte hat eine Stufe (0 = nicht gewählt). bonus("id") = Stufe × wert_pro_stufe.
-## Die Systeme fragen ihren Bonus selbst ab (Laufen, Tap-Tempo, Cleave, Ausdauer-Regeneration,
-## Sammelradius). Nur Max-HP und Max-Ausdauer wirken sofort beim Wählen (Maximum und aktueller Wert
-## steigen um denselben Betrag). Ein neuer Run setzt alle Stufen auf 0.
+## Die Systeme fragen ihren Bonus selbst ab (Laufen, Angriffstempo, Abklingzeiten, Schaden pro
+## Fähigkeit, Sammelradius). Nur Max-HP wirkt sofort beim Wählen (Maximum und aktueller Wert steigen
+## um denselben Betrag). Ein neuer Run setzt alle Stufen auf 0.
 ## Texte der Karte: "<name>" (Titel) und "<name>_desc" mit {value} (Wert pro Stufe) oder
 ## {percent} (Wert × 100, für Karten mit Anteilen wie 0,06 = 6 %).
 ## Waffenwahl (Fabi 2026-12-08): Angeboten werden nur Karten mit waffe_tag "alle" oder der Waffe des
@@ -32,16 +32,14 @@ var _cards: Array[Dictionary] = []
 var _by_id := {}
 var _levels := {}
 var _health: Health
-var _stamina: Stamina
 
 
 func _ready() -> void:
 	_load_csv()
 
 
-func setup(health: Health, stamina: Stamina) -> void:
+func setup(health: Health) -> void:
 	_health = health
-	_stamina = stamina
 
 
 ## Neuer Run: alle Karten zurück auf Stufe 0.
@@ -143,20 +141,15 @@ func roll_choices(count: int) -> PackedStringArray:
 	return PackedStringArray(choices)
 
 
-## Wählt eine Karte: Stufe +1, Max-HP und Max-Ausdauer wirken sofort.
+## Wählt eine Karte: Stufe +1, Max-HP wirkt sofort.
 func pick(id: String) -> void:
 	if not _by_id.has(id) or is_maxed(id):
 		push_error("Karte kann nicht gewählt werden: " + id)
 		return
 	_levels[id] = level_of(id) + 1
 	var per := float(_by_id[id]["per_level"])
-	match id:
-		"max_hp":
-			if _health != null:
-				_health.raise_maximum(per)
-		"max_stamina":
-			if _stamina != null:
-				_stamina.raise_maximum(per)
+	if id == "max_hp" and _health != null:
+		_health.raise_maximum(per)
 	picked.emit(id, _levels[id])
 
 

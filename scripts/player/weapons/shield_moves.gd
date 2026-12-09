@@ -1,20 +1,26 @@
 class_name ShieldMoves
 extends RefCounted
 ## Rundschild (Fabi 2026-12-08, KONZEPT §12 #9): was nur der Schild kann. Gehört zum Waffen-Knoten
-## (scripts/player/sword.gd), der Tap (Schildschlag), Parade und Konter selbst erledigt.
-##   LMB halten = Schildwurf: Der Schild fliegt geradeaus (range_min..range_max, Karte "Shield Throw
-##                Range"), kehrt dann zum Spieler zurück, auch wenn der inzwischen woanders steht. Jeder
-##                Gegner auf dem Hinweg und jeder auf dem Rückweg wird je einmal getroffen. Taktik: so
-##                laufen, dass der Rückweg durch die Menge geht. Solange er fliegt, ist die Hand leer.
-##   RMB        = Schildansturm: Dash (distance_min..distance_max, weiter als der Stoß des Schwerts),
-##                hält nicht an. Jeder Gegner auf dem Weg wird zur Seite geschoben, getroffen und
-##                betäubt (stun_min..stun_max, Karte "Shield Charge Stun"). Keine Unverwundbarkeit.
-## Werte in balance.json unter shield.throw und shield.charge.
-## Verwandlungs-Karten (Fabi 2026-12-09, Werte unter transforms):
+## (scripts/player/sword.gd), der Parade, Konter, Abklingzeiten und Eingaben erledigt.
+## Seit Fabi 2026-12-09, vierte Runde kein Schildschlag und kein Aufladen mehr:
+##   LMB = Schildwurf (attack): Der Schild fliegt sofort geradeaus (range, Karte "Shield Throw Range"),
+##         kehrt dann zum Spieler zurück, auch wenn der inzwischen woanders steht. Jeder Gegner auf dem
+##         Hinweg und jeder auf dem Rückweg wird je einmal getroffen. Schnell (Fabi 2026-12-09, vierte Runde), Attack
+##         Speed macht ihn noch schneller. Taktik: so laufen, dass der Rückweg durch die Menge geht.
+##         Solange er fliegt, ist die Hand leer. LMB halten = gleich wieder werfen, sobald er zurück ist.
+##   RMB = Schildansturm (start_rmb): Dash, hält nicht an. Jeder Gegner auf dem Weg wird zur Seite
+##         geschoben, getroffen und betäubt (stun, Karte "Shield Charge Stun"). Keine Unverwundbarkeit.
+##   Q   = Schildbeben (start_ult), zwei Phasen: Phase 1 schlägt den Schild auf den Boden, alle im Umkreis
+##         bekommen Schaden und sind betäubt (so lange unverwundbar). Phase 2: Der Schild fliegt von
+##         selbst von betäubtem Gegner zu betäubtem Gegner (Flug BOUNCE mit fester Ziel-Liste) und kommt
+##         dann zurück.
+## Werte in balance.json unter shield.throw, shield.charge und shield.ult.
+## Verwandlungs-Karten (Werte unter transforms):
 ##   Ricochet Shield = Der Wurf springt beim ersten Treffer von Gegner zu Gegner (Flug BOUNCE), bis
 ##                     targets Ziele getroffen sind oder keiner mehr nah genug ist, dann zurück.
 ##   Bulldozer       = Der Ansturm schiebt die Gegner vor sich her (EnemyManager.carry) und schleudert
-##                     sie am Ende weg (fling, end_damage, normale Betäubung).
+##                     sie am Ende weg (fling, end_damage) und betäubt sie lange (end_stun, Fabi 2026-12-09, vierte Runde).
+##   Aftershock      = Das Schildbeben bebt noch aftershocks Mal nach (in physics()).
 
 enum Flight { NONE, OUT, BACK, BOUNCE }
 
@@ -25,6 +31,9 @@ var hits_back := 0
 var stunned := 0
 var bounces := 0 # Treffer durch Abprallen (Ricochet Shield)
 var flung := 0 # weggeschleuderte Gegner (Bulldozer)
+var quakes := 0 # Beben (Schildbeben und Nachbeben)
+var quake_hits := 0
+var storm_hits := 0 # Treffer des fliegenden Schilds in Phase 2 des Schildbebens
 
 var _sword: Sword
 var _mesh: MeshInstance3D
@@ -33,6 +42,8 @@ var _dir := Vector3.ZERO
 var _range := 0.0
 var _travelled := 0.0
 var _flight_time := 0.0
+var _speed := 0.0
+var _return_speed := 0.0
 var _damage := 0.0
 var _hit_out := {}
 var _hit_back := {}
@@ -46,6 +57,14 @@ var _ricochet_count := 0 # getroffene Ziele dieses Wurfs (Ricochet)
 var _bounce_target := -1 # id des nächsten Ziels beim Abprallen
 var _carried: Array[Array] = [] # Bulldozer: [id, seitlicher Abstand zur Bahn]
 var _flung_done := false
+# Schildbeben
+var _ult_active := false
+var _ult_left := 0.0
+var _ult_hit_done := false
+var _storm: Array[int] = [] # Phase 2: ids der betäubten Gegner, nächster zuerst
+var _storm_active := false
+var _aftershocks_left := 0
+var _aftershock_timer := 0.0
 
 
 func _init(sword: Sword) -> void:
@@ -66,6 +85,10 @@ func reset() -> void:
 	_charging = false
 	_recover = 0.0
 	_carried.clear()
+	_ult_active = false
+	_storm.clear()
+	_storm_active = false
+	_aftershocks_left = 0
 	if _mesh != null:
 		_mesh.visible = false
 
@@ -76,12 +99,14 @@ func dispose() -> void:
 		_mesh = null
 
 
-# --- Schildwurf (LMB halten) ---
+# --- Schildwurf (LMB) ---
 
-func release_charge(level: float) -> void:
-	_damage = _sword._damage(lerpf(_v("throw.damage_min"), _v("throw.damage_max"), level)) * (1.0 + _sword._card("shield_throw_damage"))
-	_range = lerpf(_v("throw.range_min"), _v("throw.range_max"), level) * (1.0 + _sword._card("shield_throw_range"))
-	var speed := _sword._rage().attack_speed()
+func attack() -> void:
+	var speed := _sword.attack_speed()
+	_damage = _sword.lmb_damage()
+	_range = _v("throw.range") * (1.0 + _sword._card("shield_throw_range"))
+	_speed = _v("throw.speed") * speed
+	_return_speed = _v("throw.return_speed") * speed
 	_sword._start_swing(_sword._anim("throw"), _v("throw.duration") / speed, _v("throw.release_time") / speed, _launch)
 
 
@@ -95,20 +120,19 @@ func _launch() -> void:
 	_hit_back.clear()
 	_ricochet_count = 0
 	_bounce_target = -1
+	_storm_active = false
 	flight = Flight.OUT
-	_ensure_mesh()
-	_mesh.visible = true
-	_mesh.global_position = _pos
-	_sword._on_weapon_thrown()
+	_show_flying_shield()
 
 
 func physics(delta: float) -> void:
+	_update_aftershocks(delta)
 	if flight == Flight.NONE:
 		return
 	_flight_time += delta
 	var from := _pos
 	if flight == Flight.OUT:
-		var step := minf(_v("throw.speed") * delta, _range - _travelled)
+		var step := minf(_speed * delta, _range - _travelled)
 		_pos += _dir * step
 		_travelled += step
 		var count := _hit_along(from, _pos, _hit_out, true)
@@ -122,7 +146,7 @@ func physics(delta: float) -> void:
 	else:
 		var target := _sword._player.global_position + Vector3(0.0, _v("throw.height"), 0.0)
 		var offset := target - _pos
-		var step := _v("throw.return_speed") * delta
+		var step := _return_speed * delta
 		if offset.length() <= maxf(step, _v("throw.catch_distance")) or _flight_time >= _v("throw.max_flight"):
 			_catch()
 			return
@@ -153,15 +177,23 @@ func _hit_along(from: Vector3, to: Vector3, already: Dictionary, outward: bool) 
 	return targets.size()
 
 
-# --- Ricochet Shield (Verwandlungs-Karte) ---
+# --- Abprallen: Ricochet Shield und Phase 2 des Schildbebens ---
 
 ## Nächstes Ziel suchen. Keins mehr (oder genug getroffen): Der Schild fliegt zurück.
 func _start_bounce() -> void:
 	_bounce_target = -1
-	if _ricochet_count < int(_t("shield_ricochet.targets")):
+	if _storm_active:
+		while not _storm.is_empty() and _bounce_target < 0:
+			var id: int = _storm.pop_front()
+			if _sword._enemies.index_of_id(id) >= 0:
+				_bounce_target = id
+	elif _ricochet_count < int(_t("shield_ricochet.targets")):
 		_bounce_target = _nearest_unhit(Vector2(_pos.x, _pos.z), _t("shield_ricochet.radius"))
 	if _bounce_target < 0:
+		if _storm_active:
+			_hit_back.merge(_hit_out) # Schildbeben: wer schon getroffen wurde, wird auf dem Rückweg nicht noch einmal getroffen
 		flight = Flight.BACK
+		_storm_active = false
 		_flight_time = 0.0 # die Zeit bis zum Fangen zählt ab jetzt
 	else:
 		flight = Flight.BOUNCE
@@ -176,7 +208,7 @@ func _update_bounce(delta: float) -> void:
 	var p := enemies.get_positions()[index]
 	var goal := Vector3(p.x, _v("throw.height"), p.y)
 	var offset := goal - _pos
-	var step := _t("shield_ricochet.speed") * delta
+	var step := (_u("storm_speed") if _storm_active else _t("shield_ricochet.speed")) * delta
 	if offset.length() > step:
 		_pos += offset.normalized() * step
 		return
@@ -184,9 +216,13 @@ func _update_bounce(delta: float) -> void:
 	_pos = goal
 	_hit_out[_bounce_target] = true
 	enemies.hit(PackedInt32Array([index]), _damage, _v("throw.knockback"), PackedVector2Array([Vector2(from.x, from.z)]))
-	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
-	bounces += 1
-	_ricochet_count += 1
+	if _storm_active:
+		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_ult")
+		storm_hits += 1
+	else:
+		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
+		bounces += 1
+		_ricochet_count += 1
 	_start_bounce()
 
 
@@ -209,6 +245,7 @@ func _nearest_unhit(center: Vector2, radius: float) -> int:
 
 func _catch() -> void:
 	flight = Flight.NONE
+	_storm_active = false
 	if _mesh != null:
 		_mesh.visible = false
 	_sword._on_weapon_back()
@@ -216,11 +253,11 @@ func _catch() -> void:
 
 # --- Schildansturm (RMB) ---
 
-func release_rmb(level: float) -> void:
-	var distance := lerpf(_v("charge.distance_min"), _v("charge.distance_max"), level) * (1.0 + _sword._card("shield_charge_distance"))
+func start_rmb() -> void:
+	var distance := _v("charge.distance") * (1.0 + _sword._card("shield_charge_distance"))
 	var speed := _v("charge.speed")
-	_charge_damage = _sword._damage(lerpf(_v("charge.damage_min"), _v("charge.damage_max"), level))
-	_charge_stun = lerpf(_v("charge.stun_min"), _v("charge.stun_max"), level) + _sword._card("shield_charge_stun")
+	_charge_damage = _sword._damage(_v("charge.damage"))
+	_charge_stun = _v("charge.stun") + _sword._card("shield_charge_stun")
 	_charge_dir = _sword._forward_flat().normalized()
 	_charge_hit.clear()
 	_carried.clear()
@@ -311,7 +348,8 @@ func _carry() -> void:
 			enemies.carry(index, center + _charge_dir * reach + _charge_dir.orthogonal() * float(entry[1]))
 
 
-## Ende des Ansturms: alle mitgenommenen Gegner fliegen weg, Schaden und Betäubung.
+## Ende des Ansturms: alle mitgenommenen Gegner fliegen weg, bekommen Schaden und sind lange betäubt
+## (end_stun, Fabi 2026-12-09, vierte Runde: sonst schlagen sie gleich nach dem Ansturm zu).
 func _fling() -> void:
 	var enemies := _sword._enemies
 	var center := _sword._player_flat()
@@ -328,12 +366,120 @@ func _fling() -> void:
 	var behind := center - _charge_dir * 0.5 # von hinten geschoben: sie fliegen nach vorne weg
 	enemies.hit(targets, _sword._damage(_t("shield_bulldozer.end_damage")), _t("shield_bulldozer.fling"), PackedVector2Array([behind]))
 	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_charge")
+	var stun_time := maxf(_charge_stun, _t("shield_bulldozer.end_stun"))
 	for id in stun_ids:
 		var index := enemies.index_of_id(id)
 		if index >= 0:
-			enemies.stun(index, _charge_stun, behind)
+			enemies.stun(index, stun_time, behind)
 			stunned += 1
 			flung += 1
+
+
+# --- Schildbeben (Ulti, Taste Q) ---
+
+## Das Schildbeben geht immer (auch ohne Gegner in der Nähe).
+func can_ult() -> bool:
+	return true
+
+
+func start_ult() -> void:
+	_ult_active = true
+	_ult_left = _u("slam_time")
+	_ult_hit_done = false
+	_storm.clear()
+	_sword.set_ult_invulnerable(true)
+	_sword._play_stretched(_sword._anim("tap"), _u("slam_time")) # Schild von oben auf den Boden
+
+
+## true = Phase 1 (Schlag auf den Boden) läuft noch. Phase 2 fliegt danach von selbst (Waffe weg).
+func update_ult(delta: float) -> bool:
+	if not _ult_active:
+		return false
+	_ult_left -= delta
+	if not _ult_hit_done and _u("slam_time") - _ult_left >= _u("hit_time"):
+		_ult_hit_done = true
+		_storm = _quake(1.0)
+		if _has("shield_aftershock"):
+			_aftershocks_left = int(_t("shield_aftershock.aftershocks"))
+			_aftershock_timer = _t("shield_aftershock.interval")
+	if _ult_left > 0.0:
+		return true
+	_ult_active = false
+	_sword.set_ult_invulnerable(false)
+	_start_storm()
+	return false
+
+
+## Radius des Bebens mit der Karte "Quake Radius".
+func quake_radius() -> float:
+	return _u("radius") + _sword._card("shield_ult_radius")
+
+
+## Ein Beben um den Gladiator: Schaden (× factor), Rückstoß, Betäubung. Gibt die ids der Getroffenen
+## zurück, nach Abstand sortiert (nächster zuerst) und höchstens targets viele (für Phase 2).
+func _quake(factor: float) -> Array[int]:
+	var enemies := _sword._enemies
+	var center := _sword._player_flat()
+	var radius := quake_radius()
+	_sword.show_ring(radius)
+	quakes += 1
+	var result: Array[int] = []
+	var targets := enemies.find_in_circle(center, radius)
+	if targets.is_empty():
+		return result
+	var order: Array = []
+	for i in targets:
+		order.append([enemies.get_positions()[i].distance_squared_to(center), enemies.get_ids()[i]])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	enemies.hit(targets, ult_damage(_u("damage")) * factor, _u("knockback"), PackedVector2Array([center]))
+	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_ult")
+	quake_hits += targets.size()
+	for entry in order:
+		var index := enemies.index_of_id(entry[1])
+		if index < 0:
+			continue
+		enemies.stun(index, _u("stun"), center)
+		if result.size() < int(_u("targets")):
+			result.append(entry[1])
+	return result
+
+
+## Phase 2: Der Schild fliegt von betäubtem Gegner zu betäubtem Gegner, dann zurück.
+func _start_storm() -> void:
+	if _storm.is_empty() or flight != Flight.NONE:
+		return
+	var forward := _sword._rig.get_view_forward()
+	_dir = Vector3(forward.x, 0.0, forward.z).normalized()
+	_pos = _sword._player.global_position + Vector3(0.0, _v("throw.height"), 0.0) + _dir * 0.6
+	_damage = ult_damage(_u("storm_damage"))
+	_return_speed = _v("throw.return_speed") * _sword.attack_speed()
+	_flight_time = 0.0
+	_hit_out.clear()
+	_hit_back.clear()
+	_storm_active = true
+	_start_bounce()
+	if flight == Flight.BACK:
+		flight = Flight.NONE # alle schon tot: der Schild bleibt in der Hand
+		_storm_active = false
+		return
+	_show_flying_shield()
+
+
+## Nachbeben (Verwandlungs-Karte Aftershock): weitere Beben im Abstand von interval Sekunden.
+func _update_aftershocks(delta: float) -> void:
+	if _aftershocks_left <= 0:
+		return
+	_aftershock_timer -= delta
+	if _aftershock_timer > 0.0:
+		return
+	_aftershocks_left -= 1
+	_aftershock_timer = _t("shield_aftershock.interval")
+	_quake(_t("shield_aftershock.damage_factor"))
+
+
+## Schaden der Ulti mit Geschenk, Rage und der Karte "Quake Damage".
+func ult_damage(base: float) -> float:
+	return _sword._damage(base) * (1.0 + _sword._card("shield_ult_damage"))
 
 
 # --- Hilfen ---
@@ -342,12 +488,23 @@ func _v(key: String) -> float:
 	return Balance.get_float("shield." + key)
 
 
+func _u(key: String) -> float:
+	return Balance.get_float("shield.ult." + key)
+
+
 func _t(key: String) -> float:
 	return Balance.get_float("transforms." + key)
 
 
 func _has(id: String) -> bool:
 	return _sword._has(id)
+
+
+func _show_flying_shield() -> void:
+	_ensure_mesh()
+	_mesh.visible = true
+	_mesh.global_position = _pos
+	_sword._on_weapon_thrown()
 
 
 ## Der fliegende Schild: flache Scheibe in der Welt (nicht im Viewmodel).

@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Spieler (KONZEPT §3 "Spieler"): Laufen mit WASD relativ zur Blickrichtung.
 ## Den Blick (Maus) steuert das Kamera-Modul CameraRig. Kein Springen (KONZEPT §2).
-## Kampf: Schwert (Viewmodel an der Kamera), Lebenspunkte (Health), Ausdauer (Stamina), Rage und
+## Kampf: Waffe (Viewmodel an der Kamera), Lebenspunkte (Health), Abklingzeiten (Cooldowns), Rage und
 ## die Flüche der Hofmagier (Curses: Verlangsamung bremst das Laufen, nicht den Dash) und die
 ## Gunst des Publikums (Favor: Pflicht-Leiste, bei 0 ist der Run vorbei, bei 120 ein Geschenk).
 ## Dash: Der Stoß des Schwerts (RMB) reißt den Spieler nach vorne (start_dash). Währenddessen
@@ -17,7 +17,7 @@ extends CharacterBody3D
 
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
-@onready var stamina: Stamina = $Stamina
+@onready var cooldowns: Cooldowns = $Cooldowns
 @onready var rage: Rage = $Rage
 @onready var curses: Curses = $Curses
 @onready var favor: Favor = $Favor
@@ -51,29 +51,30 @@ func _ready() -> void:
 
 ## Verbindet Schwert und Rage mit den Gegnern (ruft main.gd auf).
 func setup_combat(enemies: EnemyManager) -> void:
-	sword.setup(self, camera_rig, enemies, stamina)
-	rage.setup(self, health, stamina, enemies)
+	sword.setup(self, camera_rig, enemies, cooldowns)
+	rage.setup(self, health, cooldowns, enemies)
 	curses.setup(health)
 	favor.setup(enemies, sword)
-	stamina.curses = curses
-	stamina.favor = favor
-	stamina.upgrades = upgrades
+	cooldowns.curses = curses
+	cooldowns.favor = favor
+	cooldowns.rage = rage
+	cooldowns.upgrades = upgrades
 	rage.upgrades = upgrades
-	upgrades.setup(health, stamina)
+	upgrades.setup(health)
 	sword.parried.connect(rage.on_parried)
 
 
-## Neuer Run: zurück zum Start, volle HP und Ausdauer, Schwert in der Hand.
+## Neuer Run: zurück zum Start, volle HP, alle Abklingzeiten bereit, Waffe in der Hand.
 func reset_for_run() -> void:
 	stop_dash()
 	_knock_left = 0.0
 	_stun_left = 0.0
 	_move_to_spawn()
-	# Erst die Karten zurücksetzen, dann HP und Ausdauer (ihr Maximum hängt an den Karten).
+	# Erst die Karten zurücksetzen, dann die HP (ihr Maximum hängt an den Karten).
 	upgrades.reset()
 	experience.reset()
 	health.reset()
-	stamina.reset()
+	cooldowns.reset()
 	rage.reset()
 	curses.reset()
 	favor.reset()
@@ -154,7 +155,7 @@ func _physics_process(delta: float) -> void:
 	if input.y > 0.0:
 		# Rückwärts ist langsamer (KONZEPT: 80 %). Schräg rückwärts liegt dazwischen.
 		speed *= lerpf(1.0, _backward_factor, input.y / input.length())
-	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo, Aufladen: stehen bleiben
+	speed *= sword.get_move_factor() # Fehlparade: halbes Tempo
 	speed *= rage.move_factor() # Rage: schneller
 	speed *= curses.move_factor() # Fluch der Magier: langsamer
 	speed *= 1.0 + upgrades.bonus("move_speed") # Level-up-Karte "Running Speed"

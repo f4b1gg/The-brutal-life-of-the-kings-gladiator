@@ -7,14 +7,14 @@ extends Node
 ##  1. BEREIT: Liegt das Leben bei 20 % oder darunter, kann der Spieler Rage mit E auslösen
 ##     (Fabi 2026-12-08, vorher brach sie von selbst aus). In der Bildmitte steht dann der Hinweis.
 ##  2. AKTIV (8 s): Beim Ausbruch ein Schrei, der nahe Gegner zurückwirft und kurz betäubt.
-##     Ausdauer sofort voll und lädt schneller. Schneller schlagen, Cleave und Stoß laden schneller,
-##     schneller laufen. Lebensraub: Jeder Treffer heilt einen Teil des verursachten Schadens
+##     Der Rechtsklick ist sofort bereit, alle Abklingzeiten laufen schneller (cooldown_rate, Fabi
+##     2026-12-09 statt Ausdauer). Schneller schlagen, schneller laufen. Lebensraub: Jeder Treffer heilt einen Teil des verursachten Schadens
 ##     (Einzelziel-Angriffe mehr, der Cleave weniger pro Gegner). Das ist die einzige Heilung.
 ##  3. ABKLINGEN (25 s): Kein Rage, keine Heilung. Wer jetzt wieder unter 20 % fällt, muss sich
 ##     zurückziehen. Jede gelungene Parade verkürzt das Abklingen um 3 s.
 ##  Danach wieder BEREIT: Unter 20 % geht E wieder.
-## Das Schwert fragt attack_speed(), charge_factor(), damage_factor() und meldet Schaden über
-## on_damage_dealt(). Der Spieler fragt move_factor(). Alle Zahlen in balance.json unter "rage".
+## Das Schwert fragt attack_speed(), damage_factor() und meldet Schaden über on_damage_dealt(), die
+## Abklingzeiten fragen cooldown_rate(), der Spieler move_factor(). Alle Zahlen in balance.json unter "rage".
 ## Level-up-Karten (Player.upgrades): RAGE Duration (länger), RAGE Cooldown (kürzer),
 ## RAGE Power (mehr Schaden im Rage, damit heilt der Lebensraub auch mehr).
 
@@ -32,16 +32,16 @@ var healed := 0.0
 
 var _player: Node3D
 var _health: Health
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _enemies: EnemyManager
 ## Level-up-Karten (setzt player.gd), null = keine.
 var upgrades: Upgrades
 
 
-func setup(player: Node3D, health: Health, stamina: Stamina, enemies: EnemyManager) -> void:
+func setup(player: Node3D, health: Health, cooldowns: Cooldowns, enemies: EnemyManager) -> void:
 	_player = player
 	_health = health
-	_stamina = stamina
+	_cooldowns = cooldowns
 	_enemies = enemies
 
 
@@ -66,9 +66,9 @@ func attack_speed() -> float:
 	return Balance.get_float("rage.attack_speed") if is_active() else 1.0
 
 
-## Ladezeit-Faktor für Cleave und Stoß (0,6 = in 60 % der Zeit voll).
-func charge_factor() -> float:
-	return Balance.get_float("rage.charge_factor") if is_active() else 1.0
+## So viel schneller laufen die Abklingzeiten im Rage (2 = doppelt so schnell).
+func cooldown_rate() -> float:
+	return Balance.get_float("rage.cooldown_rate") if is_active() else 1.0
 
 
 ## Schaden im Rage (Karte RAGE Power), sonst 1.
@@ -142,7 +142,8 @@ func _start() -> void:
 	time_left = get_duration()
 	activations += 1
 	healed = 0.0
-	_stamina.current = _stamina.maximum
+	if _cooldowns != null:
+		_cooldowns.finish("rmb") # Rechtsklick sofort bereit
 	if _enemies != null and _player != null:
 		var center := Vector2(_player.global_position.x, _player.global_position.z)
 		_enemies.roar(center, Balance.get_float("rage.roar_radius"), Balance.get_float("rage.roar_push"), Balance.get_float("rage.roar_stun"))
@@ -152,9 +153,6 @@ func _start() -> void:
 func _physics_process(delta: float) -> void:
 	match state:
 		State.ACTIVE:
-			# Ausdauer lädt im Rage schneller (zusätzlich zur normalen Regeneration).
-			var extra := _stamina.base_regen() * (Balance.get_float("rage.stamina_regen_factor") - 1.0)
-			_stamina.current = minf(_stamina.maximum, _stamina.current + extra * delta)
 			time_left -= delta
 			if time_left <= 0.0:
 				state = State.COOLDOWN

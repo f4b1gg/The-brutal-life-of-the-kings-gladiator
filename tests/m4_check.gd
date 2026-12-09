@@ -1,13 +1,15 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für Meilenstein M4 (KONZEPT §10): Wellen aus CSV, 4 Gegnertypen, Tore.
 ##  - 8 feste Wellen aus data/waves.csv, ohne Pause hintereinander (≤ 10 % übrig oder Zeit um)
-##  - höchstens 60 Gegner gleichzeitig, Gegner kommen aus den 4 normalen Toren
-##  - Schildträger: Frontschild halbiert den Tap, Konter geht durch, halber Rückstoß, 20 Schaden alle 1,5 s
+##  - höchstens waves.max_alive Gegner gleichzeitig (seit Fabi 2026-12-09, vierte Runde: 90), aus den 4 normalen Toren
+##  - Schildträger: Frontschild halbiert den Linksklick (seit der vierten Runde (2026-12-09) statt des Taps), Konter geht
+##    durch, halber Rückstoß, 20 Schaden alle 1,5 s
 ##  - Speerkämpfer: hält Abstand, stürmt nur im Sichtfeld (nie von hinten), lenkt nicht nach,
 ##    pariert = 2 s betäubt, vorbei = 1 s Erholung, 5 s Abklingzeit
 ##  - seit Fabi 2026-12-09: Speerkämpfer stürmen nacheinander (keine Phalanx mehr), Magier kommen in
 ##    jeder Welle vor den Speerkämpfern, schmaler Pfeil am Bildrand zu einem wartenden Speerkämpfer
-##  - in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s
+##  - in Welle 5 ohne Parade mitten in die Menge laufen und nur LMB halten → tot in unter 8 s
+##    (vorher 5 s; seit der vierten Runde (2026-12-09) ist der Spieler stärker, die Masse macht es schwer)
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m4_check.tscn
@@ -15,11 +17,12 @@ extends "res://tests/check_base.gd"
 
 var TICK := 1.0 / Engine.physics_ticks_per_second
 var CONTACT := Balance.get_float("player.body_radius") + Balance.get_float("enemy_size.body_radius") + Balance.get_float("steering.contact_gap")
-var TAP := Balance.get_float("sword.tap.damage")
+var CLEAVE := Balance.get_float("sword.cleave.damage")
 var SHIELD_HP := Balance.get_float("enemies.shield.hp")
 var SPEAR_HP := Balance.get_float("enemies.spear.hp")
 var CHARGE_RANGE := CONTACT + Balance.get_float("enemies.spear.charge.hit_gap")
 var CHARGE_SPEED := Balance.get_float("enemies.spear.charge.speed")
+const DEATH_TIME := 8.0 # Sekunden: so schnell stirbt man in Welle 5 ohne Parade
 
 var _main: Node
 var _manager: EnemyManager
@@ -133,7 +136,7 @@ func _check_wave_flow() -> void:
 	await wait(0.15)
 	check("Nach %.0f s kommt Welle 3, auch wenn noch Gegner leben" % Balance.get_float("waves.max_wave_time"), _waves.wave == 3 and _waves.get_alive_in_wave(2) > 0, "Welle %d" % _waves.wave)
 
-	# Höchstens 60 gleichzeitig.
+	# Höchstens max_alive gleichzeitig.
 	_manager.clear()
 	_waves.start_wave(8)
 	await _fast_forward_spawns()
@@ -220,14 +223,15 @@ func _check_shield() -> void:
 	check("Schildträger hat %.0f HP und einen Schild" % SHIELD_HP, is_equal_approx(_hp(id), SHIELD_HP) and _visual(id).get_node("Shield").visible)
 	await _click()
 	await wait(0.25)
-	check("Tap von vorne: Schild halbiert (%.0f statt %.0f)" % [TAP * 0.5, TAP], is_equal_approx(SHIELD_HP - _hp(id), TAP * Balance.get_float("enemies.shield.front_tap_factor")), "%.1f" % (SHIELD_HP - _hp(id)))
-	await wait(Balance.get_float("sword.tap.interval"))
+	var front := CLEAVE * Balance.get_float("enemies.shield.front_lmb_factor")
+	check("Cleave von vorne: Schild halbiert (%.0f statt %.0f)" % [front, CLEAVE], is_equal_approx(SHIELD_HP - _hp(id), front), "%.1f" % (SHIELD_HP - _hp(id)))
+	await wait(Balance.get_float("sword.cleave.interval"))
 	var before := _hp(id)
 	var away := _manager.get_positions()[_index(id)] - _player_flat()
 	_manager.set_facing(_index(id), away) # Rücken zum Spieler
 	await _click()
 	await wait(0.25)
-	check("Tap in den Rücken: voller Schaden (%.0f)" % TAP, is_equal_approx(before - _hp(id), TAP), "%.1f" % (before - _hp(id)))
+	check("Cleave in den Rücken: voller Schaden (%.0f)" % CLEAVE, is_equal_approx(before - _hp(id), CLEAVE), "%.1f" % (before - _hp(id)))
 
 	# Dreht sich langsam.
 	_manager.set_facing(_index(id), away)
@@ -491,18 +495,19 @@ func _count_charging(ids: Array[int]) -> int:
 
 
 func _check_wave5_death() -> void:
-	print("--- Welle 5: ohne Parade mitten in die Menge, nur tappen ---")
-	# KONZEPT §10 (geschrieben vor dem Rage-Experiment): tot in unter 5 s. Rage ist der eine
+	print("--- Welle 5: ohne Parade mitten in die Menge, nur LMB halten ---")
+	# KONZEPT §10 (geschrieben vor dem Rage-Experiment): tot in unter 5 s. Seit Fabi 2026-12-09, vierte Runde (keine
+	# Ausdauer, LMB mit voller Kraft) ist der Spieler stärker, darum 8 s (DEATH_TIME). Rage ist der eine
 	# Rettungsanker pro 25 s, darum zwei Läufe: Rage schon verbraucht, und Rage noch bereit.
 	var result := await _crowd_run(false)
-	check("Rage schon verbraucht: tot nach %.1f s (Ziel: unter 5 s, %d Gegner in der Arena)" % [result["time"], result["crowd"]], result["died"] and result["time"] < 5.0)
+	check("Rage schon verbraucht: tot nach %.1f s (Ziel: unter %.0f s, %d Gegner in der Arena)" % [result["time"], DEATH_TIME, result["crowd"]], result["died"] and result["time"] < DEATH_TIME)
 	result = await _crowd_run(true)
 	var after_rage: float = result["time"] - result["rage_end"] if result["rage_end"] >= 0.0 else 0.0
-	check("Rage noch bereit: Rage rettet nur auf Zeit, danach tot in unter 5 s (tot nach %.1f s, %.1f s nach Rage-Ende)" % [result["time"], after_rage], result["died"] and after_rage < 5.0)
+	check("Rage noch bereit: Rage rettet nur auf Zeit, danach tot in unter %.0f s (tot nach %.1f s, %.1f s nach Rage-Ende)" % [DEATH_TIME, result["time"], after_rage], result["died"] and after_rage < DEATH_TIME)
 
 
 ## Welle 5 läuft 12 s (Spieler unverwundbar, die Menge kreist ihn ein). Dann läuft er in die Mitte
-## der Menge, bleibt dort und tappt nur den Nächsten an, ohne Parade.
+## der Menge, bleibt dort und hält nur LMB (Dauer-Cleave auf den Nächsten), ohne Parade.
 ## {"died", "time", "crowd", "rage_end": Sekunde, in der Rage endete (-1 = lief bis zum Tod oder gar nicht)}.
 func _crowd_run(rage_ready: bool) -> Dictionary:
 	_manager.clear()
@@ -548,10 +553,8 @@ func _crowd_run(rage_ready: bool) -> Dictionary:
 		# Seit Fabi 2026-12-08 bricht Rage nicht mehr von selbst aus: Der Test-Bot drückt E, sobald es geht.
 		if rage_ready and _player.rage.can_activate():
 			press_action("rage")
-		Input.action_press("attack")
-		await wait(0.05)
-		Input.action_release("attack")
-		await wait(0.1)
+		Input.action_press("attack") # gehalten = Dauerangriff
+		await wait(0.15)
 		time = (Time.get_ticks_msec() - start) / 1000.0
 		var raging := _player.rage.state == Rage.State.ACTIVE
 		if was_raging and not raging:
@@ -561,6 +564,7 @@ func _crowd_run(rage_ready: bool) -> Dictionary:
 			died = true
 			break
 	Input.action_release("move_forward")
+	Input.action_release("attack")
 	print("    (Lauf %s Rage: %s nach %.1f s, Rage %d× ausgelöst, Rage-Ende bei %.1f s)" % ["mit" if rage_ready else "ohne", "tot" if died else "lebt", time, _player.rage.activations - activations_before, rage_end])
 	_main.start_run()
 	_waves.enabled = false
@@ -677,11 +681,11 @@ func _frames_physics(count: int) -> void:
 		await get_tree().physics_frame
 
 
+## Ein Klick als Eingabe-Ereignis (wie die echte Maus). Input.action_press() aus einem Skript meldet
+## "gerade gedrückt" erst einen Takt später, das zählte sonst als zweiter, gemerkter Klick.
 func _click() -> void:
-	Input.action_press("attack")
-	await wait(0.05)
-	Input.action_release("attack")
-	await _frames_physics(2)
+	press_action("attack")
+	await _frames_physics(3)
 
 
 func _parry() -> void:

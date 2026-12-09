@@ -16,14 +16,14 @@ var FIRST := Balance.get_float("mage_spells.first_cooldown")
 var WINDOW := Balance.get_float("mage_spells.melee_window")
 var WALK := Balance.get_float("player.walk_speed")
 var RECRUIT_DAMAGE := Balance.get_float("enemies.recruit.damage")
-var TAP := Balance.get_float("sword.tap.damage")
+var CLEAVE := Balance.get_float("sword.cleave.damage")
 const MAGE := EnemyManager.Type.MAGE
 
 var _main: Node
 var _manager: EnemyManager
 var _player: Player
 var _health: Health
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _curses: Curses
 var _rage: Rage
 var _rig: CameraRig
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_manager = _main.get_node("EnemyManager")
 	_player = _main.get_node("Player")
 	_health = _player.health
-	_stamina = _player.stamina
+	_cooldowns = _player.cooldowns
 	_curses = _player.curses
 	_rage = _player.rage
 	_rig = _player.camera_rig
@@ -92,9 +92,7 @@ func _check_curse_rule() -> void:
 	await wait(0.3)
 	var expected := WALK * Balance.get_float("mage_spells.slow.move_factor")
 	check("Läuft nur %.1f m/s" % expected, absf(_flat_speed() - expected) < 0.2, "%.2f m/s" % _flat_speed())
-	Input.action_press("thrust")
-	await wait(Balance.get_float("sword.thrust.show_charge_after") + 0.2)
-	Input.action_release("thrust")
+	press_action("thrust")
 	await wait(0.1)
 	check("Der Stoß-Dash bleibt schnell (damit kann man fliehen)", _flat_speed() > WALK * 2.0, "%.2f m/s" % _flat_speed())
 	Input.action_release("move_forward")
@@ -125,14 +123,15 @@ func _check_curses() -> void:
 
 	print("--- Erschöpfung ---")
 	await _reset_scene()
-	_stamina.current = 40.0
+	var slow_rate := Balance.get_float("mage_spells.exhaust.cooldown_rate")
+	_cooldowns.start("rmb", 5.0)
 	_curses.apply(Curses.Kind.EXHAUST)
 	await wait(1.0)
-	check("Ausdauer lädt nicht", absf(_stamina.current - 40.0) < 0.01, "%.1f" % _stamina.current)
+	check("Abklingzeiten laufen nur %.1fx so schnell (5 s → nach 1 s noch %.1f s)" % [slow_rate, 5.0 - slow_rate], absf(_cooldowns.time_left("rmb") - (5.0 - slow_rate)) < 0.1, "%.2f s" % _cooldowns.time_left("rmb"))
 	await wait(Balance.get_float("mage_spells.exhaust.duration"))
-	var before := _stamina.current
+	_cooldowns.start("rmb", 5.0)
 	await wait(0.5)
-	check("Danach lädt sie wieder", _stamina.current > before + 1.0, "%.1f → %.1f" % [before, _stamina.current])
+	check("Danach wieder normal schnell", absf(_cooldowns.time_left("rmb") - 4.5) < 0.1, "%.2f s" % _cooldowns.time_left("rmb"))
 
 
 # --- Abbrechen: Treffer, Tod, Rage-Schrei ---
@@ -201,9 +200,11 @@ func _check_blessing() -> void:
 	var side := _spawn_polar(3.5, 60.0)
 	var far := _spawn_polar(9.0, 180.0)
 	var mage := _spawn_polar(12.0, 30.0, MAGE)
+	var near_spot := _manager.get_positions()[_manager.index_of_id(near)]
 	await _click()
-	await wait(0.25) # der Tap trifft 0,15 s nach dem Loslassen
-	check("Tap in der Nähe: Anzeige zeigt Segen (blau)", _mage_status.get_mode() == "bless")
+	await wait(0.25) # der Cleave trifft kurz nach dem Klick
+	_manager._positions[_manager.index_of_id(near)] = near_spot # der Cleave stößt ihn weg: wieder vor den Spieler stellen
+	check("Cleave in der Nähe: Anzeige zeigt Segen (blau)", _mage_status.get_mode() == "bless")
 	_manager.start_cast(_manager.index_of_id(mage))
 	await wait(0.2)
 	check("Blaue Kugel", _mage(mage)["orb_visible"] and _mage(mage)["blessing"])
@@ -231,8 +232,8 @@ func _check_blessing() -> void:
 	var hp_before := _hp_of(near)
 	await _click()
 	await wait(0.2)
-	var armor := TAP * Balance.get_float("mage_spells.armor.damage_taken_factor")
-	check("armor: Tap zieht nur %.0f statt %.0f ab" % [armor, TAP], is_equal_approx(hp_before - _hp_of(near), armor), "%.1f" % (hp_before - _hp_of(near)))
+	var armor := CLEAVE * Balance.get_float("mage_spells.armor.damage_taken_factor")
+	check("armor: Cleave zieht nur %.0f statt %.0f ab" % [armor, CLEAVE], is_equal_approx(hp_before - _hp_of(near), armor), "%.1f" % (hp_before - _hp_of(near)))
 
 	await wait(Balance.get_float("mage_spells.buff_duration"))
 	check("Segen läuft nach %.0f s ab, Ring weg" % Balance.get_float("mage_spells.buff_duration"), _buff(side) == EnemyManager.Buff.NONE and not _ring(side))
@@ -309,9 +310,10 @@ func _wait_hits(count: int) -> void:
 	check("(Hilfe) %d Gegner-Treffer kamen an" % count, false, "%d" % _hits.size())
 
 
+## Ein Klick als Eingabe-Ereignis (wie die echte Maus). Input.action_press() aus einem Skript meldet
+## "gerade gedrückt" erst einen Takt später, das zählte sonst als zweiter, gemerkter Klick.
 func _click() -> void:
-	Input.action_press("attack")
-	await wait(0.05)
-	Input.action_release("attack")
+	press_action("attack")
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame

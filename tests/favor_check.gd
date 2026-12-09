@@ -24,7 +24,7 @@ var _main: Node
 var _manager: EnemyManager
 var _player: Player
 var _sword: Sword
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _favor: Favor
 var _rig: CameraRig
 var _bar: Control
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_manager = _main.get_node("EnemyManager")
 	_player = _main.get_node("Player")
 	_sword = _player.sword
-	_stamina = _player.stamina
+	_cooldowns = _player.cooldowns
 	_favor = _player.favor
 	_rig = _player.camera_rig
 	_bar = _main.get_node("HUD/FavorBar")
@@ -127,13 +127,11 @@ func _check_overcharge_and_gifts() -> void:
 	_manager.clear()
 	var victim := _spawn_polar(1.4, 0.0)
 	await wait(0.3)
-	Input.action_press("attack")
-	await wait(0.05)
-	Input.action_release("attack")
+	press_action("attack")
 	await wait(0.3)
-	var meat := Balance.get_float("sword.tap.damage") * Balance.get_float("gifts.meat.damage_factor")
+	var meat := Balance.get_float("sword.cleave.damage") * Balance.get_float("gifts.meat.damage_factor")
 	var hp := _manager.get_healths()[_manager.index_of_id(victim)]
-	check("Fleischkeule: Tap macht %.0f statt %.0f" % [meat, Balance.get_float("sword.tap.damage")], is_equal_approx(Balance.get_float("enemies.recruit.hp") - hp, meat), "%.1f" % (Balance.get_float("enemies.recruit.hp") - hp))
+	check("Fleischkeule: Cleave macht %.0f statt %.0f" % [meat, Balance.get_float("sword.cleave.damage")], is_equal_approx(Balance.get_float("enemies.recruit.hp") - hp, meat), "%.1f" % (Balance.get_float("enemies.recruit.hp") - hp))
 	_favor.gift_left = 0.05
 	await wait(0.15)
 	check("Geschenk läuft ab", _favor.gift == Favor.Gift.NONE and _bars.get_gift_line().is_empty())
@@ -141,10 +139,11 @@ func _check_overcharge_and_gifts() -> void:
 	_favor.forced_gift = Favor.Gift.WINE
 	_favor.value = MAX - 0.1
 	_favor.add(1.0)
-	_stamina.current = 20.0
+	_cooldowns.start("rmb", 5.0)
 	await wait(1.0)
-	var wine := Balance.get_float("stamina.regen_per_second") * Balance.get_float("gifts.wine.stamina_regen_factor")
-	check("Wein: Ausdauer lädt %.0f pro Sekunde" % wine, absf(_stamina.current - 20.0 - wine) < 0.5, "+%.1f" % (_stamina.current - 20.0))
+	var wine := 5.0 - Balance.get_float("gifts.wine.cooldown_rate")
+	check("Wein: Abklingzeiten laufen %.0fx so schnell (5 s → nach 1 s noch %.0f s)" % [Balance.get_float("gifts.wine.cooldown_rate"), wine], absf(_cooldowns.time_left("rmb") - wine) < 0.15, "%.2f s" % _cooldowns.time_left("rmb"))
+	_cooldowns.finish("rmb")
 
 	_favor.forced_gift = Favor.Gift.GRAPES
 	_favor.value = MAX - 0.1

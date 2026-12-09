@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2_rig"]
 [ext_resource type="Script" path="res://scripts/player/health.gd" id="3_health"]
-[ext_resource type="Script" path="res://scripts/player/stamina.gd" id="4_stamina"]
+[ext_resource type="Script" path="res://scripts/player/cooldowns.gd" id="4_cooldowns"]
 [ext_resource type="PackedScene" path="res://scenes/player/viewmodel.tscn" id="5_viewmodel"]
 [ext_resource type="Script" path="res://scripts/player/rage.gd" id="6_rage"]
 [ext_resource type="Script" path="res://scripts/player/curses.gd" id="7_curses"]
@@ -21,8 +21,8 @@ script = ExtResource("1_player")
 [node name="Health" type="Node" parent="."]
 script = ExtResource("3_health")
 
-[node name="Stamina" type="Node" parent="."]
-script = ExtResource("4_stamina")
+[node name="Cooldowns" type="Node" parent="."]
+script = ExtResource("4_cooldowns")
 
 [node name="Rage" type="Node" parent="."]
 script = ExtResource("6_rage")

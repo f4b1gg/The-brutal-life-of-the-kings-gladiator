@@ -24,7 +24,7 @@ var _manager: EnemyManager
 var _player: Player
 var _sword: Sword
 var _health: Health
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _rig: CameraRig
 var _threats: Control
 var _sounds: Node
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_player = _main.get_node("Player")
 	_sword = _player.sword
 	_health = _player.health
-	_stamina = _player.stamina
+	_cooldowns = _player.cooldowns
 	_rig = _player.camera_rig
 	_threats = _main.get_node("HUD/ThreatIndicator")
 	_sounds = _main.get_node("AttackWarningSounds")
@@ -145,14 +145,13 @@ func _run() -> void:
 	await _reset_scene()
 	var trio: Array[int] = [_spawn_polar(CONTACT, -35.0), _spawn_polar(CONTACT, 0.0), _spawn_polar(CONTACT, 35.0)]
 	await _wait_windup_left(trio[1], 0.1)
-	var stamina_before := _stamina.current
 	var parries_before := _sword.parries
 	var slowest := await _parry_and_watch_time_scale(0.4)
 	check("3 Schläge gleichzeitig, eine Parade: alle 3 pariert", _sword.parries - parries_before == 3, "%d pariert" % (_sword.parries - parries_before))
 	check("Kein Schaden", is_equal_approx(_health.current, _health.maximum), "%.0f HP" % _health.current)
 	check("Alle 3 betäubt", trio.all(func(t: int) -> bool: return _manager.is_stunned(_manager.index_of_id(t))))
 	check("Hitstop: Spiel friert kurz ein", slowest < 0.5, "Tempo %.2f" % slowest)
-	check("Parade kostet keine Ausdauer", _stamina.current >= stamina_before - 0.01)
+	check("Parade kostet nichts (Rechtsklick und Ulti bleiben bereit)", _cooldowns.is_ready("rmb") and _cooldowns.is_ready("ult"))
 	check("Konterfenster offen, goldener Ring am Fadenkreuz", _sword.get_counter_time() > 0.0 and _indicator.get_state()["counter_visible"])
 	await wait(0.4)
 	check("Betäubte taumeln nur ca. %.1f m zurück (bleiben für den Konter vorne)" % Balance.get_float("parry.knockback"), absf(_distance_to(trio[1]) - CONTACT - Balance.get_float("parry.knockback")) < 0.25, "%.2f m" % _distance_to(trio[1]))
@@ -347,10 +346,11 @@ func _parry_and_watch_time_scale(seconds: float) -> float:
 	return slowest
 
 
+## Ein Klick als Eingabe-Ereignis (wie die echte Maus). Input.action_press() aus einem Skript meldet
+## "gerade gedrückt" erst einen Takt später, das zählte sonst als zweiter, gemerkter Klick.
 func _click() -> void:
-	Input.action_press("attack")
-	await wait(0.05)
-	Input.action_release("attack")
+	press_action("attack")
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 

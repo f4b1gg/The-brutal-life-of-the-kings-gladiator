@@ -38,7 +38,7 @@ extends Node3D
 ## Ein Treffer am Magier oder der Rage-Schrei bricht den Zauber ab.
 ##
 ## Schildträger (M4): wie Rekruten, aber langsamer, härter und seltener (Werte pro Typ in _windups,
-## _recovers, _damages). Sein Frontschild halbiert den Tap von vorne (hit(..., shield_applies)).
+## _recovers, _damages). Sein Frontschild halbiert den Linksklick von vorne (hit(..., shield_applies)).
 ## Er dreht sich nur langsam zum Spieler (_facings), Rückstoß wirkt auf ihn nur halb.
 ## Speerkämpfer (M4, _update_spears): hält 8–12 m Abstand. Steht er dabei im Sichtfeld, senkt er den
 ## Speer (CHARGE_WINDUP, golden), stürmt geradeaus los (CHARGING, lenkt nicht nach, läuft durch die
@@ -293,7 +293,7 @@ func _ready() -> void:
 		angles["charge"] = deg_to_rad(Balance.get_float("enemies.spear_weapon.charge_deg")) if type == Type.SPEAR else angles["rest"]
 		_arm_angles[type] = angles
 	_shield_front_cos = cos(deg_to_rad(Balance.get_float("enemies.shield.front_arc_deg")) * 0.5)
-	_shield_tap_factor = Balance.get_float("enemies.shield.front_tap_factor")
+	_shield_tap_factor = Balance.get_float("enemies.shield.front_lmb_factor")
 	_shield_push_factor = Balance.get_float("enemies.shield.knockback_factor")
 	_shield_turn_speed = deg_to_rad(Balance.get_float("enemies.shield.turn_speed_deg"))
 	_spear_min = Balance.get_float("enemies.spear.keep_distance_min")
@@ -768,7 +768,7 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 
 ## Trifft die Gegner in "indices": Schaden und Rückstoß.
 ## push_origins: ein Punkt für alle oder ein Punkt pro Gegner. Der Rückstoß zeigt von dort weg.
-## shield_applies = true (nur der Tap): Kommt der Treffer von vorne, halbiert der Schild des
+## shield_applies = true (nur der Linksklick von Schwert und Kettenmesser): Kommt der Treffer von vorne, halbiert der Schild des
 ## Schildträgers den Schaden. Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
 func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array, shield_applies: bool = false) -> int:
 	var dead := PackedInt32Array()
@@ -1120,6 +1120,17 @@ func carry(i: int, pos: Vector2) -> void:
 	_positions[i] = pos
 	_knockbacks[i] = Vector2.ZERO
 	_velocities[i] = Vector2.ZERO
+
+
+## Sog (Klingensturm mit der Karte Vortex): Zieht jeden Gegner im Umkreis "radius" um höchstens "step"
+## Meter zu "center", nie näher als "min_distance" (Körper des Spielers).
+func pull(center: Vector2, radius: float, step: float, min_distance: float) -> void:
+	for i in _positions.size():
+		var offset := center - _positions[i]
+		var distance := offset.length()
+		if distance > radius or distance <= min_distance:
+			continue
+		_positions[i] += offset / distance * minf(step, distance - min_distance)
 
 
 ## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind

@@ -1,13 +1,15 @@
 extends "res://tests/check_base.gd"
 ## Check für das Experiment "Rage und Balance" (Zweig experiment/rage-balance, Fabi 2026-12-03):
 ##  - Test-Spielphasen Early/Mid/Late im Pausenmenü (Run startet neu, Gegnerzahl ändert sich, Schaden nicht mehr)
-##  - frühe Balance: Rekrut braucht 5 Taps, ein Konter tötet
+##  - frühe Balance: Rekrut braucht 5 Cleaves, ein Konter tötet
 ##  - Salve oder Lücke: Gegner-Schläge kommen gleichzeitig oder mit mindestens 0,4 s Abstand
 ##  - Konter-Stich: kurzer Ausfallschritt, unverwundbar, tötet in Early
 ##  - Rage: per Taste E ab 20 % HP (Fabi 2026-12-08, kein Ausbruch von selbst), Hinweis in der
 ##    Bildmitte, Schrei, Lebensraub, Tempo, Abklingen, Parade verkürzt es
-##  - Druck: Gegner holen schon beim Heranlaufen aus und schlagen im schnelleren Takt. Aufladen
-##    bremst seit Fabi 2026-12-08 nicht mehr (das Stillstehen vom 2026-12-03 ist wieder raus)
+##  - Rage macht seit Fabi 2026-12-09, vierte Runde die Abklingzeiten schneller (statt Ausdauer) und den
+##    Rechtsklick sofort bereit
+##  - Druck: Gegner holen schon beim Heranlaufen aus und schlagen im schnelleren Takt. Angreifen
+##    bremst nicht (kein Aufladen mehr seit der vierten Runde (2026-12-09))
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/rage_check.tscn
@@ -15,8 +17,8 @@ extends "res://tests/check_base.gd"
 
 var TICK := 1.0 / Engine.physics_ticks_per_second
 var RECRUIT_HP := Balance.get_float("enemies.recruit.hp")
-var TAP := Balance.get_float("sword.tap.damage")
-var CLEAVE_MAX := Balance.get_float("sword.cleave.damage_max")
+var CLEAVE := Balance.get_float("sword.cleave.damage")
+var INTERVAL := Balance.get_float("sword.cleave.interval")
 var GAP := Balance.get_float("enemy_attacks.strike_gap")
 const CONTACT := 0.95 # Meter: so nah stehen die Test-Gegner, sie holen sofort aus
 
@@ -25,7 +27,7 @@ var _manager: EnemyManager
 var _player: Player
 var _sword: Sword
 var _health: Health
-var _stamina: Stamina
+var _cooldowns: Cooldowns
 var _rage: Rage
 var _rig: CameraRig
 var _bars: Control
@@ -43,7 +45,7 @@ func _ready() -> void:
 	_player = _main.get_node("Player")
 	_sword = _player.sword
 	_health = _player.health
-	_stamina = _player.stamina
+	_cooldowns = _player.cooldowns
 	_rage = _player.rage
 	_rig = _player.camera_rig
 	_bars = _main.get_node("HUD/StatusBars")
@@ -72,17 +74,21 @@ func _check_phases() -> void:
 	print("--- Frühe Balance (Phase Early) ---")
 	check("Spiel startet in Phase Early", Settings.phase == "early")
 	check("Early: Gegnerstrom höchstens 8 Gegner", _spawner.max_alive == 8, "%d" % _spawner.max_alive)
-	check("Voller Cleave macht so viel wie ein Tap (%.0f)" % TAP, is_equal_approx(CLEAVE_MAX, TAP))
 	await _reset_scene()
-	_manager.frozen = false # der Tap stößt ihn 0,5 m weg, er soll wieder herankommen
 	var id := _spawn_polar(1.4, 0.0)
-	for k in 4:
+	var spot := _manager.get_positions()[_manager.index_of_id(id)]
+	var needed := ceili(RECRUIT_HP / CLEAVE)
+	for k in needed - 1:
+		await _wait_ready()
+		_manager._positions[_manager.index_of_id(id)] = spot # der Cleave stößt ihn weg: wieder vor den Spieler stellen
 		await _click()
-		await wait(0.45)
-	check("4 Taps: Rekrut lebt noch (%.0f HP)" % (RECRUIT_HP - 4.0 * TAP), is_equal_approx(_hp_of(id), RECRUIT_HP - 4.0 * TAP), "%.0f HP" % _hp_of(id))
+		await wait(INTERVAL * 0.5)
+	await _wait_ready()
+	_manager._positions[_manager.index_of_id(id)] = spot
+	check("%d Cleaves: Rekrut lebt noch (%.0f HP)" % [needed - 1, RECRUIT_HP - (needed - 1) * CLEAVE], is_equal_approx(_hp_of(id), RECRUIT_HP - (needed - 1) * CLEAVE), "%.0f HP" % _hp_of(id))
 	await _click()
 	await wait(0.3)
-	check("5. Tap tötet ihn", _hp_of(id) < 0.0)
+	check("%d. Cleave tötet ihn" % needed, _hp_of(id) < 0.0)
 
 	print("--- Pausenmenü: Phase Late ---")
 	await _reset_scene()
@@ -101,8 +107,8 @@ func _check_phases() -> void:
 	# Gegner nicht härter (das regelt die Welle, ohne Wellen gilt Welle 1).
 	var late_one := _spawn_polar(1.4, 0.0)
 	await _click()
-	await wait(0.5) # Schlag fertig, sonst wird der nächste Klick nur gemerkt
-	check("Late ohne Karten: ein Tap macht weiter %.0f Schaden" % TAP, is_equal_approx(_hp_of(late_one), RECRUIT_HP - TAP), "%.0f HP" % _hp_of(late_one))
+	await wait(INTERVAL) # Schlag fertig, sonst wird der nächste Klick nur gemerkt
+	check("Late ohne Karten: ein Cleave macht weiter %.0f Schaden" % CLEAVE, is_equal_approx(_hp_of(late_one), RECRUIT_HP - CLEAVE), "%.0f HP" % _hp_of(late_one))
 	_manager.clear()
 	var striker := _spawn_polar(CONTACT, 0.0)
 	await _wait_windup_left(striker, 0.05)
@@ -225,7 +231,7 @@ func _check_rage() -> void:
 	press_action("rage")
 	await frames(3)
 	check("21 HP (über 20 %): E löst keine Rage aus, kein Hinweis", _rage.state == Rage.State.READY and not _prompt.get_state()["visible"])
-	_stamina.current = 10.0
+	_cooldowns.start("rmb", 5.0)
 	var near := _spawn_polar(2.0, 0.0)
 	var far := _spawn_polar(6.0, 30.0)
 	var far_before := _distance_to(far)
@@ -238,7 +244,7 @@ func _check_rage() -> void:
 	press_action("rage")
 	await frames(3)
 	check("E drücken: Rage bricht aus, Hinweis weg", _rage.is_active() and _rage.activations == 1 and not _prompt.get_state()["visible"])
-	check("Ausdauer sofort voll", is_equal_approx(_stamina.current, _stamina.maximum), "%.0f" % _stamina.current)
+	check("Rechtsklick sofort bereit (Abklingzeit weg)", _cooldowns.is_ready("rmb"), "%.1f s" % _cooldowns.time_left("rmb"))
 	await wait(0.3)
 	check("Schrei: Gegner in 2 m fliegt ca. 3 m weg und ist betäubt", _distance_to(near) > 4.5 and _manager.is_stunned(_manager.index_of_id(near)), "%.2f m" % _distance_to(near))
 	check("Gegner in 6 m bleibt stehen", absf(_distance_to(far) - far_before) < 0.05)
@@ -251,32 +257,33 @@ func _check_rage() -> void:
 	var before := _health.current
 	await _click()
 	await wait(0.3)
-	var tap_heal := TAP * Balance.get_float("rage.lifesteal.tap")
-	check("Tap heilt %.0f %% des Schadens (+%.0f HP)" % [Balance.get_float("rage.lifesteal.tap") * 100.0, tap_heal], is_equal_approx(_health.current - before, tap_heal), "+%.1f HP" % (_health.current - before))
-	var tap_time := await _measure_tap()
-	var expected_tap := Balance.get_float("sword.tap.interval") / Balance.get_float("rage.attack_speed")
-	check("Schläge %.0f %% schneller (Tap %.2f s)" % [(Balance.get_float("rage.attack_speed") - 1.0) * 100.0, expected_tap], absf(tap_time - expected_tap) < 0.05, "%.2f s" % tap_time)
-	# Überschüssiger Schaden heilt nicht: Rekrut mit 5 HP, Tap macht 20, heilt nur 40 % von 5.
+	var one_heal := CLEAVE * Balance.get_float("rage.lifesteal.cleave")
+	check("Cleave heilt %.0f %% des Schadens (+%.0f HP)" % [Balance.get_float("rage.lifesteal.cleave") * 100.0, one_heal], is_equal_approx(_health.current - before, one_heal), "+%.1f HP" % (_health.current - before))
+	var swing_time := await _measure_swing()
+	var expected_swing := INTERVAL / Balance.get_float("rage.attack_speed")
+	check("Schläge %.0f %% schneller (Cleave %.2f s)" % [(Balance.get_float("rage.attack_speed") - 1.0) * 100.0, expected_swing], absf(swing_time - expected_swing) < 0.05, "%.2f s" % swing_time)
+	var rate := Balance.get_float("rage.cooldown_rate")
+	_cooldowns.start("rmb", 2.0)
+	await wait(0.5)
+	check("Abklingzeiten laufen %.0fx so schnell (2 s → nach 0,5 s noch %.1f s)" % [rate, 2.0 - 0.5 * rate], absf(_cooldowns.time_left("rmb") - (2.0 - 0.5 * rate)) < 0.1, "%.2f s" % _cooldowns.time_left("rmb"))
+	_cooldowns.finish("rmb")
+	# Überschüssiger Schaden heilt nicht: Rekrut mit 5 HP, Cleave macht 20, heilt nur von 5.
 	_manager.clear()
 	var weak := _spawn_polar(1.2, 0.0)
 	_manager.hit(PackedInt32Array([_manager.index_of_id(weak)]), RECRUIT_HP - 5.0, 0.0, PackedVector2Array([Vector2.ZERO]))
 	before = _health.current
 	await _click()
 	await wait(0.3)
-	check("Überschuss zählt nicht: Rekrut mit 5 HP heilt nur +%.0f" % (5.0 * Balance.get_float("rage.lifesteal.tap")), is_equal_approx(_health.current - before, 5.0 * Balance.get_float("rage.lifesteal.tap")), "+%.1f HP" % (_health.current - before))
+	check("Überschuss zählt nicht: Rekrut mit 5 HP heilt nur +%.2f" % (5.0 * Balance.get_float("rage.lifesteal.cleave")), is_equal_approx(_health.current - before, 5.0 * Balance.get_float("rage.lifesteal.cleave")), "+%.2f HP" % (_health.current - before))
 	_manager.clear()
-	await wait(0.2) # letzter Schlag fertig, sonst wird LMB nur gemerkt und das Laden beginnt später
+	await _wait_ready() # letzter Schlag fertig, sonst wird LMB nur gemerkt
 	var trio: Array[int] = []
 	for angle in [-40.0, 0.0, 40.0]:
 		trio.append(_spawn_polar(2.5, angle))
 	before = _health.current
-	var full_hold := Balance.get_float("sword.cleave.full_hold") * Balance.get_float("rage.charge_factor")
-	Input.action_press("attack")
-	await wait(full_hold + 0.04)
-	check("Cleave lädt schneller: nach %.2f s voll (sonst %.1f s)" % [full_hold, Balance.get_float("sword.cleave.full_hold")], _indicator.get_state()["charge_full"])
-	Input.action_release("attack")
+	await _click()
 	await wait(0.3)
-	var cleave_heal := 3.0 * CLEAVE_MAX * Balance.get_float("rage.lifesteal.cleave")
+	var cleave_heal := 3.0 * CLEAVE * Balance.get_float("rage.lifesteal.cleave")
 	check("Cleave heilt %.0f %% pro getroffenem Gegner (3 Gegner: +%.0f HP)" % [Balance.get_float("rage.lifesteal.cleave") * 100.0, cleave_heal], is_equal_approx(_health.current - before, cleave_heal), "+%.1f HP" % (_health.current - before))
 	_manager.clear()
 	Input.action_press("move_forward")
@@ -296,9 +303,12 @@ func _check_rage() -> void:
 	await _click()
 	await wait(0.3)
 	check("Kein Lebensraub mehr", is_equal_approx(_health.current, before) and _hp_of(calm) < RECRUIT_HP)
-	await wait(0.2) # Schlag fertig
-	var normal_tap := await _measure_tap()
-	check("Schläge wieder normal schnell (%.2f s)" % Balance.get_float("sword.tap.interval"), absf(normal_tap - Balance.get_float("sword.tap.interval")) < 0.05, "%.2f s" % normal_tap)
+	var normal_swing := await _measure_swing()
+	check("Schläge wieder normal schnell (%.2f s)" % INTERVAL, absf(normal_swing - INTERVAL) < 0.05, "%.2f s" % normal_swing)
+	_cooldowns.start("rmb", 2.0)
+	await wait(0.5)
+	check("Abklingzeiten wieder normal schnell", absf(_cooldowns.time_left("rmb") - 1.5) < 0.1, "%.2f s" % _cooldowns.time_left("rmb"))
+	_cooldowns.finish("rmb")
 	_manager.clear()
 	_rage.time_left = 20.0
 	var attacker := _spawn_polar(CONTACT, 0.0)
@@ -374,43 +384,26 @@ func _screenshots() -> void:
 # --- Druck: Aufladen im Stand, Gegner greifen früher und schneller an ---
 
 func _check_pressure() -> void:
-	print("--- Aufladen im Laufen (Fabi 2026-12-08: kein Stillstehen mehr) ---")
+	print("--- Angreifen im Laufen (kein Aufladen, kein Stillstehen) ---")
 	await _reset_scene()
 	var walk := Balance.get_float("player.walk_speed")
-	var show_after := Balance.get_float("sword.cleave.show_charge_after")
 	Input.action_press("move_forward")
 	await wait(0.3)
 	check("Normal laufen (%.1f m/s)" % walk, absf(_flat_speed() - walk) < 0.2, "%.2f m/s" % _flat_speed())
 	Input.action_press("attack")
-	await wait(show_after * 0.5)
-	check("Tap im Laufen: man bleibt in Bewegung", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
-	await wait(show_after + 0.2)
-	check("Cleave aufladen: er läuft mit vollem Tempo weiter", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	await wait(INTERVAL * 0.5)
+	check("Cleave im Laufen: man bleibt in Bewegung", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
+	await wait(INTERVAL * 2.0)
+	check("LMB halten (Dauerangriff): er läuft mit vollem Tempo weiter", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
 	Input.action_release("attack")
-	await wait(0.7)
-	check("Nach dem Cleave läuft er weiter", _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
-	_stamina.current = 0.0
-	Input.action_press("attack")
-	await wait(show_after + 0.3)
-	check("Ohne Ausdauer für den Cleave: LMB halten bremst nicht", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
-	# Bug (Fabi 2026-12-05): Ohne Ausdauer im Laufen vorladen, dann stand man voll geladen da.
-	# (Dabei nicht weiterlaufen, sonst steht der Spieler danach an der Mauer und der Dash prallt ab.)
 	Input.action_release("move_forward")
-	await wait(1.0)
-	_stamina.current = _stamina.maximum
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	check("Ohne Ausdauer lädt nichts vor: Reicht sie, beginnt das Laden erst jetzt", _sword.get_charge_time() < show_after + 0.1, "%.2f s geladen" % _sword.get_charge_time())
+	await _wait_ready()
+	_player.global_position = Vector3(0.0, _player.global_position.y, 0.0) # zurück zur Mitte, sonst prallt der Dash an der Mauer ab
 	Input.action_press("move_forward")
-	Input.action_release("attack")
-	await wait(0.6)
-	_stamina.current = _stamina.maximum
-	Input.action_press("thrust")
-	await wait(Balance.get_float("sword.thrust.show_charge_after") + 0.2)
-	check("Stoß aufladen: er läuft mit vollem Tempo weiter", not _sword.is_charge_rooted() and _flat_speed() > walk * 0.9, "%.2f m/s" % _flat_speed())
-	Input.action_release("thrust")
+	await wait(0.3)
+	press_action("thrust")
 	await wait(0.1)
-	check("Loslassen: der Stoß-Dash reißt ihn trotzdem nach vorne", _flat_speed() > walk, "%.2f m/s" % _flat_speed())
+	check("RMB im Laufen: der Stoß-Dash reißt ihn nach vorne", _flat_speed() > walk, "%.2f m/s" % _flat_speed())
 	Input.action_release("move_forward")
 	await wait(0.6)
 
@@ -494,21 +487,30 @@ func _parry() -> void:
 	await get_tree().physics_frame
 
 
+## Ein Klick als Eingabe-Ereignis (wie die echte Maus). Input.action_press() aus einem Skript meldet
+## "gerade gedrückt" erst einen Takt später, das zählte sonst als zweiter, gemerkter Klick.
 func _click() -> void:
-	Input.action_press("attack")
-	await wait(0.05)
-	Input.action_release("attack")
+	press_action("attack")
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
 
-## Dauer eines Tap-Schlags: vom Loslassen bis das Schwert wieder bereit ist.
-func _measure_tap() -> float:
-	Input.action_press("attack")
-	await get_tree().physics_frame
-	Input.action_release("attack")
-	await get_tree().physics_frame
+## Wartet, bis das Schwert bereit ist (höchstens 2 s).
+func _wait_ready() -> void:
 	var time := 0.0
+	while _sword.get_state() != Sword.State.READY and time < 2.0:
+		await get_tree().physics_frame
+		time += TICK
+
+
+## Dauer eines Cleaves: vom Klick bis das Schwert wieder bereit ist.
+func _measure_swing() -> float:
+	await _wait_ready()
+	press_action("attack")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var time := TICK
 	while _sword.get_state() != Sword.State.READY and time < 2.0:
 		await get_tree().physics_frame
 		time += TICK

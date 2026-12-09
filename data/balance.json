@@ -13,41 +13,33 @@
     "max_hp": 100.0
   },
 
-  "stamina": {
-    "max": 100.0,
-    "regen_per_second": 8.0
+  "cooldowns": {
+    "_hinweis": "Abklingzeiten statt Ausdauer (Fabi 2026-12-09, vierte Runde): Der Linksklick hat keine Abklingzeit (ihn bremst nur seine eigene Dauer), Rechtsklick und Ulti (Taste Q) schon. Die Zeiten stehen pro Waffe unter <waffe>.<rmb>.cooldown und <waffe>.ult.cooldown. input_buffer: Ein Klick (oder Q), der so viele Sekunden zu früh kommt (Abklingzeit noch nicht ganz um, Schlag läuft noch, Waffe fliegt noch), wird gemerkt und dann ausgeführt. Die Karte Cooldown Reduction kürzt alle Abklingzeiten.",
+    "input_buffer": 0.4
   },
 
   "sword": {
-    "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft.",
-    "_laden": "charge_move_factor: Laufgeschwindigkeit, solange ein Cleave oder Stoß sichtbar aufgeladen wird (0 = stehen, 1 = normal). Fabi 2026-12-03 wollte stehen bleiben (0), seit 2026-12-08 wieder frei laufen (1): Stehen zerstört das Spielgefühl. Tap und kurz getippter Stoß sind nie betroffen.",
-    "charge_move_factor": 1.0,
-    "counter": { "_hinweis": "LMB im Konterfenster nach einer Parade: Stich in den nächsten betäubten Gegner vorne (Fabi 2026-12-03). Der Gladiator macht dabei einen kurzen Ausfallschritt zu ihm hin (höchstens lunge_max Meter, nie weiter als bis an seinen Körper) und ist während des ganzen Konters unverwundbar. 100 = 5 Taps, tötet in der frühen Phase einen Rekruten. Damit lohnt sich die Parade.", "damage": 100.0, "reach": 2.5, "arc_deg": 120.0, "duration": 0.4, "hit_time": 0.14, "knockback": 1.5, "lunge_max": 1.2, "lunge_speed": 14.0 },
-    "tap": { "damage": 20.0, "reach": 1.8, "arc_deg": 90.0, "interval": 0.45, "hit_time": 0.15, "knockback": 0.5 },
-    "cleave": {
-      "min_hold": 0.6, "full_hold": 1.2,
-      "damage_min": 12.0, "damage_max": 20.0,
-      "radius_min": 3.0, "radius_max": 4.5,
-      "arc_deg": 150.0, "stamina_cost": 30.0,
-      "show_charge_after": 0.12, "hit_time": 0.11, "duration": 0.5, "knockback": 2.5
-    },
+    "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft. Seit Fabi 2026-12-09, vierte Runde: kein Tap, kein Aufladen, keine Ausdauer. LMB = Cleave mit voller Kraft sofort beim Klicken (halten = Dauerangriff, alle interval Sekunden ein Schlag), RMB = Stoß-Dash mit Abklingzeit, Q = Ulti Klingensturm.",
+    "counter": { "_hinweis": "LMB im Konterfenster nach einer Parade: Stich in den nächsten betäubten Gegner vorne (Fabi 2026-12-03). Der Gladiator macht dabei einen kurzen Ausfallschritt zu ihm hin (höchstens lunge_max Meter, nie weiter als bis an seinen Körper) und ist während des ganzen Konters unverwundbar. 100 tötet in der frühen Phase einen Rekruten. Damit lohnt sich die Parade.", "damage": 100.0, "reach": 2.5, "arc_deg": 120.0, "duration": 0.4, "hit_time": 0.14, "knockback": 1.5, "lunge_max": 1.2, "lunge_speed": 14.0 },
+    "cleave": { "_hinweis": "LMB: trifft alle im Bogen arc_deg vorne bis radius Meter (Karte Cleave Radius +). Karte Attack Speed macht interval kürzer.", "damage": 20.0, "radius": 4.0, "arc_deg": 150.0, "interval": 0.55, "hit_time": 0.11, "knockback": 1.5 },
     "thrust": {
-      "_hinweis": "RMB = Stoß-Dash (Fabi 2026-12-02, Vorbild Langschwert in The Finals). RMB halten lädt auf, Loslassen = Stich nach vorne, die Wucht reißt den Gladiator mit. Tippen geht immer, kostet gleich viel Ausdauer, ist aber kürzer und schwächer. Hält am ersten Gegner auf dem Weg an und trifft nur ihn. Keine Unverwundbarkeit, keine Abklingzeit (Fabi 2026-12-02: alles hängt an der Ausdauer, Stöße dürfen gespammt werden). hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
-      "full_hold": 0.8, "show_charge_after": 0.12,
-      "distance_min": 2.5, "distance_max": 7.0, "speed": 28.0,
-      "damage_min": 15.0, "damage_max": 35.0,
-      "hit_reach": 0.4, "hit_arc_deg": 70.0, "knockback": 1.0,
-      "stamina_cost": 20.0, "recover_time": 0.18
+      "_hinweis": "RMB = Stoß-Dash durch die Menge (Fabi 2026-12-09, vierte Runde: das Schwert bleibt eine Flächenwaffe, vorher Verwandlungs-Karte Piercing Thrust). Geht sofort beim Drücken los, fliegt distance Meter mit speed m/s und trifft jeden Gegner auf der Bahn einmal (damage, schiebt ihn side_push Meter zur Seite, sonst schiebt man ihn vor sich her). Danach cooldown Sekunden Abklingzeit (Karte Thrust Cooldown −20 % pro Stufe, auf Höchststufe 0: dann ist der Stoß ein Ausweichen ohne Pause). Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
+      "distance": 7.0, "speed": 28.0, "damage": 35.0,
+      "hit_reach": 0.4, "hit_arc_deg": 70.0, "side_push": 0.6,
+      "cooldown": 2.5, "recover_time": 0.18
+    },
+    "ult": {
+      "_hinweis": "Q = Klingensturm (Fabi 2026-12-09, vierte Runde). Phase 1: spin_time Sekunden wirbeln (Karte Bladestorm Duration +), alle tick Sekunden bekommt jeder Gegner im Umkreis radius tick_damage Schaden und knockback Meter Rückstoß (klein, damit er im Wirbel bleibt). Laufen geht dabei normal. Phase 2: Abschluss-Schlag mit Schockwelle (slam_radius, slam_damage, slam_knockback), danach slam_recover Sekunden. Karte Bladestorm Damage gilt für beides. Während der ganzen Ulti unverwundbar.",
+      "cooldown": 30.0, "spin_time": 2.5, "tick": 0.25, "radius": 3.5, "tick_damage": 12.0, "knockback": 0.15,
+      "slam_radius": 6.0, "slam_damage": 50.0, "slam_knockback": 3.0, "slam_recover": 0.35
     }
   },
 
   "weapons": {
-    "_hinweis": "Waffenwahl vor jedem Run (Fabi 2026-12-08, vorgezogen aus v0.2, KONZEPT §12 #24). Ids = waffe_tag in data/upgrades.csv. Parade, Konter (Werte unter sword.counter), Ausdauer und Rage gelten für alle Waffen. Jede Waffe hat drei Abschnitte: Tap (LMB kurz, kostenlos), Laden (LMB halten) und RMB (halten = aufladen).",
+    "_hinweis": "Waffenwahl vor jedem Run (Fabi 2026-12-08, vorgezogen aus v0.2, KONZEPT §12 #24). Ids = waffe_tag in data/upgrades.csv. Parade, Konter (Werte unter sword.counter), Abklingzeiten und Rage gelten für alle Waffen. Seit Fabi 2026-12-09, vierte Runde hat jede Waffe drei Abschnitte: LMB (Hauptangriff, sofort, halten = Dauerangriff), RMB (Bewegung, Abklingzeit) und ult (Taste Q, lange Abklingzeit, zwei Phasen).",
     "order": ["schwert", "schild", "kette"],
     "default": "schwert",
     "select_input_delay": 0.3,
-    "away_click_buffer": 0.3,
-    "_away_click_buffer": "Klick, solange Schild oder Messer noch fliegt: Kommt die Waffe innerhalb dieser Sekunden zurück, wird der Klick dann ausgeführt (flüssiges Dauerklicken mit dem Schnellwurf).",
     "_auswahl": "Waffenwahl-Bildschirm: Aussehen wie die Level-up-Karten (level_up.*), dazu Größe und Farbe pro Waffe. last_color = Markierung der zuletzt gewählten Waffe (Enter).",
     "card_width_px": 320.0,
     "card_height_px": 340.0,
@@ -59,60 +51,55 @@
   },
 
   "shield": {
-    "_hinweis": "Rundschild (KONZEPT §12 #9): Kontrolle statt Schaden. Tap = Schildschlag (Einzelziel, starker Rückstoß). LMB halten = Schildwurf: fliegt geradeaus bis range, kehrt dann zum Spieler zurück (wohin er inzwischen gelaufen ist) und trifft jeden Gegner auf dem Hin- und auf dem Rückweg je einmal. Solange der Schild fliegt: kein Schildschlag, keine Parade, kein Ansturm. RMB = Schildansturm: Dash weiter als beim Schwert, hält nicht an, schiebt jeden Gegner auf dem Weg beiseite und betäubt ihn (aufgeladen länger). Parade mit Schild: Parierfenster ×parry_window_factor.",
+    "_hinweis": "Rundschild (KONZEPT §12 #9): Kontrolle statt Schaden. Seit Fabi 2026-12-09, vierte Runde kein Schildschlag (Tap) und kein Aufladen mehr. LMB = Schildwurf: geht sofort los, fliegt geradeaus bis range (Karte Shield Throw Range +), kehrt zum Spieler zurück (wohin er inzwischen gelaufen ist) und trifft jeden Gegner auf dem Hin- und auf dem Rückweg je einmal. Fabi 2026-12-09, vierte Runde: fliegt und kommt viel schneller zurück als vorher (speed 20 → 40), dafür weniger Schaden pro Treffer. Solange der Schild fliegt: keine Parade, kein Ansturm. RMB = Schildansturm mit Abklingzeit: Dash, hält nicht an, schiebt jeden Gegner auf dem Weg beiseite und betäubt ihn stun Sekunden. Q = Ulti Schildbeben. Parade mit Schild: Parierfenster ×parry_window_factor.",
     "parry_window_factor": 1.4,
-    "bash": { "damage": 16.0, "reach": 1.9, "arc_deg": 80.0, "interval": 0.5, "hit_time": 0.12, "knockback": 1.3 },
     "throw": {
-      "min_hold": 0.4, "full_hold": 1.0, "show_charge_after": 0.12, "stamina_cost": 25.0,
-      "damage_min": 14.0, "damage_max": 24.0, "range_min": 7.0, "range_max": 13.0,
-      "speed": 20.0, "return_speed": 22.0, "width": 0.55, "height": 1.3, "knockback": 0.8,
-      "catch_distance": 1.0, "max_flight": 3.5, "duration": 0.3, "release_time": 0.12
+      "damage": 12.0, "range": 12.0,
+      "speed": 40.0, "return_speed": 45.0, "width": 0.55, "height": 1.3, "knockback": 0.8,
+      "catch_distance": 1.0, "max_flight": 2.0, "duration": 0.2, "release_time": 0.07
     },
     "charge": {
-      "full_hold": 0.8, "show_charge_after": 0.12, "stamina_cost": 25.0,
-      "distance_min": 4.0, "distance_max": 10.0, "speed": 22.0,
-      "damage_min": 6.0, "damage_max": 12.0, "stun_min": 0.6, "stun_max": 1.5,
-      "hit_reach": 0.5, "arc_deg": 160.0, "knockback": 2.2, "recover_time": 0.2
+      "distance": 10.0, "speed": 24.0, "damage": 12.0, "stun": 1.5,
+      "hit_reach": 0.5, "arc_deg": 160.0, "knockback": 2.2, "cooldown": 3.0, "recover_time": 0.2
+    },
+    "ult": {
+      "_hinweis": "Q = Schildbeben (Fabi 2026-12-09, vierte Runde). Phase 1: Der Gladiator schlägt den Schild auf den Boden (Treffer nach hit_time, so lange slam_time unverwundbar): jeder Gegner im Umkreis radius (Karte Quake Radius +) bekommt damage Schaden, wird knockback Meter weggestoßen und stun Sekunden betäubt. Phase 2: Der Schild fliegt von selbst von betäubtem Gegner zu betäubtem Gegner (die nächsten zuerst, höchstens targets, Flug mit storm_speed m/s), jeder bekommt storm_damage Schaden, dann kommt er zurück. Karte Quake Damage gilt für beides.",
+      "cooldown": 30.0, "slam_time": 0.3, "hit_time": 0.15, "radius": 7.0, "damage": 25.0, "knockback": 1.0, "stun": 2.5,
+      "targets": 8, "storm_speed": 50.0, "storm_damage": 35.0
     }
   },
 
   "knife": {
-    "_hinweis": "Kettenmesser (VISION §4, Review §6): Fernkampf und Beweglichkeit. Seit Fabi 2026-12-09: Tap = Schnellwurf (Fernangriff, kostenlos): das Messer fliegt sehr schnell geradeaus bis range, trifft den ersten Gegner auf der Linie und wird sofort von der Kette zurückgerissen. So macht man Gegner aus der Ferne schwach und zieht sich dann mit RMB zu ihnen. LMB halten = schwerer Wurf: lädt schneller als früher, durchbohrt die ersten pierce Gegner (seit Fabi 2026-12-09 dritte Runde: 99 = alle auf der Linie, Gegner in eine Reihe kiten), kostet Ausdauer. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b). Fabi 2026-12-09 (dritte Runde): Das Messer war gegen große Wellen zu schwach. Kettenzug und schwerer Wurf machen mehr Schaden: Schon mit einer Karte Chain Pull Damage tötet ein voller Zug einen Rekruten (100 HP), Magier und Speerkämpfer sterben schon ohne Karte. Der schwere Wurf bleibt stärker als der Zug. animation_time = Dauer der Wurf-Bewegung beim Kettenzug.",
-    "tap": {
-      "damage": 14.0, "range": 14.0, "speed": 80.0, "return_speed": 100.0, "width": 0.35,
-      "interval": 0.3, "hit_time": 0.05, "knockback": 0.25
-    },
+    "_hinweis": "Kettenmesser (VISION §4, Review §6): Einzelziel und Beweglichkeit. Seit Fabi 2026-12-09, vierte Runde kein Schnellwurf (Tap) und kein Aufladen mehr. LMB = Messerwurf: geht sofort los, fliegt geradeaus bis range und durchbohrt jeden Gegner auf der Linie (pierce, Gegner in eine Reihe kiten), dann holt die Kette es zurück. RMB = Kettenzug mit Abklingzeit: Ziel = Gegner nahe am Fadenkreuz bis range Meter (Karte Chain Range +). Das Messer hakt sich fast sofort ein (hook_speed) und die Kette zieht den Gladiator fast wie ein Teleport zu ihm (speed, Fabi 2026-12-09, vierte Runde: vorher nur mit der Karte Blink Chain). Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage. Stirbt das Ziel, ist der Kettenzug sofort wieder bereit (von Gegner zu Gegner). Kein Ziel = Fehlwurf, dann nur miss_cooldown Sekunden. Keine Unverwundbarkeit (Review §6b). Ein Wurf (30) und ein Zug (70) töten einen Rekruten (100). animation_time = Dauer der Wurf-Bewegung beim Kettenzug. Q = Ulti Todesreigen.",
     "throw": {
-      "min_hold": 0.25, "full_hold": 0.55, "show_charge_after": 0.12, "stamina_cost": 20.0,
-      "damage_min": 30.0, "damage_max": 75.0, "range": 18.0, "speed": 70.0, "return_speed": 100.0,
+      "damage": 30.0, "range": 16.0, "speed": 90.0, "return_speed": 120.0,
       "width": 0.35, "height": 1.5, "pierce": 99, "knockback": 0.6, "duration": 0.16, "release_time": 0.04
     },
     "pull": {
-      "full_hold": 0.4, "show_charge_after": 0.1, "stamina_cost": 20.0,
-      "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 110.0, "speed": 45.0,
-      "damage_min": 25.0, "damage_max": 70.0, "line_damage": 12.0, "line_width": 0.5,
-      "kill_refund": 1.0, "knockback": 0.6, "recover_time": 0.06, "animation_time": 0.22
+      "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 400.0, "speed": 140.0,
+      "damage": 70.0, "line_damage": 12.0, "line_width": 0.5,
+      "knockback": 0.6, "cooldown": 2.0, "miss_cooldown": 0.5, "recover_time": 0.05, "animation_time": 0.12
+    },
+    "ult": {
+      "_hinweis": "Q = Todesreigen (Fabi 2026-12-09, vierte Runde). Phase 1 (mark_time Sekunden): Die targets Gegner am nächsten am Fadenkreuz (bis range Meter, im Bogen aim_arc_deg, Karte Death Dance Targets +) werden markiert und bleiben mark_stun Sekunden betäubt stehen. Phase 2: Die Kette zieht den Gladiator von Ziel zu Ziel (Tempo wie beim Kettenzug), jedes Ziel bekommt damage Schaden (Karte Death Dance Damage +). Die ganze Zeit unverwundbar. Ohne Ziel in Reichweite geht die Ulti nicht los (die Abklingzeit bleibt bereit).",
+      "cooldown": 30.0, "range": 25.0, "aim_arc_deg": 120.0, "targets": 6, "mark_time": 0.25, "mark_stun": 3.0, "damage": 120.0
     }
   },
 
-  "charge_cards": {
-    "_hinweis": "Lade-Karten (Fabi 2026-12-09, dritte Runde: gegen Ende soll sich Laden wie ein längeres Klicken anfühlen, nicht wie Halten). LMB: pro Waffe eine Karte, die das Laden schneller macht (cleave_charge, shield_throw_charge, knife_throw_charge). Ein Klick kürzer als tap_guard Sekunden bleibt immer ein Tap. RMB: pro Waffe eine Karte, die die Ladezeit kürzt (thrust_charge, shield_charge_charge, chain_charge), auf Höchststufe geht der RMB sofort beim Drücken los, wie ein Ausweichen.",
-    "tap_guard": 0.18
-  },
-
   "transforms": {
-    "_hinweis": "Verwandlungs-Karten (Fabi 2026-12-09, KONZEPT §12 #27): Karten, die die Funktionsweise einer Fähigkeit ändern (Stufe max. 1, Kategorie verhalten in upgrades.csv). Die Zahlen in den Kartentexten ({targets} usw.) kommen von hier.",
-    "_schild": "shield_ricochet: Der Schildwurf springt beim ersten getroffenen Gegner zum nächsten noch nicht getroffenen (höchstens radius Meter weiter, Flug mit speed m/s), bis targets Ziele getroffen sind, dann fliegt er zurück. shield_bulldozer: Der Schildansturm schiebt die Gegner vor sich her (direkt vor dem Spieler, Abstand carry_gap, seitlich höchstens carry_width Meter neben der Bahn) statt zur Seite. Am Ende des Ansturms fliegen sie fling Meter weg, bekommen end_damage Schaden und die normale Betäubung.",
-    "shield_ricochet": { "targets": 5, "radius": 8.0, "speed": 28.0 },
-    "shield_bulldozer": { "carry_gap": 0.15, "carry_width": 1.0, "fling": 4.0, "end_damage": 20.0 },
-    "_schwert": "sword_leap (Sprungschlag, KONZEPT §3): Ein voll aufgeladener Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance Meter, Flug mindestens min_time Sekunden) mit Schockwelle bei der Landung (radius, damage mal Karte Cleave Damage, Rückstoß knockback). sword_pierce: Der Stoß hält nicht mehr am ersten Gegner an, jeder Gegner auf der Bahn wird einmal getroffen und side_push Meter zur Seite geschoben.",
-    "sword_leap": { "max_distance": 6.0, "speed": 9.0, "min_time": 0.4, "radius": 4.0, "damage": 40.0, "knockback": 2.0, "recover_time": 0.2, "ring_time": 0.3 },
-    "sword_pierce": { "side_push": 0.6 },
-    "_messer": "knife_fan: Der Schnellwurf wirft knives Messer im Fächer (je angle_deg Grad auseinander). Die Messer an der Seite haben keine Kette, verschwinden nach dem Treffer und machen side_damage_factor des Schadens. knife_chain: Tötet der Kettenzug sein Ziel, springt die Kette sofort zum nächsten Gegner (am nächsten am Fadenkreuz, im Bogen aim_arc_deg, in Reichweite des Kettenzugs), höchstens jumps Mal, ohne Ausdauer, mit dem Schaden des ersten Zugs.",
+    "_hinweis": "Verwandlungs-Karten (Fabi 2026-12-09, KONZEPT §12 #27): Karten, die die Funktionsweise einer Fähigkeit ändern (Stufe max. 1, Kategorie verhalten in upgrades.csv). Seit Fabi 2026-12-09, vierte Runde hat jede Waffe drei: eine für LMB, eine für RMB, eine für die Ulti. Die Zahlen in den Kartentexten ({targets} usw.) kommen von hier.",
+    "_schild": "shield_ricochet: Der Schildwurf springt beim ersten getroffenen Gegner zum nächsten noch nicht getroffenen (höchstens radius Meter weiter, Flug mit speed m/s), bis targets Ziele getroffen sind, dann fliegt er zurück. shield_bulldozer: Der Schildansturm schiebt die Gegner vor sich her (direkt vor dem Spieler, Abstand carry_gap, seitlich höchstens carry_width Meter neben der Bahn) statt zur Seite. Am Ende des Ansturms fliegen sie fling Meter weg, bekommen end_damage Schaden und sind end_stun Sekunden betäubt (Fabi 2026-12-09, vierte Runde: damit sie nach dem Ansturm nicht sofort zuschlagen, Zeit für einen Schildwurf hinterher). shield_aftershock (Nachbeben): Das Schildbeben bebt aftershocks weitere Male im Abstand von interval Sekunden um den Gladiator, jedes Mal damage_factor des Beben-Schadens und neue Betäubung.",
+    "shield_ricochet": { "targets": 5, "radius": 8.0, "speed": 45.0 },
+    "shield_bulldozer": { "carry_gap": 0.15, "carry_width": 1.0, "fling": 2.5, "end_damage": 20.0, "end_stun": 2.0 },
+    "shield_aftershock": { "aftershocks": 2, "interval": 1.0, "damage_factor": 0.6 },
+    "_schwert": "sword_leap (Sprungschlag, KONZEPT §3): Jeder Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance Meter, Flug mindestens min_time Sekunden) mit Schockwelle bei der Landung (radius, damage mal Karte Cleave Damage, Rückstoß knockback). sword_whirl (Wirbelstoß, Fabi 2026-12-09, vierte Runde, ersetzt Piercing Thrust, das jetzt Grundregel ist): Am Ende des Stoß-Dashs dreht sich der Gladiator einmal um sich selbst, jeder Gegner im Umkreis radius bekommt damage_factor × Stoß-Schaden und knockback Meter Rückstoß. sword_vortex (Sog): Während des Klingensturms werden Gegner im Umkreis radius mit pull_speed m/s zum Gladiator gezogen, damit der Abschluss-Schlag alle erwischt.",
+    "sword_leap": { "max_distance": 6.0, "speed": 9.0, "min_time": 0.4, "radius": 4.0, "damage": 40.0, "knockback": 2.0, "recover_time": 0.2 },
+    "sword_whirl": { "radius": 3.5, "damage_factor": 1.0, "knockback": 1.5 },
+    "sword_vortex": { "radius": 9.0, "pull_speed": 5.0 },
+    "_messer": "knife_fan: Der Messerwurf wirft knives Messer im Fächer (je angle_deg Grad auseinander). Die Messer an der Seite haben keine Kette, verschwinden nach dem ersten Treffer und machen side_damage_factor des Schadens. knife_chain: Tötet der Kettenzug sein Ziel, springt die Kette sofort zum nächsten Gegner (am nächsten am Fadenkreuz, im Bogen aim_arc_deg, in Reichweite des Kettenzugs), höchstens jumps Mal, mit dem Schaden des ersten Zugs. knife_endless (Endloser Reigen): Jeder Kill im Todesreigen markiert sofort den nächsten Gegner (am nächsten zum Gladiator, höchstens radius Meter), bis zu max_total Ziele insgesamt.",
     "knife_fan": { "knives": 3, "angle_deg": 12.0, "side_damage_factor": 0.7 },
     "knife_chain": { "jumps": 3, "aim_arc_deg": 70.0 },
-    "_blink": "knife_blink (Fabi 2026-12-09, dritte Runde: von Gegner zu Gegner teleportieren): RMB ist immer sofort voll aufgeladen, der Haken fliegt mit hook_speed, der Zug mit pull_speed (fast wie ein Teleport), Reichweite + extra_range Meter. Die Ausdauer kommt beim Kill wie immer zurück.",
-    "knife_blink": { "hook_speed": 400.0, "pull_speed": 140.0, "extra_range": 8.0 }
+    "knife_endless": { "radius": 12.0, "max_total": 20 }
   },
 
   "enemy_attacks": {
@@ -148,10 +135,10 @@
     "fury": { "damage_factor": 1.5 },
     "haste": { "recover_factor": 0.5, "speed_factor": 1.25 },
     "armor": { "damage_taken_factor": 0.6 },
-    "_fluch": "Flüche auf den Spieler (zufällig einer pro Zauber, ein neuer Fluch derselben Art startet die Zeit neu). burn: damage_per_second Schaden über Zeit (kann das Leben unter die Rage-Schwelle drücken, dann geht E). slow: Laufen ×move_factor (der Stoß-Dash bleibt schnell, damit kann man fliehen). exhaust: Ausdauer lädt ×stamina_regen_factor (wer wegrennt, lädt nicht auf).",
+    "_fluch": "Flüche auf den Spieler (zufällig einer pro Zauber, ein neuer Fluch derselben Art startet die Zeit neu). burn: damage_per_second Schaden über Zeit (kann das Leben unter die Rage-Schwelle drücken, dann geht E). slow: Laufen ×move_factor (der Stoß-Dash bleibt schnell, damit kann man fliehen). exhaust: Abklingzeiten laufen ×cooldown_rate (Fabi 2026-12-09, vierte Runde, vorher: Ausdauer lädt nicht).",
     "burn": { "duration": 5.0, "damage_per_second": 3.0 },
     "slow": { "duration": 4.0, "move_factor": 0.6 },
-    "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 },
+    "exhaust": { "duration": 6.0, "cooldown_rate": 0.4 },
     "_fernzauber": "Fabi 2026-12-09: Steht der Spieler nicht im Nahkampf, flucht ein Magier nicht immer. Erst ward (Schutzschild): Gibt es einen anderen Magier ohne Schild, legt er mit Chance chance einen Schild auf ihn (duration s, blaue Blase). Treffer aus der Ferne (weiter als melee_radius vom Spieler) machen nur damage_taken_factor Schaden, nach break_hits Fern-Treffern platzt der Schild. Ein Treffer aus der Nähe (z. B. Kettenzug, Schwert) geht voll durch und lässt ihn platzen. Damit kann man Magier mit dem Messer nicht einfach aus der Ferne wegschießen. Dann sprint: Mit Chance chance bekommen die count Rekruten am nächsten am Magier, die weiter als min_player_distance vom Spieler weg sind, einen Sprint-Segen (Laufen ×speed_factor für duration s). Sonst ein Fluch.",
     "ward": { "chance": 0.35, "duration": 10.0, "damage_taken_factor": 0.35, "break_hits": 3 },
     "sprint": { "chance": 0.35, "count": 3, "duration": 4.0, "speed_factor": 2.2, "min_player_distance": 6.0 },
@@ -174,9 +161,9 @@
   },
 
   "gifts": {
-    "_hinweis": "Belohnung bei voller Überladung der Gunst (KONZEPT §3 Geschenke, vereinfacht: wirkt sofort für duration Sekunden, Wurf in die Arena und Aufheben kommen später in M6). Zufällig eins: wine (Weinschlauch) = Ausdauer lädt ×stamina_regen_factor, meat (Fleischkeule) = Schaden ×damage_factor, grapes (Trauben) = Parierfenster ×parry_window_factor.",
+    "_hinweis": "Belohnung bei voller Überladung der Gunst (KONZEPT §3 Geschenke, vereinfacht: wirkt sofort für duration Sekunden, Wurf in die Arena und Aufheben kommen später in M6). Zufällig eins: wine (Weinschlauch) = Abklingzeiten laufen ×cooldown_rate (vorher Ausdauer), meat (Fleischkeule) = Schaden ×damage_factor, grapes (Trauben) = Parierfenster ×parry_window_factor.",
     "duration": 12.0,
-    "wine": { "stamina_regen_factor": 2.0 },
+    "wine": { "cooldown_rate": 2.0 },
     "meat": { "damage_factor": 1.3 },
     "grapes": { "parry_window_factor": 1.5 }
   },
@@ -204,13 +191,12 @@
     "cooldown": 25.0,
     "cooldown_min": 5.0,
     "parry_cooldown_cut": 3.0,
-    "_tempo": "attack_speed: Schläge um diesen Faktor schneller. charge_factor: Cleave und Stoß in diesem Anteil der Zeit geladen. move_factor: Laufen. stamina_regen_factor: Ausdauer lädt so viel schneller (beim Ausbruch ist sie sofort voll).",
+    "_tempo": "attack_speed: Linksklick um diesen Faktor schneller. move_factor: Laufen. cooldown_rate: Abklingzeiten laufen so viel schneller (Fabi 2026-12-09, vierte Runde statt Ausdauer; beim Ausbruch ist der Rechtsklick sofort bereit).",
     "attack_speed": 1.3,
-    "charge_factor": 0.6,
     "move_factor": 1.15,
-    "stamina_regen_factor": 2.5,
-    "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger (Schildwurf und Schildansturm treffen viele, der Messerwurf heilt am meisten).",
-    "lifesteal": { "tap": 0.4, "cleave": 0.15, "thrust": 0.4, "counter": 0.5, "shield_bash": 0.4, "shield_throw": 0.15, "shield_charge": 0.15, "knife_tap": 0.4, "knife_throw": 0.5, "chain_pull": 0.4 },
+    "cooldown_rate": 2.0,
+    "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger (Schildwurf, Schildansturm und die Flächen-Ultis treffen viele, Messer und Kette heilen am meisten).",
+    "lifesteal": { "cleave": 0.15, "thrust": 0.3, "counter": 0.5, "sword_ult": 0.15, "shield_throw": 0.15, "shield_charge": 0.15, "shield_ult": 0.15, "knife_throw": 0.4, "chain_pull": 0.4, "knife_ult": 0.3 },
     "_schrei": "Beim Ausbruch: Gegner im Umkreis roar_radius fliegen roar_push Meter weg und sind roar_stun Sekunden betäubt. Gibt Luft, um loszulegen.",
     "roar_radius": 4.0,
     "roar_push": 3.0,
@@ -251,10 +237,14 @@
     "bar_margin_px": 24.0,
     "bar_width_px": 320.0,
     "hp_bar_height_px": 18.0,
-    "stamina_bar_height_px": 10.0,
+    "ult_bar_height_px": 10.0,
     "bar_spacing_px": 6.0,
     "hp_color": "#c0392b",
-    "stamina_color": "#d4a017",
+    "_ulti": "Ulti-Leiste unten links (Fabi 2026-12-09, vierte Runde, an der Stelle der alten Ausdauer-Leiste): füllt sich während der Abklingzeit (grau), bereit = gold mit Name und Taste.",
+    "ult_ready_color": "#ffc21a",
+    "ult_cooldown_color": "#6e6e6e",
+    "ult_font_size": 15,
+    "ult_label_gap_px": 10.0,
     "bar_back_color": "#00000099",
     "favor": {
       "_hinweis": "Gunst-Leiste oben in der Mitte unter dem Kill-Zähler. Die Leiste zeigt 0 bis max (120), ein Strich markiert full (100). Darüber (Überladung) in overcharge_color. Unter warning_below blinkt sie rot. Nach einem Geschenk steht cheer_time Sekunden der Jubel-Text daneben.",
@@ -284,16 +274,12 @@
       "vignette_burst_time": 0.5, "vignette_fade_time": 0.6, "heartbeat_hz": 1.6, "heartbeat_amount": 0.15
     },
     "indicator": {
-      "_hinweis": "Anzeigen am Fadenkreuz: Ring = Cleave aufladen (blinkt bei bereit und bei voll), Bogen rechts = Stoß aufladen (RMB halten, blinkt bei voll), rot = zu wenig Ausdauer für den Stoß.",
-      "ring_radius_px": 17.0, "ring_width_px": 3.0,
+      "_hinweis": "Anzeigen am Fadenkreuz (seit Fabi 2026-12-09, vierte Runde kein Aufladen mehr): Bogen rechts = Abklingzeit des Rechtsklicks, füllt sich von unten nach oben und blinkt, wenn er wieder bereit ist. Bogen links = Ulti, blinkt nur, wenn sie bereit wird.",
       "back_color": "#00000070",
-      "charge_color": "#e8e8e8",
+      "cooldown_color": "#e8e8e8",
       "ready_color": "#ffb52e",
-      "full_color": "#ff6a1a",
-      "no_stamina_color": "#c0392b",
-      "tick_color": "#ffffffd0",
       "thrust_arc_radius_px": 26.0, "thrust_arc_width_px": 3.0, "thrust_arc_span_deg": 70.0,
-      "flash_time": 0.2, "flash_grow_px": 7.0, "flash_color": "#ffffff",
+      "flash_time": 0.25, "flash_grow_px": 7.0, "flash_color": "#ffffff",
       "_konter": "Goldener Ring außen = Konterfenster nach einer Parade, läuft ab.",
       "counter_ring_radius_px": 36.0, "counter_ring_width_px": 4.0, "counter_color": "#ffc21a"
     },
@@ -334,7 +320,7 @@
     "back_color": "#141414",
     "health_color": "#d0302a",
     "ghost_color": "#ffffff",
-    "_kill_color": "Fabi 2026-12-09: Mit dem Kettenmesser zeigt die Leiste diese Farbe statt Rot, wenn ein voll aufgeladener Kettenzug den Gegner jetzt sicher tötet (Schaden mit Karten und Rage, Segen armor eingerechnet). Rot und Gold sind für Angriffe reserviert.",
+    "_kill_color": "Fabi 2026-12-09: Mit dem Kettenmesser zeigt die Leiste diese Farbe statt Rot, wenn ein Kettenzug den Gegner jetzt sicher tötet (Schaden mit Karten und Rage, Segen armor eingerechnet), auch ohne vorherigen Treffer. Rot und Gold sind für Angriffe reserviert.",
     "kill_color": "#a6ff3c"
   },
 
@@ -383,9 +369,9 @@
     "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 30.0,
       "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
       "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
-    "_schild": "M4 (KONZEPT §3 Gegner-Tabelle, HP an die Rekruten mit 100 HP angepasst: 2x Rekrut). Schildträger: langsam, schlägt hart und selten (windup + recover = 1,5 s Takt). Der Frontschild halbiert den Schaden des Taps, wenn der Tap von vorne kommt (front_arc_deg). Cleave, Stoß und Konter gehen durch. Er dreht sich nur turn_speed_deg pro Sekunde zum Spieler, darum lohnt es, ihm in den Rücken zu kommen. Jeder Rückstoß auf ihn wirkt nur zur Hälfte (knockback_factor).",
+    "_schild": "M4 (KONZEPT §3 Gegner-Tabelle, HP an die Rekruten mit 100 HP angepasst: 2x Rekrut). Schildträger: langsam, schlägt hart und selten (windup + recover = 1,5 s Takt). Der Frontschild halbiert den Linksklick von Schwert und Kettenmesser, wenn er von vorne kommt (front_arc_deg, seit Fabi 2026-12-09, vierte Runde statt des Taps). Rechtsklick, Ulti und der Schildwurf gehen voll durch. Cleave, Stoß und Konter gehen durch. Er dreht sich nur turn_speed_deg pro Sekunde zum Spieler, darum lohnt es, ihm in den Rücken zu kommen. Jeder Rückstoß auf ihn wirkt nur zur Hälfte (knockback_factor).",
     "shield": { "speed": 2.5, "hp": 200.0, "damage": 20.0, "windup": 0.6, "recover": 0.9,
-      "front_arc_deg": 120.0, "front_tap_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
+      "front_arc_deg": 120.0, "front_lmb_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
     "_schild_brett": "Graukasten-Schild vor dem Körper: Größe (Breite, Höhe, Dicke) und Lage.",
     "shield_board": { "size": [0.62, 0.9, 0.07], "offset": [-0.06, 0.95, -0.36] },
     "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Fabi 2026-12-09 (dritte Runde): Speerkämpfer kommen nacheinander. Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem Ende des letzten Ansturms. phalanx_radius 0 = keine Phalanx mehr (vorher 4 m). Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
@@ -427,10 +413,11 @@
     "_hinweis": "M4 (KONZEPT §3 Wellen): Die Wellen selbst stehen in data/waves.csv (welle, zeit_s, gegner_typ, anzahl, tor, intervall_s). Die nächste Welle startet, sobald höchstens next_at_alive_fraction der aktuellen Welle leben (und alle ihre Gegner da waren) oder nach max_wave_time Sekunden. Keine Pausen. Höchstens max_alive Gegner gleichzeitig, sonst warten die Tore. spawn_inset = so weit vor dem Tor erscheinen die Gegner.",
     "max_wave_time": 70.0,
     "next_at_alive_fraction": 0.1,
-    "max_alive": 60,
+    "max_alive": 90,
     "spawn_inset": 1.5,
+    "_masse": "Fabi 2026-12-09, vierte Runde (KONZEPT §12 #29): Wie bei Vampire Survivors wird es über die Masse schwer, nicht über den Schaden einzelner Gegner. Darum mehr Rekruten in den späteren Wellen (waves.csv), max_alive 60 → 90 und ein flacherer Gegner-Schaden pro Welle (vorher bis 2,5, jetzt bis 1,6).",
     "_phase": "phase_by_wave nennt die Test-Phase pro Welle (Welle 1 = erster Eintrag), die Phasen-Knöpfe im Pausenmenü starten einen neuen Run bei der ersten Welle dieser Phase. enemy_damage_by_wave = Schaden der Gegner pro Welle (Schwierigkeits-Hebel, Fabi 2026-12-08: Fehler sollen später immer härter bestraft werden). Der Spieler wird nur über Karten stärker (KONZEPT §12 #23).",
-    "enemy_damage_by_wave": [1.0, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1, 2.5],
+    "enemy_damage_by_wave": [1.0, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6],
     "phase_by_wave": ["early", "early", "early", "mid", "mid", "mid", "late", "late"]
   },
 
@@ -438,7 +425,7 @@
     "_hinweis": "M5 (KONZEPT §3 Level-up): Tote Gegner lassen XP-Kugeln fallen (per_enemy). Kugeln im Sammelradius (pickup_radius, Karte \"Sammelradius\" +0,8 m pro Stufe) fliegen zum Spieler (fly_speed_start, beschleunigt mit fly_acceleration bis fly_speed_max) und zählen ab collect_distance. Ein Level-up kostet level_base + level_step × (Level − 1) XP. KONZEPT nennt 5 + 4 × (L − 1); mit 4 gäben alle 8 Wellen (588 XP) ca. 16 Level-ups, mit 6 sind es 13 (bis Welle 6: 10), passend zum Ziel 10–12 pro Run.",
     "per_enemy": {"recruit": 1, "shield": 4, "spear": 3, "mage": 3},
     "level_base": 5.0,
-    "level_step": 6.0,
+    "level_step": 8.0,
     "pickup_radius": 2.0,
     "collect_distance": 0.6,
     "fly_speed_start": 4.0,
@@ -516,6 +503,8 @@
     "attack_flash_color": "#ffc21a",
     "attack_flash_energy": 2.2,
     "stun_lean_deg": 18.0,
-    "blade_glow_max_energy": 4.0
+    "blade_glow_max_energy": 4.0,
+    "_schockwelle": "Ring am Boden bei Sprungschlag, Wirbelstoß und den Ultis: breitet sich in shockwave_ring_time Sekunden auf den Radius aus (Farbe der Waffe).",
+    "shockwave_ring_time": 0.3
   }
 }

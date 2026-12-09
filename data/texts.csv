@@ -28,7 +28,7 @@ curse_exhaust,Exhausted {seconds}s
 favor_label,CROWD
 favor_cheer,The crowd cheers!
 death_favor_title,The crowd grew bored
-gift_wine,Wine: stamina x2 {seconds}s
+gift_wine,Wine: cooldowns x2 faster {seconds}s
 gift_meat,Meat: damage +30% {seconds}s
 gift_grapes,Grapes: parry window +50% {seconds}s
 wave_label,Wave {wave}/{count}   {time}
@@ -46,88 +46,83 @@ level_up_category_rage,RAGE
 xp_level,LV {level}
 card_max_hp,Max HP
 card_max_hp_desc,+{value} max HP (and heals {value})
-card_max_stamina,Max Stamina
-card_max_stamina_desc,+{value} max stamina
-card_stamina_regen,Stamina Regeneration
-card_stamina_regen_desc,+{value} stamina per second
 card_move_speed,Running Speed
 card_move_speed_desc,+{percent}% running speed
-card_tap_speed,Tap Speed
-card_tap_speed_desc,+{percent}% tap attack speed
 card_pickup_radius,Pickup Radius
 card_pickup_radius_desc,Collect XP orbs from {value} m further away
 card_cleave_radius,Cleave Radius
 card_cleave_radius_desc,+{value} m cleave radius
 card_cleave_damage,Cleave Damage
 card_cleave_damage_desc,+{percent}% cleave damage
-card_tap_damage,Tap Damage
-card_tap_damage_desc,+{percent}% tap damage
-card_cleave_charge,Cleave Charge Speed
-card_cleave_charge_desc,Cleave charges {percent}% faster
-card_cleave_stamina,Cleave Stamina Cost
-card_cleave_stamina_desc,Cleave costs {value} less stamina
 card_thrust_damage,Thrust Damage
 card_thrust_damage_desc,+{percent}% thrust damage
 card_thrust_distance,Thrust Distance
 card_thrust_distance_desc,Thrust dash flies {percent}% further
-card_thrust_stamina,Thrust Stamina Cost
-card_thrust_stamina_desc,Thrust costs {value} less stamina
 card_rage_duration,RAGE Duration
 card_rage_duration_desc,RAGE lasts {value} s longer
 card_rage_cooldown,RAGE Cooldown
 card_rage_cooldown_desc,RAGE recharges {value} s faster
 card_rage_power,RAGE Power
 card_rage_power_desc,+{percent}% damage during RAGE
-card_shield_bash_damage,Shield Bash Damage
-card_shield_bash_damage_desc,+{percent}% shield bash damage
 card_shield_throw_damage,Shield Throw Damage
 card_shield_throw_damage_desc,+{percent}% shield throw damage
 card_shield_throw_range,Shield Throw Range
 card_shield_throw_range_desc,Shield flies {percent}% further
-card_shield_throw_stamina,Shield Throw Stamina Cost
-card_shield_throw_stamina_desc,Shield throw costs {value} less stamina
 card_shield_charge_distance,Shield Charge Distance
 card_shield_charge_distance_desc,Shield charge goes {percent}% further
 card_shield_charge_stun,Shield Charge Stun
 card_shield_charge_stun_desc,Shield charge stuns {value} s longer
-card_shield_charge_stamina,Shield Charge Stamina Cost
-card_shield_charge_stamina_desc,Shield charge costs {value} less stamina
-card_knife_tap_speed,Quick Throw Speed
-card_knife_tap_speed_desc,+{percent}% quick throw speed
-card_knife_tap_damage,Quick Throw Damage
-card_knife_tap_damage_desc,+{percent}% quick throw damage
-card_knife_throw_damage,Heavy Throw Damage
-card_knife_throw_damage_desc,+{percent}% heavy throw damage
-card_knife_throw_charge,Heavy Throw Charge Speed
-card_knife_throw_charge_desc,Heavy throw charges {percent}% faster
+card_knife_throw_damage,Knife Throw Damage
+card_knife_throw_damage_desc,+{percent}% knife throw damage
 card_chain_range,Chain Range
 card_chain_range_desc,+{value} m chain pull range
 card_chain_damage,Chain Pull Damage
 card_chain_damage_desc,+{percent}% chain pull damage
-card_chain_stamina,Chain Pull Stamina Cost
-card_chain_stamina_desc,Chain pull costs {value} less stamina
-card_chain_charge,Chain Pull Charge Speed
-card_chain_charge_desc,Chain pull charges in {percent}% less time (max level: instantly full)
-card_thrust_charge,Thrust Charge Speed
-card_thrust_charge_desc,Thrust charges in {percent}% less time (max level: instantly full - a dodge)
-card_shield_throw_charge,Shield Throw Charge Speed
-card_shield_throw_charge_desc,Shield throw charges {percent}% faster
-card_shield_charge_charge,Quick Shield Charge
-card_shield_charge_charge_desc,Shield charge charges in {percent}% less time (max level: instantly full)
-card_knife_blink,Blink Chain
-card_knife_blink_desc,"Chain pull is always fully charged and almost instant, like a teleport (+{extra_range} m range)"
 card_shield_ricochet,Ricochet Shield
 card_shield_ricochet_desc,Shield throw bounces from enemy to enemy (up to {targets} targets)
 card_shield_bulldozer,Bulldozer
-card_shield_bulldozer_desc,Shield charge carries enemies along and hurls them away at the end
+card_shield_bulldozer_desc,"Shield charge carries enemies along, hurls them away and stuns them ({end_stun} s)"
 card_sword_leap,Leap Strike
-card_sword_leap_desc,"Fully charged Cleave: leap to the crosshair (max {max_distance} m), shockwave on landing ({damage} damage)"
-card_sword_pierce,Piercing Thrust
-card_sword_pierce_desc,Thrust no longer stops at the first enemy: it pierces the whole row
+card_sword_leap_desc,"Every cleave becomes a leap to the crosshair (max {max_distance} m), shockwave on landing ({damage} damage)"
 card_knife_fan,Fan of Knives
-card_knife_fan_desc,Quick throw throws {knives} knives in a fan
+card_knife_fan_desc,Knife throw throws {knives} knives in a fan
 card_knife_chain,Chain Reaction
 card_knife_chain_desc,"Chain pull kill: the chain jumps to the next enemy (up to {jumps} times, free)"
+card_cooldown,Cooldown Reduction
+card_cooldown_desc,-{percent}% cooldown on right-click and ultimate
+card_attack_speed,Attack Speed
+card_attack_speed_desc,+{percent}% left-click attack speed
+card_thrust_cooldown,Thrust Cooldown
+card_thrust_cooldown_desc,-{percent}% thrust cooldown (max level: no cooldown)
+card_sword_ult_damage,Bladestorm Damage
+card_sword_ult_damage_desc,+{percent}% Bladestorm damage
+card_sword_ult_duration,Bladestorm Duration
+card_sword_ult_duration_desc,Bladestorm spins {value} s longer
+card_shield_charge_cooldown,Shield Charge Cooldown
+card_shield_charge_cooldown_desc,-{percent}% shield charge cooldown (max level: no cooldown)
+card_shield_ult_damage,Quake Damage
+card_shield_ult_damage_desc,+{percent}% Shield Quake damage
+card_shield_ult_radius,Quake Radius
+card_shield_ult_radius_desc,Shield Quake reaches {value} m further
+card_chain_cooldown,Chain Pull Cooldown
+card_chain_cooldown_desc,-{percent}% chain pull cooldown (max level: no cooldown)
+card_knife_ult_damage,Death Dance Damage
+card_knife_ult_damage_desc,+{percent}% Death Dance damage
+card_knife_ult_targets,Death Dance Targets
+card_knife_ult_targets_desc,Death Dance marks {value} more enemies
+card_shield_aftershock,Aftershock
+card_shield_aftershock_desc,Shield Quake shakes {aftershocks} more times (every {interval} s)
+card_sword_whirl,Whirling Thrust
+card_sword_whirl_desc,At the end of the thrust you spin and hit everyone around you ({radius} m)
+card_sword_vortex,Vortex
+card_sword_vortex_desc,Bladestorm pulls enemies within {radius} m towards you
+card_knife_endless,Endless Dance
+card_knife_endless_desc,Every Death Dance kill marks the next enemy (up to {max_total} targets)
+ult_schwert,Bladestorm
+ult_schild,Shield Quake
+ult_kette,Death Dance
+ult_ready,{key}  {name}
+ult_cooldown,{name} {seconds}s
 status_stunned,Stunned {seconds}s
 weapon_select_title,CHOOSE YOUR WEAPON
 weapon_select_hint,Click a weapon or press 1 / 2 / 3 (Enter = last weapon)
@@ -136,16 +131,16 @@ weapon_schwert_role,Area damage
 weapon_schild,Round Shield
 weapon_schild_role,Control and defense
 weapon_kette,Chain Knife
-weapon_kette_role,Range and mobility
+weapon_kette_role,Single target and mobility
 weapon_last,last pick (Enter)
-weapon_schwert_line1,Tap: heavy single strike
-weapon_schwert_line2,Hold LMB: cleave in a wide arc
-weapon_schwert_line3,RMB: thrust dash to the first enemy
-weapon_schild_line1,Tap: shield bash with big knockback
-weapon_schild_line2,Hold LMB: throw the shield - it comes back
-weapon_schild_line3,RMB: shield charge stuns everyone in the way
+weapon_schwert_line1,LMB: cleave in a wide arc (hold to keep swinging)
+weapon_schwert_line2,RMB: thrust dash through the whole crowd
+weapon_schwert_line3,Q: Bladestorm - spin around, then a shockwave
+weapon_schild_line1,LMB: throw the shield - it comes back fast
+weapon_schild_line2,RMB: shield charge stuns everyone in the way
+weapon_schild_line3,Q: Shield Quake - stun all around you
 weapon_schild_line4,Parry window 40% longer
-weapon_kette_line1,Tap: quick knife throw at range
-weapon_kette_line2,Hold LMB: heavy throw pierces 2 enemies
-weapon_kette_line3,RMB: chain pull to the enemy at the crosshair
-weapon_kette_line4,Kill with the pull = stamina back
+weapon_kette_line1,LMB: knife throw pierces the whole line
+weapon_kette_line2,RMB: chain pull - almost a teleport
+weapon_kette_line3,Q: Death Dance - chain from enemy to enemy
+weapon_kette_line4,Kill with the pull = pull ready again

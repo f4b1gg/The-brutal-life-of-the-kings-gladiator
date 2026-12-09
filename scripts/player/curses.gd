@@ -5,8 +5,8 @@ extends Node
 ## Ein Fluch ist nicht ausweichbar. Er läuft eine feste Zeit, derselbe Fluch noch mal startet sie neu.
 ##  - BURN (Brennen): Schaden über Zeit. Kann das Leben unter die Rage-Schwelle drücken (dann geht E).
 ##  - SLOW (Verlangsamung): langsamer laufen. Der Stoß-Dash bleibt schnell, damit kann man fliehen.
-##  - EXHAUST (Erschöpfung): Ausdauer lädt nicht (wer wegrennt, um aufzuladen, wird bestraft).
-## Der Spieler fragt move_factor(), die Ausdauer stamina_regen_factor(). Zahlen in balance.json
+##  - EXHAUST (Erschöpfung): Abklingzeiten laufen langsamer (Fabi 2026-12-09, vierte Runde, vorher: Ausdauer lädt nicht).
+## Der Spieler fragt move_factor(), die Abklingzeiten cooldown_rate(). Zahlen in balance.json
 ## unter mage_spells.
 
 enum Kind { BURN, SLOW, EXHAUST }
@@ -50,8 +50,8 @@ func move_factor() -> float:
 	return Balance.get_float("mage_spells.slow.move_factor") if is_active(Kind.SLOW) else 1.0
 
 
-func stamina_regen_factor() -> float:
-	return Balance.get_float("mage_spells.exhaust.stamina_regen_factor") if is_active(Kind.EXHAUST) else 1.0
+func cooldown_rate() -> float:
+	return Balance.get_float("mage_spells.exhaust.cooldown_rate") if is_active(Kind.EXHAUST) else 1.0
 
 
 func _physics_process(delta: float) -> void:
