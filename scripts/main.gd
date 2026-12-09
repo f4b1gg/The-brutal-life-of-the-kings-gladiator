@@ -25,7 +25,7 @@ func _ready() -> void:
 	_player.setup_combat(_enemy_manager)
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
-	$HUD/StatusBars.setup(_player.health, _player.stamina, _player.rage, _player.curses, _player.favor)
+	$HUD/StatusBars.setup(_player.health, _player.stamina, _player.rage, _player.curses, _player.favor, _player)
 	$HUD/RageVignette.setup(_player.rage)
 	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/CurseVignette.setup(_player.curses)

@@ -30,3 +30,10 @@ knife_throw_pierce,card_knife_throw_pierce,waffe,kette,1,3,8
 chain_range,card_chain_range,waffe,kette,2,4,10
 chain_damage,card_chain_damage,waffe,kette,0.5,5,10
 chain_stamina,card_chain_stamina,waffe,kette,3,5,10
+chain_charge,card_chain_charge,waffe,kette,0.25,4,10
+shield_ricochet,card_shield_ricochet,verhalten,schild,1,1,8
+shield_bulldozer,card_shield_bulldozer,verhalten,schild,1,1,8
+sword_leap,card_sword_leap,verhalten,schwert,1,1,8
+sword_pierce,card_sword_pierce,verhalten,schwert,1,1,8
+knife_fan,card_knife_fan,verhalten,kette,1,1,8
+knife_chain,card_knife_chain,verhalten,kette,1,1,8

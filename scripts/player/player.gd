@@ -9,7 +9,9 @@ extends CharacterBody3D
 ## zählt WASD nicht. Der Dash endet nach der Strecke, an einer Wand/Säule oder wenn das Schwert
 ## einen Gegner trifft (stop_dash).
 ## Rückstoß (knock_back): Ein Speer-Ansturm wirft den Spieler ein Stück weg. Währenddessen zählt
-## WASD nicht, ein laufender Stoß-Dash bricht ab.
+## WASD nicht, ein laufender Stoß-Dash bricht ab. Danach ist er betäubt (Fabi 2026-12-09, harter Stun:
+## nicht laufen, das Schwert nimmt keine neuen Angriffe und keine Parade an, is_stunned()).
+## Sprung (hop): nur der Sprungschlag (Verwandlungs-Karte), sonst gibt es kein Springen.
 ## Level-ups (M5): Experience zählt die XP, Upgrades hält die gewählten Karten. Die Karte
 ## "Running Speed" macht das Laufen schneller (nicht den Dash).
 
@@ -33,6 +35,7 @@ var _dash_left := 0.0 # Meter, die der Dash noch fliegt
 var _dash_speed := 0.0
 var _knock_direction := Vector3.ZERO
 var _knock_left := 0.0 # Meter, die der Rückstoß noch wirft
+var _stun_left := 0.0 # Sekunden betäubt
 
 
 func _ready() -> void:
@@ -64,6 +67,7 @@ func setup_combat(enemies: EnemyManager) -> void:
 func reset_for_run() -> void:
 	stop_dash()
 	_knock_left = 0.0
+	_stun_left = 0.0
 	_move_to_spawn()
 	# Erst die Karten zurücksetzen, dann HP und Ausdauer (ihr Maximum hängt an den Karten).
 	upgrades.reset()
@@ -100,11 +104,26 @@ func stop_dash() -> void:
 	velocity.z = carry.z
 
 
-## Wirft den Spieler "distance" Meter waagerecht in "direction" (Speer-Ansturm getroffen).
-func knock_back(direction: Vector3, distance: float) -> void:
+## Wirft den Spieler "distance" Meter waagerecht in "direction" (Speer-Ansturm getroffen) und
+## betäubt ihn danach "stun" Sekunden (die Zeit läuft schon während des Rückstoßes).
+func knock_back(direction: Vector3, distance: float, stun := 0.0) -> void:
 	stop_dash()
 	_knock_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_knock_left = distance
+	_stun_left = maxf(_stun_left, stun)
+
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+
+func get_stun_left() -> float:
+	return _stun_left
+
+
+## Kleiner Sprung, der nach "time" Sekunden wieder auf dem Boden landet (Sprungschlag).
+func hop(time: float) -> void:
+	velocity.y = _gravity * time * 0.5
 
 
 func is_knocked_back() -> bool:
@@ -116,6 +135,7 @@ func is_dashing() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	_stun_left = maxf(0.0, _stun_left - delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
@@ -128,6 +148,8 @@ func _physics_process(delta: float) -> void:
 
 	# x = links/rechts, y = vor (negativ) / zurück (positiv)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if is_stunned():
+		input = Vector2.ZERO # betäubt: stehen bleiben (läuft aus)
 	var speed := _walk_speed
 	if input.y > 0.0:
 		# Rückwärts ist langsamer (KONZEPT: 80 %). Schräg rückwärts liegt dazwischen.

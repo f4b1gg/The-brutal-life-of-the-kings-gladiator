@@ -13,6 +13,10 @@ extends RefCounted
 ##                das Ziel, kommt die Ausdauer zurück (kill_refund), damit gehen Ketten von Kill zu Kill.
 ##                Kein Ziel: Das Messer fliegt ins Leere, die Ausdauer ist weg. Keine Unverwundbarkeit.
 ## Werte in balance.json unter knife.throw und knife.pull.
+## Verwandlungs-Karten (Fabi 2026-12-09, Werte unter transforms):
+##   Fan of Knives  = Der Schnellwurf wirft zusätzlich Messer ohne Kette schräg zur Seite (_extras).
+##   Chain Reaction = Tötet der Kettenzug sein Ziel, hakt die Kette sofort beim nächsten Gegner ein
+##                    (am nächsten am Fadenkreuz), höchstens jumps Mal, ohne Ausdauer.
 
 enum Flight { NONE, THROW_OUT, RETURN, HOOK, MISS_OUT }
 
@@ -23,6 +27,8 @@ var quick_hits := 0
 var pull_kills := 0
 var refunds := 0
 var last_pull_target := -1 # id des letzten Ziels (-1 = Fehlwurf)
+var fan_hits := 0 # Treffer der Seiten-Messer (Fan of Knives)
+var chain_jumps := 0 # Sprünge der Kette (Chain Reaction)
 
 var _sword: Sword
 var _knife: MeshInstance3D
@@ -45,6 +51,10 @@ var _pull_cost := 0.0
 var _pull_from := Vector2.ZERO
 var _line_hit := {}
 var _recover := 0.0
+var _jumps_left := 0 # Chain Reaction: so oft darf die Kette noch springen
+# Fan of Knives: Seiten-Messer {"pos", "dir", "travelled", "mesh"} und unbenutzte Modelle
+var _extras: Array[Dictionary] = []
+var _spare: Array[MeshInstance3D] = []
 
 
 func _init(sword: Sword) -> void:
@@ -69,15 +79,26 @@ func reset() -> void:
 	_quick = false
 	_pulling = false
 	_recover = 0.0
+	_jumps_left = 0
 	_hide_visuals()
+	_clear_extras()
 
 
 func dispose() -> void:
+	_clear_extras()
+	for mesh in _spare:
+		mesh.queue_free()
+	_spare.clear()
 	for mesh in [_knife, _chain]:
 		if mesh != null:
 			(mesh as Node).queue_free()
 	_knife = null
 	_chain = null
+
+
+## Schaden eines voll aufgeladenen Kettenzugs auf sein Ziel (für die Farbe der HP-Leisten).
+func full_pull_damage() -> float:
+	return _sword._damage(_v("pull.damage_max")) * (1.0 + _sword._card("chain_damage"))
 
 
 ## Ziel des Kettenzugs, wenn man jetzt loslässt (Index im EnemyManager, -1 = keins).
@@ -101,6 +122,8 @@ func hit_tap() -> void:
 	_return_speed = _v("tap.return_speed")
 	_range = _v("tap.range")
 	_launch()
+	if _sword._has("knife_fan"):
+		_launch_fan()
 
 
 # --- Schwerer Wurf (LMB halten) ---
@@ -138,6 +161,7 @@ func release_rmb(level: float) -> void:
 	_pull_damage = _sword._damage(lerpf(_v("pull.damage_min"), _v("pull.damage_max"), level)) * (1.0 + _sword._card("chain_damage"))
 	_line_hit.clear()
 	_return_speed = _v("throw.return_speed")
+	_jumps_left = int(_t("knife_chain.jumps")) if _sword._has("knife_chain") else 0
 	_pulling = true
 	_recover = _v("pull.recover_time") / _sword._rage().attack_speed()
 	var target := find_pull_target()
@@ -171,6 +195,8 @@ func update_rmb(delta: float) -> bool:
 		return true
 	if _target_id >= 0:
 		_finish_pull()
+		if flight == Flight.HOOK:
+			return true # Chain Reaction: die Kette ist zum nächsten Ziel gesprungen
 	_recover -= delta
 	if _recover > 0.0:
 		return true
@@ -180,6 +206,7 @@ func update_rmb(delta: float) -> bool:
 
 
 func physics(delta: float) -> void:
+	_update_extras(delta)
 	match flight:
 		Flight.THROW_OUT:
 			var from := _pos
@@ -268,6 +295,27 @@ func _finish_pull() -> void:
 		pull_kills += 1
 		refunds += 1
 		_sword._stamina.refund(_pull_cost * _v("pull.kill_refund"))
+		if _jumps_left > 0:
+			_jump_chain()
+
+
+## Chain Reaction: Die Kette hakt sofort beim nächsten Gegner ein (am nächsten am Fadenkreuz).
+func _jump_chain() -> void:
+	var enemies := _sword._enemies
+	var target := enemies.find_best_in_front(_sword._player_flat(), _sword._forward_flat(), pull_range(), _t("knife_chain.aim_arc_deg"))
+	if target < 0:
+		return
+	_jumps_left -= 1
+	chain_jumps += 1
+	_target_id = enemies.get_ids()[target]
+	last_pull_target = _target_id
+	_line_hit.clear()
+	_pos = _hand_position()
+	_dir = (_enemy_chest(target) - _pos).normalized()
+	_recover = _v("pull.recover_time") / _sword._rage().attack_speed()
+	flight = Flight.HOOK
+	_show_visuals()
+	_sword._play_stretched(_sword._anim("thrust"), _v("pull.animation_time"))
 
 
 func _throw_hits(from: Vector3, to: Vector3) -> void:
@@ -302,10 +350,79 @@ func _throw_hits(from: Vector3, to: Vector3) -> void:
 	throw_hits += targets.size()
 
 
+# --- Fan of Knives (Verwandlungs-Karte) ---
+
+## Seiten-Messer: abwechselnd rechts und links vom Schnellwurf, je angle_deg weiter außen.
+func _launch_fan() -> void:
+	_ensure_meshes()
+	var angle := deg_to_rad(_t("knife_fan.angle_deg"))
+	for k in int(_t("knife_fan.knives")) - 1:
+		var side := float(floori(k / 2.0) + 1) * (1.0 if k % 2 == 0 else -1.0)
+		var mesh: MeshInstance3D = _spare.pop_back() if not _spare.is_empty() else _new_knife_mesh()
+		mesh.visible = true
+		_extras.append({"pos": _pos, "dir": _dir.rotated(Vector3.UP, angle * side), "travelled": 0.0, "mesh": mesh})
+
+
+func _update_extras(delta: float) -> void:
+	for k in range(_extras.size() - 1, -1, -1):
+		var extra: Dictionary = _extras[k]
+		var from: Vector3 = extra["pos"]
+		var direction: Vector3 = extra["dir"]
+		var step := minf(_v("tap.speed") * delta, _v("tap.range") - float(extra["travelled"]))
+		var to := from + direction * step
+		extra["pos"] = to
+		extra["travelled"] = float(extra["travelled"]) + step
+		var mesh: MeshInstance3D = extra["mesh"]
+		if _side_knife_hit(from, to) or float(extra["travelled"]) >= _v("tap.range") - 0.001:
+			mesh.visible = false
+			_spare.append(mesh)
+			_extras.remove_at(k)
+		else:
+			mesh.global_transform = Transform3D(Basis.looking_at(direction, Vector3.UP), to)
+
+
+## Ein Seiten-Messer trifft den ersten Gegner auf seiner Strecke und verschwindet. true = getroffen.
+func _side_knife_hit(from: Vector3, to: Vector3) -> bool:
+	var enemies := _sword._enemies
+	var found := enemies.find_near_segment(Vector2(from.x, from.z), Vector2(to.x, to.z), _v("throw.width"))
+	if found.is_empty():
+		return false
+	var start := Vector2(from.x, from.z)
+	var best := found[0]
+	for i in found:
+		if enemies.get_positions()[i].distance_squared_to(start) < enemies.get_positions()[best].distance_squared_to(start):
+			best = i
+	enemies.hit(PackedInt32Array([best]), _damage * _t("knife_fan.side_damage_factor"), _v("tap.knockback"), PackedVector2Array([_sword._player_flat()]), true)
+	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "knife_tap")
+	fan_hits += 1
+	return true
+
+
+func _clear_extras() -> void:
+	for extra in _extras:
+		var mesh: MeshInstance3D = extra["mesh"]
+		mesh.visible = false
+		_spare.append(mesh)
+	_extras.clear()
+
+
+func _new_knife_mesh() -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _knife.mesh
+	mesh.material_override = _knife.material_override
+	mesh.top_level = true
+	_sword.add_child(mesh)
+	return mesh
+
+
 # --- Hilfen ---
 
 func _v(key: String) -> float:
 	return Balance.get_float("knife." + key)
+
+
+func _t(key: String) -> float:
+	return Balance.get_float("transforms." + key)
 
 
 ## Wo die Kette am Gladiator hängt: rechte Hand, vor der Brust.

@@ -20,6 +20,17 @@ func get_value(path: String) -> Variant:
 	return node
 
 
+## Gibt es den Wert? (ohne Fehlermeldung, für freiwillige Einträge)
+func has_value(path: String) -> bool:
+	_ensure_loaded()
+	var node: Variant = _data
+	for key in path.split("."):
+		if typeof(node) != TYPE_DICTIONARY or not node.has(key):
+			return false
+		node = node[key]
+	return true
+
+
 func get_float(path: String) -> float:
 	return float(get_value(path))
 

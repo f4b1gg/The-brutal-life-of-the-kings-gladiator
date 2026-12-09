@@ -106,6 +106,21 @@ card_chain_damage,Chain Pull Damage
 card_chain_damage_desc,+{percent}% chain pull damage
 card_chain_stamina,Chain Pull Stamina Cost
 card_chain_stamina_desc,Chain pull costs {value} less stamina
+card_chain_charge,Chain Pull Charge Speed
+card_chain_charge_desc,Chain pull charges in {percent}% less time (max level: instantly full)
+card_shield_ricochet,Ricochet Shield
+card_shield_ricochet_desc,Shield throw bounces from enemy to enemy (up to {targets} targets)
+card_shield_bulldozer,Bulldozer
+card_shield_bulldozer_desc,Shield charge carries enemies along and hurls them away at the end
+card_sword_leap,Leap Strike
+card_sword_leap_desc,"Fully charged Cleave: leap to the crosshair (max {max_distance} m), shockwave on landing ({damage} damage)"
+card_sword_pierce,Piercing Thrust
+card_sword_pierce_desc,Thrust no longer stops at the first enemy: it pierces the whole row
+card_knife_fan,Fan of Knives
+card_knife_fan_desc,Quick throw throws {knives} knives in a fan
+card_knife_chain,Chain Reaction
+card_knife_chain_desc,"Chain pull kill: the chain jumps to the next enemy (up to {jumps} times, free)"
+status_stunned,Stunned {seconds}s
 weapon_select_title,CHOOSE YOUR WEAPON
 weapon_select_hint,Click a weapon or press 1 / 2 / 3 (Enter = last weapon)
 weapon_schwert,Two-Handed Sword

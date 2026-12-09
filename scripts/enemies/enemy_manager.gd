@@ -49,7 +49,8 @@ extends Node3D
 enum Type { RECRUIT, MAGE, SHIELD, SPEAR }
 enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING }
 ## Segen der Magier auf Rekruten. NONE = kein Segen.
-enum Buff { NONE = -1, FURY, HASTE, ARMOR }
+## SPRINT (Fabi 2026-12-09) gibt es nur aus der Ferne (Fernzauber), nicht als zufälligen Segen im Nahkampf.
+enum Buff { NONE = -1, FURY, HASTE, ARMOR, SPRINT }
 const BUFF_KEYS: Array[String] = ["fury", "haste", "armor"]
 
 ## Ein Gegner ist gestorben (für später: XP-Kugeln, Kill-Heal, Gunst).
@@ -67,7 +68,7 @@ signal player_cursed(kind: int, from_position: Vector3)
 ## Ein Magier hat einen Zauber fertig: blessing = Segen auf die Menge, sonst Fluch auf den Spieler.
 signal spell_cast(blessing: bool, from_position: Vector3)
 ## Ein Speer-Ansturm hat den Spieler getroffen: Er fliegt "distance" Meter in "direction".
-signal player_knocked(direction: Vector3, distance: float)
+signal player_knocked(direction: Vector3, distance: float, stun: float)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -86,6 +87,11 @@ var last_damage_dealt := 0.0
 ## Für Tests: nächster Segen bzw. Fluch fest statt zufällig (-1 = zufällig).
 var forced_buff := -1
 var forced_curse := -1
+## Für Tests: Fernzauber fest ("ward", "sprint" oder "curse"), "" = nach Zufall (mage_spells.ward/sprint).
+var forced_ranged_spell := ""
+## Ab diesem Schaden zeigt die HP-Leiste die Farbe "tot mit einem Zug" (setzt das Schwert jeden Takt,
+## nur beim Kettenmesser, Fabi 2026-12-09). 0 = aus.
+var kill_threshold := 0.0
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[Node3D] = []
@@ -115,6 +121,10 @@ var _charge_left := PackedFloat32Array() # Speerkämpfer: Meter, die der Ansturm
 var _charge_wait := PackedFloat32Array() # Speerkämpfer: Sekunden bis zum nächsten Ansturm
 var _groups := PackedInt32Array() # Speerkämpfer: Nummer des gemeinsamen Ansturms (Phalanx), 0 = keiner
 var _charged := PackedByteArray() # Speerkämpfer: 1 = ist schon gestürmt und kämpft jetzt wie ein Rekrut
+var _wards := PackedFloat32Array() # Magier: Restzeit des Schutzschilds (0 = keiner)
+var _ward_hits := PackedInt32Array() # Magier: so viele Fern-Treffer hält der Schild noch
+var _ward_nodes: Array[GeometryInstance3D] = [] # Magier: Blase des Schutzschilds (sonst null)
+var _killable := PackedByteArray() # 1 = HP-Leiste zeigt gerade "tot mit einem Zug"
 ## Uhr der Gegner-Logik und wann der Spieler zuletzt einen Gegner in seiner Nähe getroffen hat.
 var _clock := 0.0
 var _last_melee_hit := -1000.0
@@ -210,6 +220,17 @@ var _haste_recover: float
 var _haste_speed: float
 var _armor_factor: float
 var _orb_start_scale: float
+var _ward_chance: float
+var _ward_duration: float
+var _ward_factor: float
+var _ward_break_hits: int
+var _sprint_chance: float
+var _sprint_count: int
+var _sprint_duration: float
+var _sprint_speed: float
+var _sprint_min_distance: float
+var _spear_player_stun: float
+var _ward_material: StandardMaterial3D
 var _bless_material: StandardMaterial3D
 var _curse_material: StandardMaterial3D
 var _ring_material: StandardMaterial3D
@@ -308,6 +329,16 @@ func _ready() -> void:
 	_haste_speed = Balance.get_float("mage_spells.haste.speed_factor")
 	_armor_factor = Balance.get_float("mage_spells.armor.damage_taken_factor")
 	_orb_start_scale = Balance.get_float("look.orb_start_scale")
+	_ward_chance = Balance.get_float("mage_spells.ward.chance")
+	_ward_duration = Balance.get_float("mage_spells.ward.duration")
+	_ward_factor = Balance.get_float("mage_spells.ward.damage_taken_factor")
+	_ward_break_hits = Balance.get_int("mage_spells.ward.break_hits")
+	_sprint_chance = Balance.get_float("mage_spells.sprint.chance")
+	_sprint_count = Balance.get_int("mage_spells.sprint.count")
+	_sprint_duration = Balance.get_float("mage_spells.sprint.duration")
+	_sprint_speed = Balance.get_float("mage_spells.sprint.speed_factor")
+	_sprint_min_distance = Balance.get_float("mage_spells.sprint.min_player_distance")
+	_spear_player_stun = Balance.get_float("enemies.spear.charge.player_stun")
 	_create_pool()
 
 
@@ -362,7 +393,9 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	bar.visible = false
 	bar.set_instance_shader_parameter(&"health", 1.0)
 	bar.set_instance_shader_parameter(&"ghost", 1.0)
+	bar.set_instance_shader_parameter(&"killable", 0.0)
 	_bars.append(bar)
+	_killable.append(0)
 	_ghosts.append(_max_hp[type])
 	_ghost_timers.append(0.0)
 	_cast_left.append(0.0)
@@ -380,6 +413,9 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_charge_wait.append(_charge_first_wait)
 	_groups.append(0)
 	_charged.append(0)
+	_wards.append(0.0)
+	_ward_hits.append(0)
+	_ward_nodes.append(visual.get_node_or_null("Ward"))
 	return _ids[_ids.size() - 1]
 
 
@@ -421,6 +457,14 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_charge_wait[index] = _charge_wait[last]
 	_groups[index] = _groups[last]
 	_charged[index] = _charged[last]
+	_wards[index] = _wards[last]
+	_ward_hits[index] = _ward_hits[last]
+	_ward_nodes[index] = _ward_nodes[last]
+	_killable[index] = _killable[last]
+	_wards.remove_at(last)
+	_ward_hits.remove_at(last)
+	_ward_nodes.remove_at(last)
+	_killable.remove_at(last)
 	_facings.remove_at(last)
 	_charge_dirs.remove_at(last)
 	_charge_left.remove_at(last)
@@ -610,7 +654,7 @@ func apply_buff(index: int, kind: int) -> void:
 	if _types[index] != Type.RECRUIT:
 		return
 	_buffs[index] = kind
-	_buff_left[index] = _buff_duration
+	_buff_left[index] = _sprint_duration if kind == Buff.SPRINT else _buff_duration
 	_rings[index].visible = true
 
 
@@ -734,6 +778,16 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 			_cancel_cast(i, _interrupt_wait)
 		# Segen "armor": Der Rekrut nimmt weniger Schaden.
 		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0)
+		# Schutzschild eines Magiers: aus der Ferne wenig Schaden, nach break_hits Treffern platzt er.
+		# Aus der Nähe (Nahkampf-Regel, melee_radius) geht der Treffer voll durch und er platzt sofort.
+		if _wards[i] > 0.0:
+			if player != null and _positions[i].distance_squared_to(player_pos) <= _melee_radius * _melee_radius:
+				_break_ward(i)
+			else:
+				taken *= _ward_factor
+				_ward_hits[i] -= 1
+				if _ward_hits[i] <= 0:
+					_break_ward(i)
 		if shield_applies and is_shield_facing(i, origin):
 			taken *= _shield_tap_factor
 		last_damage_dealt += clampf(taken, 0.0, maxf(0.0, _healths[i]))
@@ -849,7 +903,13 @@ func _show_damage(i: int) -> void:
 
 
 ## Weißen Schadens-Streifen nach der Wartezeit zügig auf den aktuellen HP-Stand schrumpfen lassen.
+## Und die Farbe "tot mit einem Zug" (kill_threshold): nur umschalten, wenn sie sich ändert.
 func _update_bars(delta: float) -> void:
+	for i in _positions.size():
+		var killable := 1 if kill_threshold > 0.0 and kill_threshold >= _healths[i] / (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0) else 0
+		if killable != _killable[i]:
+			_killable[i] = killable
+			_bars[i].set_instance_shader_parameter(&"killable", float(killable))
 	for i in _positions.size():
 		if _ghosts[i] <= _healths[i]:
 			continue
@@ -1033,6 +1093,16 @@ func stun(i: int, seconds: float, from: Vector2) -> void:
 	if _cast_left[i] > 0.0:
 		_cancel_cast(i, _interrupt_wait)
 	_stun(i, maxf(seconds, _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0), from)
+
+
+## Setzt Gegner i genau an "pos" (der Schild-Bulldozer schiebt ihn vor sich her): kein Rückstoß,
+## kein eigenes Laufen in diesem Takt.
+func carry(i: int, pos: Vector2) -> void:
+	if i < 0 or i >= _positions.size():
+		return
+	_positions[i] = pos
+	_knockbacks[i] = Vector2.ZERO
+	_velocities[i] = Vector2.ZERO
 
 
 ## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
@@ -1233,7 +1303,7 @@ func _charge_contact(i: int, player_pos: Vector2) -> void:
 		if j != i and _groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP):
 			_end_charge_missed(j)
 	player_hit.emit(_charge_damage * Settings.enemy_damage_factor(), Type.SPEAR, from)
-	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push)
+	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push, _spear_player_stun)
 
 
 ## Vorbeigelaufen (oder an Wand/Säule): kurz verschnaufen, der Rücken ist frei.
@@ -1299,9 +1369,91 @@ func _finish_cast(i: int, blessing: bool, player_pos: Vector2) -> void:
 			if _types[j] == Type.RECRUIT and _positions[j].distance_squared_to(player_pos) <= radius_sq:
 				apply_buff(j, kind)
 	else:
-		var kind := forced_curse if forced_curse >= 0 else randi_range(0, Curses.KEYS.size() - 1)
-		player_cursed.emit(kind, from)
+		_cast_ranged(i, from, player_pos)
 	spell_cast.emit(blessing, from)
+
+
+## Fernzauber (Spieler nicht im Nahkampf, Fabi 2026-12-09): erst vielleicht ein Schutzschild auf einen
+## anderen Magier, dann vielleicht ein Sprint-Segen für Rekruten in seiner Nähe, sonst ein Fluch.
+func _cast_ranged(i: int, from: Vector3, player_pos: Vector2) -> void:
+	var spell := forced_ranged_spell
+	if spell == "":
+		spell = "curse"
+		if randf() < _ward_chance and _ward_candidate(i, player_pos) >= 0:
+			spell = "ward"
+		elif randf() < _sprint_chance and not _sprint_candidates(i, player_pos).is_empty():
+			spell = "sprint"
+	if spell == "ward":
+		var j := _ward_candidate(i, player_pos)
+		if j >= 0:
+			apply_ward(j)
+			return
+	elif spell == "sprint":
+		var targets := _sprint_candidates(i, player_pos)
+		if not targets.is_empty():
+			for j in targets:
+				apply_buff(j, Buff.SPRINT)
+			return
+	var kind := forced_curse if forced_curse >= 0 else randi_range(0, Curses.KEYS.size() - 1)
+	player_cursed.emit(kind, from)
+
+
+## Anderer Magier ohne Schutzschild, der am nächsten am Spieler steht (der ist am meisten in Gefahr).
+## -1 = keiner.
+func _ward_candidate(caster: int, player_pos: Vector2) -> int:
+	var best := -1
+	var best_distance := INF
+	for j in _positions.size():
+		if j == caster or _types[j] != Type.MAGE or _wards[j] > 0.0:
+			continue
+		var distance := _positions[j].distance_squared_to(player_pos)
+		if distance < best_distance:
+			best_distance = distance
+			best = j
+	return best
+
+
+## Die sprint.count Rekruten am nächsten am Magier, die noch nicht beim Spieler sind und noch nicht sprinten.
+func _sprint_candidates(caster: int, player_pos: Vector2) -> PackedInt32Array:
+	var order: Array = []
+	var min_sq := _sprint_min_distance * _sprint_min_distance
+	for j in _positions.size():
+		if _types[j] != Type.RECRUIT or _buffs[j] == Buff.SPRINT:
+			continue
+		if _positions[j].distance_squared_to(player_pos) <= min_sq:
+			continue
+		order.append([_positions[j].distance_squared_to(_positions[caster]), j])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var result := PackedInt32Array()
+	for k in mini(_sprint_count, order.size()):
+		result.append(order[k][1])
+	return result
+
+
+## Legt einen Schutzschild auf Magier "index" (blaue Blase). Ein neuer Schild ersetzt den alten.
+func apply_ward(index: int) -> void:
+	if _types[index] != Type.MAGE:
+		return
+	_wards[index] = _ward_duration
+	_ward_hits[index] = _ward_break_hits
+	if _ward_nodes[index] != null:
+		_ward_nodes[index].visible = true
+
+
+func is_warded(index: int) -> bool:
+	return _wards[index] > 0.0
+
+
+## Zeigt die HP-Leiste gerade die Farbe "tot mit einem Zug" (kill_threshold)?
+func is_kill_marked(index: int) -> bool:
+	return _killable[index] == 1
+
+
+func _break_ward(i: int) -> void:
+	_wards[i] = 0.0
+	_ward_hits[i] = 0
+	if _ward_nodes[i] != null:
+		_ward_nodes[i].visible = false
 
 
 ## Kugel vor dem Magier: wächst mit dem Zauber, blau = Segen, lila = Fluch (wechselt live mit der Regel).
@@ -1316,6 +1468,10 @@ func _show_orb(i: int, progress: float, blessing: bool) -> void:
 
 func _update_buffs(delta: float) -> void:
 	for i in _positions.size():
+		if _wards[i] > 0.0:
+			_wards[i] -= delta
+			if _wards[i] <= 0.0:
+				_break_ward(i)
 		if _buffs[i] == Buff.NONE:
 			continue
 		_buff_left[i] -= delta
@@ -1326,7 +1482,7 @@ func _update_buffs(delta: float) -> void:
 
 
 func _hide_spell_look(visual: Node3D) -> void:
-	for node_name in ["Orb", "BuffRing"]:
+	for node_name in ["Orb", "BuffRing", "Ward"]:
 		var node := visual.get_node_or_null(node_name) as Node3D
 		if node != null:
 			node.visible = false
@@ -1392,6 +1548,8 @@ func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 	var speed: float = _speeds[_types[i]]
 	if _buffs[i] == Buff.HASTE:
 		speed *= _haste_speed # Segen "haste"
+	elif _buffs[i] == Buff.SPRINT:
+		speed *= _sprint_speed # Fernzauber "sprint": rennt auf den Spieler zu
 	if _types[i] == Type.MAGE:
 		if _cast_left[i] > 0.0:
 			return Vector2.ZERO # Beim Zaubern bleibt er stehen (ein Ziel für den Stoß-Dash).
@@ -1550,6 +1708,13 @@ func _create_pool() -> void:
 	_bless_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.orb_energy"))
 	_curse_material = _glow_material(Balance.get_color("look.curse_color"), Balance.get_float("look.orb_energy"))
 	_ring_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.buff_ring_energy"))
+	_ward_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.ward_energy"))
+	_ward_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ward_material.albedo_color.a = Balance.get_float("look.ward_alpha")
+	_ward_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var ward_mesh := SphereMesh.new()
+	ward_mesh.radius = Balance.get_float("look.ward_radius")
+	ward_mesh.height = Balance.get_float("look.ward_height")
 	var orb_mesh := SphereMesh.new()
 	orb_mesh.radius = Balance.get_float("look.orb_radius")
 	orb_mesh.height = orb_mesh.radius * 2.0
@@ -1625,6 +1790,15 @@ func _create_pool() -> void:
 				orb.position = Balance.get_vec3("look.orb_offset")
 				orb.visible = false
 				root.add_child(orb)
+				# Blaue Blase um den Magier, solange ein anderer Magier ihn schützt (Schutzschild).
+				var ward := MeshInstance3D.new()
+				ward.name = "Ward"
+				ward.mesh = ward_mesh
+				ward.material_override = _ward_material
+				ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ward.position.y = Balance.get_float("look.ward_center_height")
+				ward.visible = false
+				root.add_child(ward)
 			var bar := MeshInstance3D.new()
 			bar.name = "HealthBar"
 			bar.mesh = bar_mesh
@@ -1655,6 +1829,7 @@ func _health_bar_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"back_color", Balance.get_color("enemy_bars.back_color"))
 	material.set_shader_parameter(&"health_color", Balance.get_color("enemy_bars.health_color"))
 	material.set_shader_parameter(&"ghost_color", Balance.get_color("enemy_bars.ghost_color"))
+	material.set_shader_parameter(&"kill_color", Balance.get_color("enemy_bars.kill_color"))
 	material.set_shader_parameter(&"ref_distance", Balance.get_float("enemy_bars.ref_distance"))
 	material.set_shader_parameter(&"constant_size_until", Balance.get_float("enemy_bars.constant_size_until"))
 	material.set_shader_parameter(&"aspect", Balance.get_float("enemy_bars.width") / Balance.get_float("enemy_bars.height"))

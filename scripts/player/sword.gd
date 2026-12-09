@@ -29,6 +29,12 @@ extends Node3D
 ## gleich. Was nur Schild oder Kettenmesser können (Wurf, Ansturm, Kettenzug, fliegende Waffe), steht in
 ## scripts/player/weapons/shield_moves.gd und knife_moves.gd. Fliegt die Waffe gerade (is_weapon_away()),
 ## gehen weder Angriff noch Parade.
+##
+## Verwandlungs-Karten (Fabi 2026-12-09, Werte unter transforms in balance.json):
+##   Leap Strike     = voller Cleave wird zum Sprung zum Fadenkreuz mit Schockwelle (_start_leap)
+##   Piercing Thrust = der Stoß hält nicht am ersten Gegner an, trifft jeden auf der Bahn (_pierce_hits)
+## Betäubt (Player.is_stunned(), Speer-Treffer): keine neuen Angriffe, keine Parade, Aufladen bricht ab.
+## Jeden Takt setzt der Knoten EnemyManager.kill_threshold (nur Kettenmesser: voller Kettenzug).
 
 enum State { READY, CHARGING, SWINGING, THRUST_CHARGING, THRUSTING, PARRYING, PARRY_RECOVER }
 
@@ -45,21 +51,21 @@ const WEAPONS := {
 		"tap": "sword.tap", "charge": "sword.cleave", "rmb": "sword.thrust",
 		"model": "Sword", "glow": "Sword/Blade", "prefix": "", "tap_attack": "tap",
 		"tap_speed_card": "tap_speed", "tap_damage_card": "tap_damage", "charge_speed_card": "cleave_charge",
-		"charge_cost_card": "cleave_stamina", "rmb_cost_card": "thrust_stamina",
+		"charge_cost_card": "cleave_stamina", "rmb_cost_card": "thrust_stamina", "rmb_charge_card": "",
 		"right_hand": Vector3(0.0, 0.07, 0.0), "left_hand": Vector3(0.0, -0.08, 0.0),
 	},
 	"schild": {
 		"tap": "shield.bash", "charge": "shield.throw", "rmb": "shield.charge",
 		"model": "Shield", "glow": "Shield/Boss", "prefix": "shield_", "tap_attack": "shield_bash",
 		"tap_speed_card": "", "tap_damage_card": "shield_bash_damage", "charge_speed_card": "",
-		"charge_cost_card": "shield_throw_stamina", "rmb_cost_card": "shield_charge_stamina",
+		"charge_cost_card": "shield_throw_stamina", "rmb_cost_card": "shield_charge_stamina", "rmb_charge_card": "",
 		"right_hand": Vector3(0.13, -0.02, 0.05), "left_hand": Vector3(-0.13, -0.02, 0.05),
 	},
 	"kette": {
 		"tap": "knife.tap", "charge": "knife.throw", "rmb": "knife.pull",
 		"model": "Knife", "glow": "Knife/Blade", "prefix": "knife_", "tap_attack": "knife_tap",
 		"tap_speed_card": "knife_tap_speed", "tap_damage_card": "knife_tap_damage", "charge_speed_card": "",
-		"charge_cost_card": "", "rmb_cost_card": "chain_stamina",
+		"charge_cost_card": "", "rmb_cost_card": "chain_stamina", "rmb_charge_card": "chain_charge",
 		"right_hand": Vector3(0.0, -0.02, 0.0), "left_hand": Vector3(-0.3, -0.1, 0.12),
 		# Die linke Hand hält die Kette unten links im Bild und schwingt nicht mit dem Messer mit
 		# (Position im Viewmodel, nicht unter Pivot).
@@ -108,6 +114,14 @@ var _countering := false # läuft gerade ein Konter (unverwundbar)?
 ## Für Tests: erfolgreiche Paraden und ausgeführte Konter seit dem Start.
 var parries := 0
 var counters := 0
+## Für Tests: Sprungschläge und Treffer des durchbohrenden Stoßes (Verwandlungs-Karten).
+var leaps := 0
+var leap_hits := 0
+var pierce_hits := 0
+var _thrust_hit := {} # ids, die der durchbohrende Stoß schon getroffen hat
+var _ring: MeshInstance3D # Schockwelle des Sprungschlags (Ring am Boden)
+var _ring_left := 0.0
+var _ring_radius := 0.0
 var _blade_material: StandardMaterial3D
 var _glow_max: float
 
@@ -185,6 +199,9 @@ func reset() -> void:
 	_parry_recover_left = 0.0
 	_countering = false
 	Engine.time_scale = 1.0
+	_thrust_hit.clear()
+	if _ring != null:
+		_ring.visible = false
 	if _moves != null:
 		_moves.call("reset")
 	_show_model()
@@ -290,11 +307,20 @@ func _physics_process(delta: float) -> void:
 	_counter_left = maxf(0.0, _counter_left - delta)
 	if _moves != null:
 		_moves.call("physics", delta) # fliegender Schild bzw. fliegendes Messer
-	if Input.is_action_just_pressed("parry"):
+	# HP-Leisten: Wer stirbt mit einem voll aufgeladenen RMB? (nur Kettenmesser, Fabi 2026-12-09)
+	_enemies.kill_threshold = rmb_kill_damage()
+	# Betäubt (Speer-Ansturm getroffen): kein neuer Angriff, keine Parade, Aufladen bricht ab.
+	# Was schon läuft (Schlag, Dash), läuft zu Ende.
+	var stunned := _player.is_stunned()
+	if stunned and (_state == State.CHARGING or _state == State.THRUST_CHARGING):
+		_cancel_charge()
+	if Input.is_action_just_pressed("parry") and not stunned:
 		_request_parry()
 	match _state:
 		State.READY:
-			if is_weapon_away():
+			if stunned:
+				pass
+			elif is_weapon_away():
 				# Schild oder Messer fliegt noch: erst fangen. Den Klick merken (away_click_buffer).
 				if Input.is_action_just_pressed("thrust"):
 					_remember_away_click("thrust")
@@ -322,7 +348,8 @@ func _physics_process(delta: float) -> void:
 				_state = State.READY
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_ring(delta)
 	if _w.has("left_hand_view"):
 		_left_hand.global_position = to_global(_w["left_hand_view"])
 		_place_chain()
@@ -368,6 +395,9 @@ func _release_charge() -> void:
 		var level := _charge_level()
 		if _moves != null:
 			_moves.call("release_charge", level) # Schildwurf bzw. Messerwurf
+			return
+		if _has("sword_leap") and level >= 0.999:
+			_start_leap() # Verwandlungs-Karte: voller Cleave wird zum Sprungschlag
 			return
 		var damage := _damage(lerpf(Balance.get_float("sword.cleave.damage_min"), Balance.get_float("sword.cleave.damage_max"), level))
 		damage *= 1.0 + _card("cleave_damage") # Level-up-Karte (bewusst schwächer als Einzelziel)
@@ -585,13 +615,30 @@ func _update_thrust_charging(delta: float) -> void:
 	if not _charge_shown and _hold_time >= _rmb("show_charge_after"):
 		_charge_shown = true
 		# Das Zurückziehen ist genau dann fertig, wenn der Stoß voll aufgeladen ist.
-		_play_stretched(_anim("thrust_charge"), (_rmb("full_hold") - _rmb("show_charge_after")) * _rage().charge_factor())
+		_play_stretched(_anim("thrust_charge"), maxf(0.05, (rmb_full_hold() - _rmb("show_charge_after")) * _rage().charge_factor()))
 	_set_glow(_thrust_level())
 
 
 ## 0 = getippt, 1 = voll aufgeladen.
 func _thrust_level() -> float:
-	return clampf(_hold_time / _rmb("full_hold"), 0.0, 1.0)
+	var full := rmb_full_hold()
+	if full <= 0.001:
+		return 1.0 # Karte "Chain Pull Charge Speed" auf Höchststufe: sofort voll
+	return clampf(_hold_time / full, 0.0, 1.0)
+
+
+## Ladezeit für einen vollen RMB, mit der Lade-Karte der Waffe (Kettenmesser: −25 % pro Stufe,
+## Höchststufe = sofort voll, Fabi 2026-12-09). Der Rage kürzt sie zusätzlich (charge_factor).
+func rmb_full_hold() -> float:
+	return _rmb("full_hold") * maxf(0.0, 1.0 - _card(_w["rmb_charge_card"]))
+
+
+## Schaden eines voll aufgeladenen RMB für die Farbe "tot mit einem Zug" der HP-Leisten.
+## Nur das Kettenmesser zeigt das (Fabi 2026-12-09), sonst 0 = keine Anzeige.
+func rmb_kill_damage() -> float:
+	if _moves == null or not _moves.has_method("full_pull_damage"):
+		return 0.0
+	return float(_moves.call("full_pull_damage"))
 
 
 func _release_thrust() -> void:
@@ -614,6 +661,7 @@ func _release_thrust() -> void:
 	_thrust_damage = _damage(lerpf(Balance.get_float("sword.thrust.damage_min"), Balance.get_float("sword.thrust.damage_max"), level)) * (1.0 + _card("thrust_damage"))
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_landed = false
+	_thrust_hit.clear()
 	_thrust_recover = Balance.get_float("sword.thrust.recover_time") / _rage().attack_speed()
 	_buffered_tap = false
 	_buffered_thrust = false
@@ -649,6 +697,9 @@ func _check_thrust_hit() -> void:
 	if _thrust_landed:
 		return
 	var reach := Balance.get_float("player.body_radius") + _enemies.get_radius() + Balance.get_float("sword.thrust.hit_reach")
+	if _has("sword_pierce"):
+		_pierce_hits(reach) # Verwandlungs-Karte: durch die ganze Reihe
+		return
 	var target := _enemies.find_best_in_front(_player_flat(), _thrust_direction, reach, Balance.get_float("sword.thrust.hit_arc_deg"))
 	if target < 0:
 		return
@@ -658,7 +709,141 @@ func _check_thrust_hit() -> void:
 	_rage().on_damage_dealt(_enemies.last_damage_dealt, "thrust")
 
 
+## Durchbohrender Stoß: Der Dash läuft weiter, jeder Gegner auf der Bahn wird einmal getroffen und zur
+## Seite geschoben (sonst schiebt man ihn vor sich her und trifft ihn nicht noch einmal).
+func _pierce_hits(reach: float) -> void:
+	var center := _player_flat()
+	var found := _enemies.find_in_arc(center, _thrust_direction, reach, Balance.get_float("sword.thrust.hit_arc_deg"))
+	var ids := _enemies.get_ids()
+	var targets := PackedInt32Array()
+	var origins := PackedVector2Array()
+	for i in found:
+		if _thrust_hit.has(ids[i]):
+			continue
+		_thrust_hit[ids[i]] = true
+		targets.append(i)
+		origins.append(_side_origin(_enemies.get_positions()[i], center, _thrust_direction, ids[i]))
+	if targets.is_empty():
+		return
+	_enemies.hit(targets, _thrust_damage, _transform("sword_pierce.side_push"), origins)
+	_rage().on_damage_dealt(_enemies.last_damage_dealt, "thrust")
+	pierce_hits += targets.size()
+
+
+## Punkt, von dem aus ein Gegner seitlich von der Bahn (center, direction) weggeschoben wird.
+func _side_origin(pos: Vector2, center: Vector2, direction: Vector2, id: int) -> Vector2:
+	var on_line := center + direction * maxf(0.0, (pos - center).dot(direction))
+	var side := pos - on_line
+	if side.length_squared() < 0.0001:
+		side = direction.orthogonal() * (1.0 if id % 2 == 0 else -1.0)
+	return on_line - side.normalized() * 0.3
+
+
+# --- Sprungschlag (Verwandlungs-Karte sword_leap) ---
+
+## Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance), Schockwelle bei der Landung.
+func _start_leap() -> void:
+	var here := _player.global_position
+	var goal := get_leap_target()
+	var offset := Vector2(goal.x - here.x, goal.z - here.z)
+	var distance := offset.length()
+	var time := maxf(_transform("sword_leap.min_time"), distance / _transform("sword_leap.speed"))
+	if distance > 0.05:
+		_player.start_dash(Vector3(offset.x, 0.0, offset.y), distance, distance / time)
+	_player.hop(time)
+	var damage := _damage(_transform("sword_leap.damage")) * (1.0 + _card("cleave_damage"))
+	var recover := _transform("sword_leap.recover_time") / _rage().attack_speed()
+	leaps += 1
+	_start_swing("cleave", time + recover, time, _land_leap.bind(damage))
+
+
+## Zielpunkt des Sprungschlags auf dem Boden: unter dem Fadenkreuz, höchstens max_distance weit.
+## Schaut man nach oben oder zu weit, springt man max_distance geradeaus.
+func get_leap_target() -> Vector3:
+	var here := _player.global_position
+	var max_distance := _transform("sword_leap.max_distance")
+	var flat := _forward_flat().normalized()
+	var goal := here + Vector3(flat.x, 0.0, flat.y) * max_distance
+	var ray := _rig.get_aim_ray()
+	var origin: Vector3 = ray["origin"]
+	var direction: Vector3 = ray["direction"]
+	if direction.y < -0.001:
+		var on_floor := origin + direction * ((here.y - origin.y) / direction.y)
+		var offset := Vector2(on_floor.x - here.x, on_floor.z - here.z)
+		if offset.length() <= max_distance:
+			goal = Vector3(on_floor.x, here.y, on_floor.z)
+	return goal
+
+
+func _land_leap(damage: float) -> void:
+	var center := _player_flat()
+	var radius := _transform("sword_leap.radius")
+	var targets := _enemies.find_in_circle(center, radius)
+	_show_ring(radius)
+	if targets.is_empty():
+		return
+	_enemies.hit(targets, damage, _transform("sword_leap.knockback"), PackedVector2Array([center]))
+	_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
+	leap_hits += targets.size()
+
+
+## Schockwelle: ein Ring am Boden, der sich in ring_time Sekunden auf den Radius ausbreitet.
+func _show_ring(radius: float) -> void:
+	if _ring == null:
+		_ring = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.92
+		torus.outer_radius = 1.0
+		_ring.mesh = torus
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Balance.get_color("weapons.colors.schwert")
+		_ring.material_override = material
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ring.top_level = true
+		add_child(_ring)
+	_ring_radius = radius
+	_ring_left = _transform("sword_leap.ring_time")
+	_ring.global_position = Vector3(_player.global_position.x, _player.global_position.y + 0.05, _player.global_position.z)
+	_ring.visible = true
+	_update_ring(0.0)
+
+
+func _update_ring(delta: float) -> void:
+	if _ring == null or not _ring.visible:
+		return
+	_ring_left -= delta
+	if _ring_left <= 0.0:
+		_ring.visible = false
+		return
+	var progress := 1.0 - _ring_left / _transform("sword_leap.ring_time")
+	var size := lerpf(0.2, 1.0, progress) * _ring_radius
+	_ring.scale = Vector3(size, 1.0, size)
+	var material := _ring.material_override as StandardMaterial3D
+	material.albedo_color.a = 1.0 - progress
+
+
+## Aufladen abbrechen (betäubt): nichts wird ausgelöst, die Waffe geht in die Ruhehaltung.
+func _cancel_charge() -> void:
+	_set_glow(0.0)
+	_charge_shown = false
+	_state = State.READY
+	_animation.play(_anim("rest"), ANIMATION_BLEND)
+	_animation.speed_scale = 1.0
+
+
 # --- Hilfen ---
+
+## Hat der Spieler die Verwandlungs-Karte "id"?
+func _has(id: String) -> bool:
+	return _player.upgrades != null and _player.upgrades.has(id)
+
+
+## Wert einer Verwandlungs-Karte aus balance.json (transforms.<pfad>).
+func _transform(path: String) -> float:
+	return Balance.get_float("transforms." + path)
+
 
 ## Schaden aus balance.json mal Geschenk "Fleischkeule" mal Rage-Stärke (Karte "RAGE Power", nur im
 ## Rage). Seit Fabi 2026-12-08 kein allgemeiner Phasen-Faktor mehr: Stärker wird man über die Karten

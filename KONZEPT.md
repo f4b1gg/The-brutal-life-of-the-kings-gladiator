@@ -211,6 +211,7 @@ HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 
 - Bleibt in 8–12 m Abstand stehen, senkt den Speer 0,6 s (goldenes Aufblitzen, Kampfschrei), stürmt dann **geradeaus** los: 10 m/s, max. 14 m, **lenkt im Ansturm nicht nach**. Läuft durch eigene Leute hindurch.
 - **Stürmt nur los, wenn er im Sichtfeld des Spielers steht (F).** Der Ansturm ist der Parier-Moment, also muss man ihn sehen können. Hinter dem Spieler positioniert er sich nur.
 - Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. **Parier-Zone 1 m breiter als der Treffer (Fabi 2026-12-08):** Läuft er knapp vorbei, kann man ihn trotzdem parieren (vorher verfehlten Speerkämpfer den Spieler, und die Parade ging ins Leere). Oder per Stoß vorher töten.
+- **Treffer betäubt (Fabi 2026-12-09, gebaut, T):** Trifft der Ansturm, fliegt der Spieler 2 m zurück und ist danach 1,0 s betäubt: nicht laufen, nicht angreifen, nicht parieren (Anzeige „Stunned“ links unten). Harter Stun, weil der Ansturm pariert werden soll.
 - Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
 - Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
 
@@ -224,6 +225,10 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - **Abbrechen:** Ein Treffer am Magier (auch ein Tap), sein Tod oder der Rage-Schrei bricht den Zauber ab. Danach wartet er 2,5 s.
 - **Anzeigen:** oben unter dem Kill-Zähler, solange Magier leben: „Mages are cursing you - fight up close!“ (lila) bzw. „Mages are empowering the crowd - kill them!“ (blau). Aktive Flüche mit Restzeit über der Rage-Leiste. Beim Fluch blitzt der Bildrand lila, beim Brennen bleibt er schwach lila.
 - In der Test-Phase Early kommt jetzt 1 Magier (vorher keiner), damit man die Regel von Anfang an spürt.
+- **Fernzauber (Fabi 2026-12-09, gebaut, T):** Ist der Spieler nicht im Nahkampf, flucht der Magier nicht mehr immer:
+  - **Schutzschild** (Chance 35 %, nur wenn es einen anderen Magier ohne Schild gibt): Er legt eine blaue Blase auf den Magier, der am nächsten am Spieler steht (10 s). Treffer aus der Ferne (weiter als 5 m) machen nur 35 % Schaden, nach 3 Fern-Treffern platzt der Schild. Ein Treffer aus der Nähe geht voll durch und lässt ihn sofort platzen. Grund (Fabi): Mit dem Messer soll man Magier nicht einfach aus der Ferne wegschießen, sondern mit RMB rangehen oder vorher den Schild zerstören. Fabi wollte Schadens-Reduktion statt „erster Treffer wird geblockt“.
+  - **Sprint-Segen** (Chance 35 %): Die 3 Rekruten am nächsten am Magier, die noch nicht beim Spieler sind, rennen 4 s lang mit 2,2-fachem Tempo auf ihn zu.
+  - Sonst ein Fluch wie bisher (Verlangsamung ist der Bremse-Effekt der Magier).
 - Zahlen in `balance.json` unter `mage_spells`.
 
 ### Wellen (T)
@@ -279,6 +284,17 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Chain Range | Kettenmesser | +2 m | 4 |
   | Chain Pull Damage | Kettenmesser | +50 % | 5 |
   | Chain Pull Stamina Cost | Kettenmesser | −3 Ausdauer | 5 |
+  | Chain Pull Charge Speed (Fabi 2026-12-09) | Kettenmesser | −25 % Ladezeit des Kettenzugs, Stufe 4 = sofort voll (nur antippen, immer voller Schaden) | 4 |
+- **Verwandlungs-Karten (Fabi 2026-12-09, §12 #27, gebaut, Werte T in `balance.json` unter `transforms`):** Kategorie Verhalten, Stufe max. 1, Gewicht 8 (Werte-/Waffen-Karten 10). Sie ändern, wie eine Fähigkeit funktioniert:
+  | Karte | Waffe | Wirkung |
+  |---|---|---|
+  | **Ricochet Shield** | Schild | Der Schildwurf springt beim ersten Treffer zum nächsten noch nicht getroffenen Gegner (bis 8 m weiter), bis 5 Ziele getroffen sind, dann fliegt er zurück |
+  | **Bulldozer** | Schild | Der Schildansturm schiebt die Gegner vor sich her statt zur Seite. Am Ende fliegen sie 4 m weg (+20 Schaden) und sind betäubt |
+  | **Sprungschlag** | Schwert | Voll aufgeladener Cleave = Sprung zum Punkt unter dem Fadenkreuz (max. 6 m, kleiner Hüpfer) mit Schockwelle bei der Landung (Radius 4 m, 40 Schaden × Karte Cleave Damage) |
+  | **Piercing Thrust** | Schwert | Der Stoß hält nicht mehr am ersten Gegner an, er trifft jeden auf der Bahn einmal und schiebt ihn zur Seite |
+  | **Fan of Knives** | Kettenmesser | Der Schnellwurf wirft 3 Messer im Fächer (12° auseinander). Die Seiten-Messer haben keine Kette und machen 70 % Schaden |
+  | **Chain Reaction** | Kettenmesser | Tötet der Kettenzug sein Ziel, hakt die Kette sofort beim nächsten Gegner ein (am nächsten am Fadenkreuz, Bogen 70°), bis 3 Mal, ohne Ausdauer |
+- **HP-Leiste „tot mit einem Kettenzug“ (Fabi 2026-12-09, gebaut):** Mit dem Kettenmesser wird die HP-Leiste hellgrün statt rot, sobald ein voll aufgeladener Kettenzug den Gegner tötet (Schaden mit Karten und Rage, Segen armor eingerechnet). Die Leiste erscheint wie bisher erst nach dem ersten Treffer. Rot und Gold bleiben für Angriffe.
 - 3 Karten, Spiel pausiert. Gewichtung: mindestens 1 Werte-Karte und 1 Waffen- oder Verhaltens-Karte.
 - Ursprünglicher Pool v0.1 (15 Karten; die Verhaltens-Karten kommen in M6, Frustration/Berserker-Karten passen nur ohne Rage):
   | Karte | Kategorie | Pro Stufe | Max. Stufe |
@@ -296,7 +312,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | **Blutrausch** | Verhalten | Jeder Kill im Berserker verlängert ihn um 0,25 s (max. +6 s pro Berserker) | 3 |
   | **Vergeltung** | Verhalten | Erfolgreiche Parade gibt 10 Ausdauer zurück | 3 |
   | **Konterkunst** | Verhalten | Konter trifft zusätzlich alle Gegner im 2-m-Radius | 1 |
-  | **Sprungschlag** | Verhalten | Voll aufgeladener Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (max. 6 m) mit Schockwelle bei der Landung (Radius 4 m, 40 Schaden) | 1 |
+  | **Sprungschlag** (gebaut 2026-12-09, siehe Verwandlungs-Karten) | Verhalten | Voll aufgeladener Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (max. 6 m) mit Schockwelle bei der Landung (Radius 4 m, 40 Schaden) | 1 |
   | **Liebling der Massen** | Verhalten | Gunst-Aufbau +20 %, ein Treffer kostet nur ein Drittel statt der Hälfte | 3 |
 
 ### Tod und Neustart (F)
@@ -453,4 +469,5 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 24 | ~~**Waffenauswahl jetzt schon?**~~ **Entschieden (Fabi, 2026-12-08): „Jetzt bauen“.** Alter Text: (Fabi: „jetzt könnten wir auch mal so langsam die Waffenauswahl einführen, oder? Dass wir das Schild und das Messer einführen.“) Widerspricht §2 (Rundschild und Kettenmesser sind v0.2). Größere Änderung am Umfang | Gebaut auf dem Experiment-Zweig, siehe §3 „Waffenwahl“ |
 | 25 | **Dauernder Skill-Check** (Fabi): In regelmäßigen Abständen Angriffe, denen man ausweichen (Stoß-Dash) oder die man parieren muss, mit Ton und Richtungspfeil, am Anfang noch nicht so strafend. Teilweise da (Speer-Ansturm, Magier-Kugel, Warnton und Pfeile). Möglich: eigener Fernangriff (Wurfspeer, Pfeil), der in festen Abständen aus einer Richtung kommt | Nach dem Playtest der Wellen. Bogenschützen (#19) wären der passende Gegner dafür |
 | 26 | **One-Shots spät im Run?** (Fabi: „irgendwann wird man auch geoneshottet“) Gegner-Schaden in Welle 8 ist jetzt ×2,5 (Rekrut 20, Schildträger 50, Speer-Ansturm 62). Ein echter One-Shot bräuchte ca. ×12 | ×2,5 in Welle 8, im Playtest nachschärfen |
-| 27 | **Verwandlungs-Karten: Fähigkeiten ändern ihre Funktionsweise** (Fabi 2026-12-09: „Die Fähigkeiten sollen sich später in ihrer Funktionsweise ändern“, Beispiel Schild: Der Wurf fliegt nicht mehr gerade, sondern springt beim ersten Gegner zum nächsten über, bis zu 5 Ziele. „Dann müssen wir uns für den Cleave und das Messer auch noch was überlegen.“). Passt zu den Verhaltens-Karten in M6 (dort steht schon „Sprungschlag“ für den Cleave). **Claudes Vorschläge, je Fähigkeit eine Karte (Stufe max. 1, ab Level 4 im Angebot):** **Schild:** *Ricochet Shield* (Fabis Idee: Wurf springt von Gegner zu Gegner, bis 5 Ziele, dann zurück), *Bulldozer* (Ansturm schiebt die Gegner vor sich her statt zur Seite und schleudert sie am Ende weg). **Schwert:** *Sprungschlag* (schon geplant: voller Cleave = Sprung zum Fadenkreuz mit Schockwelle) oder *Whirlwind* (voller Cleave = ganze Drehung 360°), *Piercing Thrust* (Stoß hält nicht am ersten Gegner an, durchbohrt die Reihe). **Kettenmesser:** *Fan of Knives* (Schnellwurf wirft 3 Messer im Fächer), *Harpoon* (schwerer Wurf hakt sich ein und reißt den Gegner zu dir), *Chain Reaction* (Kill mit dem Kettenzug: Die Kette springt sofort zum nächsten Ziel, bis 3 Mal) | Nicht gebaut. Fabi wählt die Karten, dann in M6 |
+| 27 | ~~**Verwandlungs-Karten: Fähigkeiten ändern ihre Funktionsweise**~~ **Entschieden und gebaut (Fabi 2026-12-09, „kannst du eigentlich alles so umsetzen“), siehe §3 „Verwandlungs-Karten“.** Gebaut: Ricochet Shield, Bulldozer, Sprungschlag, Piercing Thrust, Fan of Knives, Chain Reaction. **Abgelehnt:** *Whirlwind* (Fabi: Wir spielen in First Person und kiten die Gegner so, dass sie vor uns stehen, eine 360°-Drehung ergibt keinen Sinn) und *Harpoon* (Fabi: Das Messer ist Einzelziel-Schaden auf Distanz, im Nahkampf sind wir schwächer, also wollen wir Gegner nicht zu uns ziehen) | Gebaut |
+| 28 | **Gegner-Design: Wie werden die normalen Gegner gefährlich?** (Fabi 2026-12-09) Rekruten sind keine direkte Gefahr, sondern eine, die stark zunimmt, wenn der Spieler von etwas anderem gestört wird: Speer-Treffer (Betäubung, gebaut), Magier (Verlangsamung und Sprint-Segen, gebaut), Bogenschützen (kommen später). Bewusst **kein** Slow oder Stun bei jedem Treffer: sonst Kettenreaktion, ein Treffer und alle schlagen zu, man ist sofort tot. Offen: Bogenschützen-Schuss (Slow oder Stun?) | Teilweise gebaut, Bogenschützen später |

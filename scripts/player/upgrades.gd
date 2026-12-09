@@ -11,6 +11,8 @@ extends Node
 ## {percent} (Wert × 100, für Karten mit Anteilen wie 0,06 = 6 %).
 ## Waffenwahl (Fabi 2026-12-08): Angeboten werden nur Karten mit waffe_tag "alle" oder der Waffe des
 ## Runs (weapon, setzt Player.equip()).
+## Verwandlungs-Karten (Fabi 2026-12-09, Kategorie verhalten, Stufe max. 1) ändern, wie eine Fähigkeit
+## funktioniert. Die Waffe fragt has("id"), die Zahlen stehen in balance.json unter transforms.<id>.
 
 const PATH := "res://data/upgrades.csv"
 const COLUMNS: Array[String] = ["id", "name", "kategorie", "waffe_tag", "wert_pro_stufe", "max_stufe", "gewicht"]
@@ -96,7 +98,18 @@ func get_title(id: String) -> String:
 
 func get_description(id: String) -> String:
 	var per := float(_by_id[id]["per_level"])
-	return Texts.t(_by_id[id]["name"] + "_desc").format({"value": _format(per), "percent": _format(per * 100.0)})
+	var values := {"value": _format(per), "percent": _format(per * 100.0)}
+	# Verwandlungs-Karten: Zahlen aus balance.json (transforms.<id>), z. B. {targets}.
+	if Balance.has_value("transforms." + id):
+		var extra: Dictionary = Balance.get_value("transforms." + id)
+		for key: String in extra:
+			values[key] = _format(float(extra[key]))
+	return Texts.t(_by_id[id]["name"] + "_desc").format(values)
+
+
+## Hat der Spieler diese Karte (Stufe 1 oder mehr)? Für Verwandlungs-Karten.
+func has(id: String) -> bool:
+	return level_of(id) > 0
 
 
 ## Zieht "count" verschiedene Karten, die noch nicht ausgeschöpft sind:

@@ -3,7 +3,7 @@ extends Node
 ## Werden in user://settings.cfg gespeichert und beim nächsten Start wieder geladen.
 ## Startwerte und Grenzen stehen in data/balance.json.
 ## Dazu die Test-Spielphase (Early/Mid/Late, Knöpfe im Pausenmenü): Sie wird nicht gespeichert,
-## jedes Spiel beginnt mit phases.default. Werte der Phase über phase_float()/phase_int().
+## jedes Spiel beginnt mit phases.game_start (Checks: phases.default). Werte der Phase über phase_float()/phase_int().
 ## Seit M4 folgt die Phase im Run der Welle (WaveSpawner, waves.phase_by_wave). Der Knopf im
 ## Pausenmenü legt fest, mit welcher Phase (und damit ab welcher Welle) ein neuer Run beginnt.
 ## Seit 2026-12-08 gibt die Phase keinen Spieler-Schaden mehr (der wächst nur über Karten). Den
@@ -21,10 +21,11 @@ var autotest := false
 var fov: float
 var mouse_sensitivity: float
 ## Name der aktuellen Spielphase ("early", "mid" oder "late", siehe phases.order).
-## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist (z. B. in Tests).
-var phase: String = String(Balance.get_value("phases.default"))
+## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist. Das Spiel startet mit
+## phases.game_start (Fabi 2026-12-09: Endgame testen), die Checks mit phases.default (use_defaults()).
+var phase: String = String(Balance.get_value("phases.game_start"))
 ## Mit dieser Phase beginnt ein neuer Run (zuletzt im Pausenmenü gewählt).
-var start_phase: String = String(Balance.get_value("phases.default"))
+var start_phase: String = String(Balance.get_value("phases.game_start"))
 ## Waffe des Runs (Fabi 2026-12-08): "schwert", "schild" oder "kette" (weapons.order in balance.json).
 ## Wird nicht gespeichert, die Waffenwahl vor jedem Run schlägt die letzte vor.
 var weapon: String = String(Balance.get_value("weapons.default"))

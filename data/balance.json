@@ -95,6 +95,19 @@
     }
   },
 
+  "transforms": {
+    "_hinweis": "Verwandlungs-Karten (Fabi 2026-12-09, KONZEPT §12 #27): Karten, die die Funktionsweise einer Fähigkeit ändern (Stufe max. 1, Kategorie verhalten in upgrades.csv). Die Zahlen in den Kartentexten ({targets} usw.) kommen von hier.",
+    "_schild": "shield_ricochet: Der Schildwurf springt beim ersten getroffenen Gegner zum nächsten noch nicht getroffenen (höchstens radius Meter weiter, Flug mit speed m/s), bis targets Ziele getroffen sind, dann fliegt er zurück. shield_bulldozer: Der Schildansturm schiebt die Gegner vor sich her (direkt vor dem Spieler, Abstand carry_gap, seitlich höchstens carry_width Meter neben der Bahn) statt zur Seite. Am Ende des Ansturms fliegen sie fling Meter weg, bekommen end_damage Schaden und die normale Betäubung.",
+    "shield_ricochet": { "targets": 5, "radius": 8.0, "speed": 28.0 },
+    "shield_bulldozer": { "carry_gap": 0.15, "carry_width": 1.0, "fling": 4.0, "end_damage": 20.0 },
+    "_schwert": "sword_leap (Sprungschlag, KONZEPT §3): Ein voll aufgeladener Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance Meter, Flug mindestens min_time Sekunden) mit Schockwelle bei der Landung (radius, damage mal Karte Cleave Damage, Rückstoß knockback). sword_pierce: Der Stoß hält nicht mehr am ersten Gegner an, jeder Gegner auf der Bahn wird einmal getroffen und side_push Meter zur Seite geschoben.",
+    "sword_leap": { "max_distance": 6.0, "speed": 9.0, "min_time": 0.4, "radius": 4.0, "damage": 40.0, "knockback": 2.0, "recover_time": 0.2, "ring_time": 0.3 },
+    "sword_pierce": { "side_push": 0.6 },
+    "_messer": "knife_fan: Der Schnellwurf wirft knives Messer im Fächer (je angle_deg Grad auseinander). Die Messer an der Seite haben keine Kette, verschwinden nach dem Treffer und machen side_damage_factor des Schadens. knife_chain: Tötet der Kettenzug sein Ziel, springt die Kette sofort zum nächsten Gegner (am nächsten am Fadenkreuz, im Bogen aim_arc_deg, in Reichweite des Kettenzugs), höchstens jumps Mal, ohne Ausdauer, mit dem Schaden des ersten Zugs.",
+    "knife_fan": { "knives": 3, "angle_deg": 12.0, "side_damage_factor": 0.7 },
+    "knife_chain": { "jumps": 3, "aim_arc_deg": 70.0 }
+  },
+
   "enemy_attacks": {
     "_hinweis": "M3 (KONZEPT §3 Grundprinzip Gegner, Parade): Rekruten holen sichtbar aus und schlagen dann zu. Höchstens max_tokens greifen gleichzeitig an (Angriffs-Token), die anderen warten. Die letzten warn_time Sekunden vor dem Treffer blitzt der Angreifer golden (parierbar). Steht er außerhalb des Sichtfelds, holt er outside_view_extra Sekunden länger aus, am Bildrand erscheint ein Pfeil und ein Warnton kommt aus seiner Richtung.",
     "_token": "Wie viele gleichzeitig angreifen dürfen, steht pro Spielphase in phases.<phase>.max_tokens.",
@@ -131,7 +144,10 @@
     "_fluch": "Flüche auf den Spieler (zufällig einer pro Zauber, ein neuer Fluch derselben Art startet die Zeit neu). burn: damage_per_second Schaden über Zeit (kann das Leben unter die Rage-Schwelle drücken, dann geht E). slow: Laufen ×move_factor (der Stoß-Dash bleibt schnell, damit kann man fliehen). exhaust: Ausdauer lädt ×stamina_regen_factor (wer wegrennt, lädt nicht auf).",
     "burn": { "duration": 5.0, "damage_per_second": 3.0 },
     "slow": { "duration": 4.0, "move_factor": 0.6 },
-    "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 }
+    "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 },
+    "_fernzauber": "Fabi 2026-12-09: Steht der Spieler nicht im Nahkampf, flucht ein Magier nicht immer. Erst ward (Schutzschild): Gibt es einen anderen Magier ohne Schild, legt er mit Chance chance einen Schild auf ihn (duration s, blaue Blase). Treffer aus der Ferne (weiter als melee_radius vom Spieler) machen nur damage_taken_factor Schaden, nach break_hits Fern-Treffern platzt der Schild. Ein Treffer aus der Nähe (z. B. Kettenzug, Schwert) geht voll durch und lässt ihn platzen. Damit kann man Magier mit dem Messer nicht einfach aus der Ferne wegschießen. Dann sprint: Mit Chance chance bekommen die count Rekruten am nächsten am Magier, die weiter als min_player_distance vom Spieler weg sind, einen Sprint-Segen (Laufen ×speed_factor für duration s). Sonst ein Fluch.",
+    "ward": { "chance": 0.35, "duration": 10.0, "damage_taken_factor": 0.35, "break_hits": 3 },
+    "sprint": { "chance": 0.35, "count": 3, "duration": 4.0, "speed_factor": 2.2, "min_player_distance": 6.0 }
   },
 
   "favor": {
@@ -306,7 +322,9 @@
     "ghost_hold": 1.0, "ghost_shrink_per_second": 1.5,
     "back_color": "#141414",
     "health_color": "#d0302a",
-    "ghost_color": "#ffffff"
+    "ghost_color": "#ffffff",
+    "_kill_color": "Fabi 2026-12-09: Mit dem Kettenmesser zeigt die Leiste diese Farbe statt Rot, wenn ein voll aufgeladener Kettenzug den Gegner jetzt sicher tötet (Schaden mit Karten und Rage, Segen armor eingerechnet). Rot und Gold sind für Angriffe reserviert.",
+    "kill_color": "#a6ff3c"
   },
 
   "arena": {
@@ -359,12 +377,12 @@
       "front_arc_deg": 120.0, "front_tap_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
     "_schild_brett": "Graukasten-Schild vor dem Körper: Größe (Breite, Höhe, Dicke) und Lage.",
     "shield_board": { "size": [0.62, 0.9, 0.07], "offset": [-0.06, 0.95, -0.36] },
-    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage und charge.push Meter Rückstoß. Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
+    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
     "spear": { "speed": 3.0, "hp": 50.0, "damage": 10.0, "windup": 0.45, "recover": 0.75,
       "keep_distance_min": 8.0, "keep_distance_max": 12.0,
       "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 10.0, "distance": 14.0, "hit_gap": 0.25, "parry_margin": 1.0,
         "damage": 25.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 5.0,
-        "retry_wait": 0.5, "phalanx_radius": 4.0 } },
+        "retry_wait": 0.5, "phalanx_radius": 4.0, "player_stun": 1.0 } },
     "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
     "spear_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 2.0, "thickness": 0.06,
       "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },
@@ -439,12 +457,13 @@
   },
 
   "phases": {
-    "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Die Phase folgt der Welle (waves.phase_by_wave), ein Klick auf eine Phase startet einen neuen Run bei der ersten Welle dieser Phase, mit start_level_ups Kartenwahlen (so viele Level-ups hätte man bis dahin ungefähr). Seit 2026-12-08 (Fabi) gibt die Phase keinen Spieler-Schaden mehr: Der Schaden wächst nur über die Karten. Den Gegner-Schaden pro Welle regelt waves.enemy_damage_by_wave. max_alive, spawn_interval, mage_chance und max_mages gelten nur für den alten endlosen Gegnerstrom (m1_stream). max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Beim Spielstart gilt immer default.",
+    "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Die Phase folgt der Welle (waves.phase_by_wave), ein Klick auf eine Phase startet einen neuen Run bei der ersten Welle dieser Phase, mit start_level_ups Kartenwahlen (so viele Level-ups hätte man bis dahin ungefähr). Seit 2026-12-08 (Fabi) gibt die Phase keinen Spieler-Schaden mehr: Der Schaden wächst nur über die Karten. Den Gegner-Schaden pro Welle regelt waves.enemy_damage_by_wave. max_alive, spawn_interval, mage_chance und max_mages gelten nur für den alten endlosen Gegnerstrom (m1_stream). max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Beim Spielstart gilt game_start (Fabi 2026-12-09: als Entwickler das Endgame testen, also late mit so vielen Kartenwahlen wie nach einem ganzen Run), die automatischen Checks starten mit default.",
     "default": "early",
+    "game_start": "late",
     "order": ["early", "mid", "late"],
     "early": { "start_level_ups": 0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 4 },
     "mid": { "start_level_ups": 5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 4 },
-    "late": { "start_level_ups": 10, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 4 }
+    "late": { "start_level_ups": 13, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 4 }
   },
 
   "audio": {
@@ -463,6 +482,8 @@
     "orb_radius": 0.22, "orb_offset": [0.0, 1.35, -0.5], "orb_start_scale": 0.3, "orb_energy": 3.0,
     "bless_color": "#3fa9ff", "curse_color": "#b24bff",
     "buff_ring_height": 1.15, "buff_ring_gap": 0.04, "buff_ring_thickness": 0.09, "buff_ring_energy": 2.5,
+    "_schutzschild": "Blase um einen geschützten Magier (mage_spells.ward): halb durchsichtig, Farbe wie der Segen.",
+    "ward_radius": 0.6, "ward_height": 2.1, "ward_center_height": 0.95, "ward_alpha": 0.28, "ward_energy": 1.5,
     "_waffen": "Farben von Rundschild (Holz, Buckel aus Metall) und Kettenmesser (Klinge, Kette) im Flug.",
     "player_shield_color": "#7a4a2a", "knife_color": "#c8ccd2", "chain_color": "#5a5a60",
     "floor_color": "#c9b08a",

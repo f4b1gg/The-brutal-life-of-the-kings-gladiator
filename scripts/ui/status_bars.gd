@@ -14,6 +14,7 @@ var _stamina: Stamina
 var _rage: Rage
 var _curses: Curses
 var _favor: Favor
+var _player: Player
 var _margin: float
 var _width: float
 var _hp_height: float
@@ -38,7 +39,8 @@ func _ready() -> void:
 	_back_color = Balance.get_color("hud.bar_back_color")
 
 
-func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null, favor: Favor = null) -> void:
+func setup(health: Health, stamina: Stamina, rage: Rage, curses: Curses = null, favor: Favor = null, player: Player = null) -> void:
+	_player = player
 	_health = health
 	_stamina = stamina
 	_rage = rage
@@ -56,6 +58,9 @@ func get_gift_line() -> String:
 ## Für Tests: die Zeilen, die gerade als aktive Flüche angezeigt werden.
 func get_curse_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
+	# Betäubt (Speer-Ansturm getroffen) steht ganz oben, in derselben Farbe wie die Flüche.
+	if _player != null and _player.is_stunned():
+		lines.append(Texts.t("status_stunned").format({"seconds": snappedf(_player.get_stun_left(), 0.1)}))
 	if _curses == null:
 		return lines
 	for kind in Curses.KEYS.size():
