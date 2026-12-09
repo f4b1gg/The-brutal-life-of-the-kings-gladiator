@@ -107,8 +107,10 @@ Fernkampf und Beweglichkeit. **Fabi 2026-12-09:** Das Messer soll Gegner aus der
 | Aktion | Eingabe | Werte |
 |---|---|---|
 | Schnellwurf | LMB kurz | 14 Schaden, trifft den **ersten Gegner auf der Linie** bis 14 m (auch direkt vor der Brust), fliegt 80 m/s, die Kette reißt es sofort zurück (100 m/s). 0,3 s pro Wurf, **kostenlos**. Wie jeder Tap: Der Frontschild des Schildträgers hält dagegen. Klicks, während das Messer noch fliegt, werden gemerkt (0,3 s) |
-| Schwerer Wurf | LMB halten | Ab 0,25 s, voll nach 0,55 s (vorher 0,35/0,9 s), 20 Ausdauer. Das Messer fliegt geradeaus (18 m, 70 m/s) und durchbohrt die **2 nächsten Gegner** auf der Linie (25 → 60 Schaden), dann holt die Kette es zurück |
-| Kettenzug | RMB (halten = aufladen) | Voll nach 0,4 s (vorher 0,6 s), 20 Ausdauer. Ziel = Gegner am nächsten am Fadenkreuz (bis 12 m, ±7°). Das Messer hakt sich ein (110 m/s), die Kette zieht den Gladiator zu ihm (45 m/s, vorher 30). Gegner auf dem Weg: 8 Schaden. Ziel: 15 → 45 Schaden. **Stirbt das Ziel, kommt die Ausdauer zurück** (von Kill zu Kill springen). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit, keine Abklingzeit |
+| Schwerer Wurf | LMB halten | Ab 0,25 s, voll nach 0,55 s (vorher 0,35/0,9 s), 20 Ausdauer. Das Messer fliegt geradeaus (18 m, 70 m/s) und durchbohrt **alle Gegner auf der Linie** (30 → 75 Schaden; Fabi 2026-12-09: Gegner in eine Reihe kiten, vorher nur die 2 nächsten und 25 → 60), dann holt die Kette es zurück |
+| Kettenzug | RMB (halten = aufladen) | Voll nach 0,4 s (vorher 0,6 s), 20 Ausdauer. Ziel = Gegner am nächsten am Fadenkreuz (bis 12 m, ±7°). Das Messer hakt sich ein (110 m/s), die Kette zieht den Gladiator zu ihm (45 m/s, vorher 30). Gegner auf dem Weg: 12 Schaden. Ziel: 25 → 70 Schaden (vorher 8 und 15 → 45). **Stirbt das Ziel, kommt die Ausdauer zurück** (von Kill zu Kill springen). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit, keine Abklingzeit |
+
+**Fabi 2026-12-09 (dritte Runde):** Das Messer fühlte sich am schwächsten an, gegen große Wellen fehlte es. Es bleibt Einzelziel-Schaden, soll aber die schwachen Gegner mit einem Treffer herausnehmen: Magier (30 HP) und Speerkämpfer (50 HP) sterben an einem vollen Kettenzug, mit einer Karte Chain Pull Damage auch Rekruten (100 HP). Die grüne HP-Leiste zeigt das (auch ohne Vortreffer).
 
 ### Parade und Konter (F Regeln, T Zahlen)
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
@@ -213,7 +215,8 @@ HP von Schildträger, Speerkämpfer und Riese stammen noch aus der Zeit vor dem 
 - Gegenspiel: Parieren → 2,0 s betäubt (doppelt so lange wie normal), Konter möglich. Oder seitlich aus der Bahn gehen → er läuft vorbei und braucht 1,0 s Erholung, Rücken ist frei. **Parier-Zone 1 m breiter als der Treffer (Fabi 2026-12-08):** Läuft er knapp vorbei, kann man ihn trotzdem parieren (vorher verfehlten Speerkämpfer den Spieler, und die Parade ging ins Leere). Oder per Stoß vorher töten.
 - **Treffer betäubt (Fabi 2026-12-09, gebaut, T):** Trifft der Ansturm, fliegt der Spieler 2 m zurück und ist danach 1,0 s betäubt: nicht laufen, nicht angreifen, nicht parieren (Anzeige „Stunned“ links unten). Harter Stun, weil der Ansturm pariert werden soll.
 - Nach dem Ansturm kämpft er wie ein Rekrut, nächster Ansturm frühestens nach 5 s.
-- Ab Welle 3 einzeln, ab Welle 6 als **Phalanx** (3–5 stürmen gleichzeitig). Wegen der Horden-Regel stoppt eine einzige gute Parade alle auf einmal, das ist der große Konter-Moment.
+- **Nacheinander statt Phalanx (Fabi 2026-12-09, gebaut, T):** Es stürmt immer nur einer, der nächste frühestens 2 s nach dem Ende des letzten Ansturms. In den Wellen kommen Speerkämpfer einzeln (3–4 s Abstand) aus allen Toren. Grund: 5 auf einmal ohne Parade = sofort tot. Sie sollen viel Schaden machen, aber nicht töten (zumindest früh und in der Mitte). Die Phalanx-Regel steckt noch im Code (`phalanx_radius` > 0 schaltet sie wieder an).
+- **Schmaler Pfeil am Bildrand (Fabi 2026-12-09, gebaut):** Steht ein Speerkämpfer bereit, aber außerhalb des Sichtfelds (er stürmt erst, wenn man hinschaut), zeigt ein schmaler heller Pfeil am Bildrand in seine Richtung. Hindrehen, Ansturm abwarten, parieren.
 
 XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg beendet den Run).
 
@@ -227,6 +230,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - In der Test-Phase Early kommt jetzt 1 Magier (vorher keiner), damit man die Regel von Anfang an spürt.
 - **Fernzauber (Fabi 2026-12-09, gebaut, T):** Ist der Spieler nicht im Nahkampf, flucht der Magier nicht mehr immer:
   - **Schutzschild** (Chance 35 %, nur wenn es einen anderen Magier ohne Schild gibt): Er legt eine blaue Blase auf den Magier, der am nächsten am Spieler steht (10 s). Treffer aus der Ferne (weiter als 5 m) machen nur 35 % Schaden, nach 3 Fern-Treffern platzt der Schild. Ein Treffer aus der Nähe geht voll durch und lässt ihn sofort platzen. Grund (Fabi): Mit dem Messer soll man Magier nicht einfach aus der Ferne wegschießen, sondern mit RMB rangehen oder vorher den Schild zerstören. Fabi wollte Schadens-Reduktion statt „erster Treffer wird geblockt“.
+  - **Segen für Speerkämpfer** (Fabi 2026-12-09, dritte Runde, Chance 35 %, gebaut, T): Die 2 Speerkämpfer am nächsten am Magier ohne Segen bekommen 10 s lang einen zufälligen Segen (blauer Ring): **fury** = Ansturm ×1,5 Schaden, **haste** = nächster Ansturm nach der halben Abklingzeit (und schneller laufen), **armor** = nehmen 60 % Schaden. Auch der Nahkampf-Segen trifft jetzt Speerkämpfer in der Nähe. Darum kommen die Magier in jeder Welle vor den Speerkämpfern.
   - **Sprint-Segen** (Chance 35 %): Die 3 Rekruten am nächsten am Magier, die noch nicht beim Spieler sind, rennen 4 s lang mit 2,2-fachem Tempo auf ihn zu.
   - Sonst ein Fluch wie bisher (Verlangsamung ist der Bremse-Effekt der Magier).
 - Zahlen in `balance.json` unter `mage_spells`.
@@ -238,7 +242,7 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - Wellen sind **fest geskriptet** (gleiche Zusammensetzung pro Run), damit Muster lernbar sind. Zufall nur bei Upgrade-Karten und Geschenken.
 - Welle 1–2 nur Rekruten und Schildträger. Speerkämpfer und Hofmagier ab Welle 3 (T). Das kostet in v0.1 nichts und bereitet die spätere Story-Wende vor (`docs/STORY.md`).
 - **Maximal 60 Gegner gleichzeitig** (T). In der Ego-Perspektive ist mehr nicht lesbar.
-- **Gebaut in M4 (2026-12-07):** 8 Wellen in `data/waves.csv` (20 bis 90 Gegner), jede höchstens 70 s. Die nächste Welle kommt, wenn höchstens 10 % der Welle leben **und** alle ihre Gegner da waren, oder nach 70 s. Phalanx ab Welle 6. Nach Welle 8 steht „The Giant's gate opens...“, der Riese kommt in M7. Anzeige oben links neben dem Kill-Zähler („Wave 3/8“ und Restzeit), großes „WAVE 3“ beim Start. F1 überspringt eine Welle. Jede neue Welle gibt der Gunst 5 s Schonzeit.
+- **Gebaut in M4 (2026-12-07):** 8 Wellen in `data/waves.csv` (20 bis 90 Gegner), jede höchstens 70 s. Die nächste Welle kommt, wenn höchstens 10 % der Welle leben **und** alle ihre Gegner da waren, oder nach 70 s. ~~Phalanx ab Welle 6~~ (seit 2026-12-09: Speerkämpfer einzeln, Magier vor ihnen). Nach Welle 8 steht „The Giant's gate opens...“, der Riese kommt in M7. Anzeige oben links neben dem Kill-Zähler („Wave 3/8“ und Restzeit), großes „WAVE 3“ beim Start. F1 überspringt eine Welle. Jede neue Welle gibt der Gunst 5 s Schonzeit.
 - **Test-Phasen und Wellen:** Die Phase folgt der Welle (Welle 1–3 Early, 4–6 Mid, 7–8 Late, `waves.phase_by_wave`). Die Knöpfe im Pausenmenü starten einen neuen Run bei Welle 1, 4 oder 7.
 - **Gegner-Schaden pro Welle (Fabi 2026-12-08, Schwierigkeits-Hebel, T):** ×1,0 · 1,1 · 1,25 · 1,4 · 1,6 · 1,8 · 2,1 · 2,5 (Welle 1–8, `waves.enemy_damage_by_wave`). Fehler sollen später immer härter bestraft werden, perfektes Spiel (Parade, Ausweichen) bleibt schadlos. Der Spieler wächst nur über Karten.
 
@@ -258,7 +262,8 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Tap Damage | Fähigkeit (Tap) | +80 % | 5 |
   | Cleave Damage | Fähigkeit (Cleave) | +50 % | 5 |
   | Cleave Radius | Fähigkeit (Cleave) | +0,4 m | 5 |
-  | Cleave Charge Speed | Fähigkeit (Cleave) | lädt 20 % schneller | 5 |
+  | Cleave Charge Speed | Fähigkeit (Cleave) | lädt 25 % schneller (vorher 20 %) | 5 |
+  | Thrust Charge Speed (2026-12-09) | Fähigkeit (Stoß) | −25 % Ladezeit, Stufe 4 = sofort beim Drücken | 4 |
   | Cleave Stamina Cost | Fähigkeit (Cleave) | −4 Ausdauer | 5 |
   | Thrust Damage | Fähigkeit (Stoß) | +60 % | 5 |
   | Thrust Distance | Fähigkeit (Stoß) | +15 % Weite | 5 |
@@ -277,14 +282,18 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | Shield Charge Distance | Schild | +15 % Weite | 5 |
   | Shield Charge Stun | Schild | +0,3 s Betäubung | 5 |
   | Shield Charge Stamina Cost | Schild | −4 Ausdauer | 5 |
+  | Shield Throw Charge Speed (2026-12-09) | Schild | lädt 25 % schneller | 5 |
+  | Quick Shield Charge (2026-12-09) | Schild | −25 % Ladezeit des Ansturms, Stufe 4 = sofort beim Drücken | 4 |
   | Quick Throw Speed | Kettenmesser | +12 % Schnellwurf-Tempo | 5 |
   | Quick Throw Damage | Kettenmesser | +60 % | 5 |
   | Heavy Throw Damage | Kettenmesser | +40 % | 5 |
-  | Heavy Throw Pierce | Kettenmesser | +1 Gegner durchbohrt | 3 |
+  | ~~Heavy Throw Pierce~~ | Kettenmesser | entfällt (2026-12-09: der schwere Wurf durchbohrt jetzt alle) | – |
+  | Heavy Throw Charge Speed (2026-12-09) | Kettenmesser | lädt 25 % schneller | 5 |
   | Chain Range | Kettenmesser | +2 m | 4 |
   | Chain Pull Damage | Kettenmesser | +50 % | 5 |
   | Chain Pull Stamina Cost | Kettenmesser | −3 Ausdauer | 5 |
   | Chain Pull Charge Speed (Fabi 2026-12-09) | Kettenmesser | −25 % Ladezeit des Kettenzugs, Stufe 4 = sofort voll (nur antippen, immer voller Schaden) | 4 |
+- **Lade-Karten (Fabi 2026-12-09, dritte Runde, gebaut):** Gegen Ende soll sich Laden wie ein längeres Klicken anfühlen, nicht wie Halten. Jede Waffe hat eine LMB-Lade-Karte (+25 % Tempo pro Stufe, 5 Stufen = 2,25-fach) und eine RMB-Lade-Karte (−25 % Ladezeit, Stufe 4 = **RMB geht sofort beim Drücken los**, wie ein Ausweichen ohne Abklingzeit, nur die Ausdauer bremst). Ein Klick kürzer als 0,18 s bleibt immer ein Tap (Tap-Schutz), damit Tap-Spieler nicht aus Versehen laden.
 - **Verwandlungs-Karten (Fabi 2026-12-09, §12 #27, gebaut, Werte T in `balance.json` unter `transforms`):** Kategorie Verhalten, Stufe max. 1, Gewicht 8 (Werte-/Waffen-Karten 10). Sie ändern, wie eine Fähigkeit funktioniert:
   | Karte | Waffe | Wirkung |
   |---|---|---|
@@ -294,7 +303,8 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
   | **Piercing Thrust** | Schwert | Der Stoß hält nicht mehr am ersten Gegner an, er trifft jeden auf der Bahn einmal und schiebt ihn zur Seite |
   | **Fan of Knives** | Kettenmesser | Der Schnellwurf wirft 3 Messer im Fächer (12° auseinander). Die Seiten-Messer haben keine Kette und machen 70 % Schaden |
   | **Chain Reaction** | Kettenmesser | Tötet der Kettenzug sein Ziel, hakt die Kette sofort beim nächsten Gegner ein (am nächsten am Fadenkreuz, Bogen 70°), bis 3 Mal, ohne Ausdauer |
-- **HP-Leiste „tot mit einem Kettenzug“ (Fabi 2026-12-09, gebaut):** Mit dem Kettenmesser wird die HP-Leiste hellgrün statt rot, sobald ein voll aufgeladener Kettenzug den Gegner tötet (Schaden mit Karten und Rage, Segen armor eingerechnet). Die Leiste erscheint wie bisher erst nach dem ersten Treffer. Rot und Gold bleiben für Angriffe.
+  | **Blink Chain** (2026-12-09, dritte Runde) | Kettenmesser | Der Kettenzug ist immer sofort voll und geht beim Drücken los, der Haken fliegt 400 m/s, der Zug 140 m/s (fast ein Teleport), +8 m Reichweite. Zusammen mit der grünen Leiste: von Gegner zu Gegner durch die Arena springen |
+- **HP-Leiste „tot mit einem Kettenzug“ (Fabi 2026-12-09, gebaut):** Mit dem Kettenmesser wird die HP-Leiste hellgrün statt rot, sobald ein voll aufgeladener Kettenzug den Gegner tötet (Schaden mit Karten und Rage, Segen armor eingerechnet). Seit der zweiten Runde (Fabi 2026-12-09) erscheint die grüne Leiste auch bei **unverletzten** Gegnern, sobald ein voller Zug sie tötet (vorher erst nach dem ersten Treffer). Rot und Gold bleiben für Angriffe.
 - 3 Karten, Spiel pausiert. Gewichtung: mindestens 1 Werte-Karte und 1 Waffen- oder Verhaltens-Karte.
 - Ursprünglicher Pool v0.1 (15 Karten; die Verhaltens-Karten kommen in M6, Frustration/Berserker-Karten passen nur ohne Rage):
   | Karte | Kategorie | Pro Stufe | Max. Stufe |
@@ -458,7 +468,7 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 18 | **Gebaut als Experiment (2026-12-05), Werte wie Claudes Vorschlag, siehe §3 „Hofmagier zaubern“.** **Magier-Regel „Nahkampf oder nicht“** (Fabi): Bekommen Gegner in der Nähe des Spielers regelmäßig Schaden (Nahkampf), wirken die Magier **Buffs auf ihre Kollegen** (Schaden, Tempo, Verteidigung). Sonst (Kiten, Fernkampf, Zeit schinden) **verfluchen sie den Spieler**: zufällige Flüche, nicht ausweichbar, z. B. Brennen (Schaden über Zeit), Verlangsamung. Schwertkämpfer haben es dadurch im Nahkampf schwerer, Fernkämpfer (Messer, Schild) müssen zuerst die Magier töten. **Vorschlag Claude:** „Nahkampf“ = der Spieler hat in den letzten 3 s einen Gegner im Umkreis von 3 m getroffen (T). Die Magier zeigen ihren Modus farbig (Buff blau, Fluch lila), damit man die Regel sieht. Ein Fluch braucht 1,5 s sichtbares Wirken (lila Kreis über dem Magier) und bricht ab, wenn der Magier stirbt. Flüche sind über ein Symbol neben der HP-Leiste zu sehen | Auf dem Zweig gebaut. Offen: Bleibt es so? Zu stark oder zu schwach? |
 | 19 | **Bogenschützen** (Fabi, ergänzt #5): Pfeile sind ausweichbar, evtl. parierbar. Weniger wichtig als die Magier, kommen nach ihnen | Kein Bogenschütze in v0.1, frühestens nach den Magiern |
 | 20 | ~~Aufladen = stehen bleiben~~ **Entschieden (Fabi 2026-12-08): wieder raus**, es zerstört das Spielgefühl. `sword.charge_move_factor` = 1,0. Ausgleich über den Schwierigkeits-Hebel (Gegner-Schaden pro Welle, §3 Wellen) | – |
-| 21 | **Phalanx ohne Parade:** Zählt nur ein Treffer (25 + Rückstoß, die anderen laufen ins Leere) oder trifft jeder Speerkämpfer einzeln (3–5 × 25 = meist tot)? | Ein Treffer zählt (M4 so gebaut). Seitlich ausweichen geht bei der breiten Front kaum, die Parade bleibt die Antwort |
+| 21 | ~~Erledigt 2026-12-09: keine Phalanx mehr, Speerkämpfer kommen nacheinander.~~ **Phalanx ohne Parade:** Zählt nur ein Treffer (25 + Rückstoß, die anderen laufen ins Leere) oder trifft jeder Speerkämpfer einzeln (3–5 × 25 = meist tot)? | Ein Treffer zählt (M4 so gebaut). Seitlich ausweichen geht bei der breiten Front kaum, die Parade bleibt die Antwort |
 | 22 | **Rage gegen „mitten in der Menge nur tappen“:** In Mid (Tap 50) heilt der Lebensraub 20 HP pro Tap. Mit frischem Rage überlebt man in Welle 5 die Menge manchmal die ganzen 8 s. Gewollt (Rage = Comeback), oder soll der Lebensraub im Gedränge schwächer sein? | Bleibt so. Der M4-Check prüft „ohne Rage tot in unter 5 s“ und „tot spätestens 5 s nach Rage-Ende“ |
 | 23 | **Wie wächst der Grundschaden ohne Test-Phasen?** (M5, 2026-12-07) Die 8 Karten aus KONZEPT geben keinen Schaden auf alle Angriffe (nur Cleave-Schaden +15 %). Seit dem Experiment braucht ein Rekrut aber 5 Taps, in späten Wellen wäre das zu zäh. Möglichkeiten: (a) Phasen bleiben als „Stärke der Welle“, (b) neue Karte „Schaden“ (z. B. +25 % auf alles, 5 Stufen), (c) Gegner-HP sinkt nicht, dafür steigt der Schaden über Narben/Hass | **Entschieden (Fabi 2026-12-08):** Schaden pro Fähigkeit über eigene Karten (§3 Level-up), keine allgemeine Schadens-Karte, kein Spieler-Schaden aus den Phasen |
 
@@ -470,4 +480,5 @@ Entschiedene Punkte stehen in `ENTSCHEIDUNGEN.md`. Für v0.1 ist nichts mehr off
 | 25 | **Dauernder Skill-Check** (Fabi): In regelmäßigen Abständen Angriffe, denen man ausweichen (Stoß-Dash) oder die man parieren muss, mit Ton und Richtungspfeil, am Anfang noch nicht so strafend. Teilweise da (Speer-Ansturm, Magier-Kugel, Warnton und Pfeile). Möglich: eigener Fernangriff (Wurfspeer, Pfeil), der in festen Abständen aus einer Richtung kommt | Nach dem Playtest der Wellen. Bogenschützen (#19) wären der passende Gegner dafür |
 | 26 | **One-Shots spät im Run?** (Fabi: „irgendwann wird man auch geoneshottet“) Gegner-Schaden in Welle 8 ist jetzt ×2,5 (Rekrut 20, Schildträger 50, Speer-Ansturm 62). Ein echter One-Shot bräuchte ca. ×12 | ×2,5 in Welle 8, im Playtest nachschärfen |
 | 27 | ~~**Verwandlungs-Karten: Fähigkeiten ändern ihre Funktionsweise**~~ **Entschieden und gebaut (Fabi 2026-12-09, „kannst du eigentlich alles so umsetzen“), siehe §3 „Verwandlungs-Karten“.** Gebaut: Ricochet Shield, Bulldozer, Sprungschlag, Piercing Thrust, Fan of Knives, Chain Reaction. **Abgelehnt:** *Whirlwind* (Fabi: Wir spielen in First Person und kiten die Gegner so, dass sie vor uns stehen, eine 360°-Drehung ergibt keinen Sinn) und *Harpoon* (Fabi: Das Messer ist Einzelziel-Schaden auf Distanz, im Nahkampf sind wir schwächer, also wollen wir Gegner nicht zu uns ziehen) | Gebaut |
+| 29 | **Tempo im Endgame (Fabi 2026-12-09):** Es fühlt sich noch langsam an. Bei Vampire Survivors/Megabonk wird es gegen Ende schnell, immer mehr Gegner, immer mehr passiert. In der Ego-Perspektive schwerer darzustellen. Gebaut: Lade-Karten (Laden wird zum Klicken), RMB ohne Ladezeit, stärkeres Messer. Vorschläge: mehr und schwächere Rekruten in späten Wellen (mehr Kills pro Schlag), Laufen-Karte stärker, Kill-Kombo-Zähler mit Bonus-Tempo, kürzere Erholung nach Angriffen im Rage | Nach Fabis Endgame-Playtest |
 | 28 | **Gegner-Design: Wie werden die normalen Gegner gefährlich?** (Fabi 2026-12-09) Rekruten sind keine direkte Gefahr, sondern eine, die stark zunimmt, wenn der Spieler von etwas anderem gestört wird: Speer-Treffer (Betäubung, gebaut), Magier (Verlangsamung und Sprint-Segen, gebaut), Bogenschützen (kommen später). Bewusst **kein** Slow oder Stun bei jedem Treffer: sonst Kettenreaktion, ein Treffer und alle schlagen zu, man ist sofort tot. Offen: Bogenschützen-Schuss (Slow oder Stun?) | Teilweise gebaut, Bogenschützen später |

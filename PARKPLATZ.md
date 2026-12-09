@@ -85,3 +85,5 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-09 | Schildwurf: Ton beim Wurf, beim Treffer und beim Fangen, Schild prallt sichtbar an Gegnern ab; Schildansturm mit Staub und dumpfem Aufprall | Juice (M8) |
 | 2026-12-09 | Waffenwahl: kleines 3D-Bild der Waffe auf jeder Karte, Waffe pro Run auch im Pausenmenü sehen | nach dem Playtest |
 | 2026-12-09 | Konter mit Schild und Messer: eigene Konter-Bewegung (Schildkante, schneller Doppelstich) statt derselben Werte wie beim Schwert | nach Fabis Waffen-Test |
+| 2026-12-09 | Einzelziel-Waffe austauschbar: Falls das Kettenmesser-Design keinen Sinn mehr ergibt, dieselbe Spielweise (hoher Einzelziel-Schaden auf Distanz, von Gegner zu Gegner springen) mit einer anderen Waffe, z. B. Lasso (Fabi) | nur wenn das Messer nicht mehr passt |
+| 2026-12-09 | Blink Chain: Spur oder Nachbild beim Zug, kurzer Zeitlupen-Moment beim Kill (Gefühl von Teleport) | Juice (M8) |

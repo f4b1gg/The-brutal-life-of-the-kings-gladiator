@@ -98,8 +98,8 @@ card_knife_tap_damage,Quick Throw Damage
 card_knife_tap_damage_desc,+{percent}% quick throw damage
 card_knife_throw_damage,Heavy Throw Damage
 card_knife_throw_damage_desc,+{percent}% heavy throw damage
-card_knife_throw_pierce,Heavy Throw Pierce
-card_knife_throw_pierce_desc,Heavy throw pierces {value} more enemy
+card_knife_throw_charge,Heavy Throw Charge Speed
+card_knife_throw_charge_desc,Heavy throw charges {percent}% faster
 card_chain_range,Chain Range
 card_chain_range_desc,+{value} m chain pull range
 card_chain_damage,Chain Pull Damage
@@ -108,6 +108,14 @@ card_chain_stamina,Chain Pull Stamina Cost
 card_chain_stamina_desc,Chain pull costs {value} less stamina
 card_chain_charge,Chain Pull Charge Speed
 card_chain_charge_desc,Chain pull charges in {percent}% less time (max level: instantly full)
+card_thrust_charge,Thrust Charge Speed
+card_thrust_charge_desc,Thrust charges in {percent}% less time (max level: instantly full - a dodge)
+card_shield_throw_charge,Shield Throw Charge Speed
+card_shield_throw_charge_desc,Shield throw charges {percent}% faster
+card_shield_charge_charge,Quick Shield Charge
+card_shield_charge_charge_desc,Shield charge charges in {percent}% less time (max level: instantly full)
+card_knife_blink,Blink Chain
+card_knife_blink_desc,"Chain pull is always fully charged and almost instant, like a teleport (+{extra_range} m range)"
 card_shield_ricochet,Ricochet Shield
 card_shield_ricochet_desc,Shield throw bounces from enemy to enemy (up to {targets} targets)
 card_shield_bulldozer,Bulldozer

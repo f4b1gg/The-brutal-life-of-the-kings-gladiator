@@ -77,22 +77,27 @@
   },
 
   "knife": {
-    "_hinweis": "Kettenmesser (VISION §4, Review §6): Fernkampf und Beweglichkeit. Seit Fabi 2026-12-09: Tap = Schnellwurf (Fernangriff, kostenlos): das Messer fliegt sehr schnell geradeaus bis range, trifft den ersten Gegner auf der Linie und wird sofort von der Kette zurückgerissen. So macht man Gegner aus der Ferne schwach und zieht sich dann mit RMB zu ihnen. LMB halten = schwerer Wurf: lädt schneller als früher, durchbohrt die ersten pierce Gegner, kostet Ausdauer. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b). animation_time = Dauer der Wurf-Bewegung beim Kettenzug.",
+    "_hinweis": "Kettenmesser (VISION §4, Review §6): Fernkampf und Beweglichkeit. Seit Fabi 2026-12-09: Tap = Schnellwurf (Fernangriff, kostenlos): das Messer fliegt sehr schnell geradeaus bis range, trifft den ersten Gegner auf der Linie und wird sofort von der Kette zurückgerissen. So macht man Gegner aus der Ferne schwach und zieht sich dann mit RMB zu ihnen. LMB halten = schwerer Wurf: lädt schneller als früher, durchbohrt die ersten pierce Gegner (seit Fabi 2026-12-09 dritte Runde: 99 = alle auf der Linie, Gegner in eine Reihe kiten), kostet Ausdauer. RMB = Kettenzug: Ziel = Gegner nahe am Fadenkreuz bis range Meter. Loslassen = das Messer hakt sich ein, die Kette zieht den Gladiator zu ihm. Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage_min..damage_max (je nach Aufladung). Stirbt das Ziel, gibt es kill_refund × Kosten Ausdauer zurück (Ketten-Kombo). Kein Ziel = Fehlwurf, Ausdauer weg. Keine Unverwundbarkeit (Review §6b). Fabi 2026-12-09 (dritte Runde): Das Messer war gegen große Wellen zu schwach. Kettenzug und schwerer Wurf machen mehr Schaden: Schon mit einer Karte Chain Pull Damage tötet ein voller Zug einen Rekruten (100 HP), Magier und Speerkämpfer sterben schon ohne Karte. Der schwere Wurf bleibt stärker als der Zug. animation_time = Dauer der Wurf-Bewegung beim Kettenzug.",
     "tap": {
       "damage": 14.0, "range": 14.0, "speed": 80.0, "return_speed": 100.0, "width": 0.35,
       "interval": 0.3, "hit_time": 0.05, "knockback": 0.25
     },
     "throw": {
       "min_hold": 0.25, "full_hold": 0.55, "show_charge_after": 0.12, "stamina_cost": 20.0,
-      "damage_min": 25.0, "damage_max": 60.0, "range": 18.0, "speed": 70.0, "return_speed": 100.0,
-      "width": 0.35, "height": 1.5, "pierce": 2, "knockback": 0.6, "duration": 0.16, "release_time": 0.04
+      "damage_min": 30.0, "damage_max": 75.0, "range": 18.0, "speed": 70.0, "return_speed": 100.0,
+      "width": 0.35, "height": 1.5, "pierce": 99, "knockback": 0.6, "duration": 0.16, "release_time": 0.04
     },
     "pull": {
       "full_hold": 0.4, "show_charge_after": 0.1, "stamina_cost": 20.0,
       "range": 12.0, "aim_arc_deg": 14.0, "hook_speed": 110.0, "speed": 45.0,
-      "damage_min": 15.0, "damage_max": 45.0, "line_damage": 8.0, "line_width": 0.5,
+      "damage_min": 25.0, "damage_max": 70.0, "line_damage": 12.0, "line_width": 0.5,
       "kill_refund": 1.0, "knockback": 0.6, "recover_time": 0.06, "animation_time": 0.22
     }
+  },
+
+  "charge_cards": {
+    "_hinweis": "Lade-Karten (Fabi 2026-12-09, dritte Runde: gegen Ende soll sich Laden wie ein längeres Klicken anfühlen, nicht wie Halten). LMB: pro Waffe eine Karte, die das Laden schneller macht (cleave_charge, shield_throw_charge, knife_throw_charge). Ein Klick kürzer als tap_guard Sekunden bleibt immer ein Tap. RMB: pro Waffe eine Karte, die die Ladezeit kürzt (thrust_charge, shield_charge_charge, chain_charge), auf Höchststufe geht der RMB sofort beim Drücken los, wie ein Ausweichen.",
+    "tap_guard": 0.18
   },
 
   "transforms": {
@@ -105,7 +110,9 @@
     "sword_pierce": { "side_push": 0.6 },
     "_messer": "knife_fan: Der Schnellwurf wirft knives Messer im Fächer (je angle_deg Grad auseinander). Die Messer an der Seite haben keine Kette, verschwinden nach dem Treffer und machen side_damage_factor des Schadens. knife_chain: Tötet der Kettenzug sein Ziel, springt die Kette sofort zum nächsten Gegner (am nächsten am Fadenkreuz, im Bogen aim_arc_deg, in Reichweite des Kettenzugs), höchstens jumps Mal, ohne Ausdauer, mit dem Schaden des ersten Zugs.",
     "knife_fan": { "knives": 3, "angle_deg": 12.0, "side_damage_factor": 0.7 },
-    "knife_chain": { "jumps": 3, "aim_arc_deg": 70.0 }
+    "knife_chain": { "jumps": 3, "aim_arc_deg": 70.0 },
+    "_blink": "knife_blink (Fabi 2026-12-09, dritte Runde: von Gegner zu Gegner teleportieren): RMB ist immer sofort voll aufgeladen, der Haken fliegt mit hook_speed, der Zug mit pull_speed (fast wie ein Teleport), Reichweite + extra_range Meter. Die Ausdauer kommt beim Kill wie immer zurück.",
+    "knife_blink": { "hook_speed": 400.0, "pull_speed": 140.0, "extra_range": 8.0 }
   },
 
   "enemy_attacks": {
@@ -147,7 +154,9 @@
     "exhaust": { "duration": 6.0, "stamina_regen_factor": 0.0 },
     "_fernzauber": "Fabi 2026-12-09: Steht der Spieler nicht im Nahkampf, flucht ein Magier nicht immer. Erst ward (Schutzschild): Gibt es einen anderen Magier ohne Schild, legt er mit Chance chance einen Schild auf ihn (duration s, blaue Blase). Treffer aus der Ferne (weiter als melee_radius vom Spieler) machen nur damage_taken_factor Schaden, nach break_hits Fern-Treffern platzt der Schild. Ein Treffer aus der Nähe (z. B. Kettenzug, Schwert) geht voll durch und lässt ihn platzen. Damit kann man Magier mit dem Messer nicht einfach aus der Ferne wegschießen. Dann sprint: Mit Chance chance bekommen die count Rekruten am nächsten am Magier, die weiter als min_player_distance vom Spieler weg sind, einen Sprint-Segen (Laufen ×speed_factor für duration s). Sonst ein Fluch.",
     "ward": { "chance": 0.35, "duration": 10.0, "damage_taken_factor": 0.35, "break_hits": 3 },
-    "sprint": { "chance": 0.35, "count": 3, "duration": 4.0, "speed_factor": 2.2, "min_player_distance": 6.0 }
+    "sprint": { "chance": 0.35, "count": 3, "duration": 4.0, "speed_factor": 2.2, "min_player_distance": 6.0 },
+    "_speer_segen": "Fabi 2026-12-09 (dritte Runde): Magier stärken auch Speerkämpfer. Jeder Segen (fury, haste, armor) wirkt auch auf sie: fury = Ansturm-Schaden ×damage_factor, haste = Abklingzeit bis zum nächsten Ansturm ×recover_factor, armor wie bei Rekruten. Im Nahkampf-Segen zählen Speerkämpfer in der Nähe mit. Fernzauber empower (nach ward, vor sprint): Mit Chance chance bekommen die count Speerkämpfer am nächsten am Magier, die noch keinen Segen haben, einen zufälligen Segen für duration Sekunden.",
+    "empower": { "chance": 0.35, "count": 2, "duration": 10.0 }
   },
 
   "favor": {
@@ -294,7 +303,9 @@
       "arrow_length_px": 50.0, "arrow_width_px": 44.0, "arrow_pulse_px": 8.0,
       "parryable_color": "#ffc21a", "unparryable_color": "#e8352a", "outline_color": "#000000b0",
       "hit_arc_radius": 0.85, "hit_arc_span_deg": 46.0, "hit_arc_width_px": 14.0, "hit_show_time": 1.0,
-      "hit_color": "#e8302af0"
+      "hit_color": "#e8302af0",
+      "_speer": "Fabi 2026-12-09 (dritte Runde): Schmaler Pfeil am Bildrand zu einem Speerkämpfer, der bereit zum Ansturm ist, aber außerhalb des Sichtfelds steht (er stürmt erst los, wenn du hinschaust). Dreh dich hin und pariere.",
+      "spear_arrow_length_px": 62.0, "spear_arrow_width_px": 18.0, "spear_color": "#ffe9a8d0"
     },
     "wave": {
       "_hinweis": "Wellen-Anzeige (M4): oben links neben dem Kill-Zähler \"Wave 3/8\" und die Zeit bis zur nächsten Welle. right_edge_offset_px = so weit links von der Bildmitte endet der Text. Beim Start einer Welle steht ihr Name groß in der Bildmitte (banner_*), blendet nach banner_time Sekunden aus (die letzten banner_fade Sekunden).",
@@ -377,12 +388,12 @@
       "front_arc_deg": 120.0, "front_tap_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
     "_schild_brett": "Graukasten-Schild vor dem Körper: Größe (Breite, Höhe, Dicke) und Lage.",
     "shield_board": { "size": [0.62, 0.9, 0.07], "offset": [-0.06, 0.95, -0.36] },
-    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
+    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Fabi 2026-12-09 (dritte Runde): Speerkämpfer kommen nacheinander. Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem Ende des letzten Ansturms. phalanx_radius 0 = keine Phalanx mehr (vorher 4 m). Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
     "spear": { "speed": 3.0, "hp": 50.0, "damage": 10.0, "windup": 0.45, "recover": 0.75,
       "keep_distance_min": 8.0, "keep_distance_max": 12.0,
       "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 10.0, "distance": 14.0, "hit_gap": 0.25, "parry_margin": 1.0,
         "damage": 25.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 5.0,
-        "retry_wait": 0.5, "phalanx_radius": 4.0, "player_stun": 1.0 } },
+        "retry_wait": 0.5, "phalanx_radius": 0.0, "player_stun": 1.0, "charge_gap": 2.0 } },
     "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
     "spear_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 2.0, "thickness": 0.06,
       "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },

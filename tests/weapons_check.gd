@@ -235,22 +235,10 @@ func _check_knife_throw() -> void:
 	var hit := PackedInt32Array()
 	for id in ids:
 		hit.append(1 if _hp_of(id) < 100.0 else 0)
-	check("Wurf durchbohrt genau die %d nächsten Gegner" % int(Balance.get_float("knife.throw.pierce")), hit == PackedInt32Array([1, 1, 0, 0]), str(hit))
+	check("Wurf durchbohrt alle 4 Gegner auf der Linie (seit Fabi 2026-12-09)", hit == PackedInt32Array([1, 1, 1, 1]) and moves.throw_hits >= 4, str(hit))
 	check("Voller Wurf: %.0f Schaden" % Balance.get_float("knife.throw.damage_max"), is_equal_approx(100.0 - _hp_of(ids[0]), Balance.get_float("knife.throw.damage_max")), "%.1f" % (100.0 - _hp_of(ids[0])))
 	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 2.0)
 	check("Kette holt das Messer zurück", not _sword.is_weapon_away() and (_sword.get_node("Pivot/Knife") as Node3D).visible)
-	# Karte "Knife Throw Pierce": einer mehr.
-	await _reset_scene("kette")
-	_cards.pick("knife_throw_pierce")
-	moves = _sword.get_moves() as KnifeMoves
-	ids.clear()
-	for k in 4:
-		ids.append(_spawn_polar(3.0 + 2.0 * k, 0.0))
-	var before := moves.throw_hits
-	await _hold_attack(Balance.get_float("knife.throw.full_hold") + 0.05)
-	await wait(0.6)
-	check("Mit Karte \"%s\": %d Gegner durchbohrt" % [_cards.get_title("knife_throw_pierce"), moves.throw_hits - before], moves.throw_hits - before == 3)
-	_cards.reset()
 
 
 func _check_chain_pull() -> void:

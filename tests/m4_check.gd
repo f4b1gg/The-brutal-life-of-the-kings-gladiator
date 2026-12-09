@@ -4,7 +4,9 @@ extends "res://tests/check_base.gd"
 ##  - höchstens 60 Gegner gleichzeitig, Gegner kommen aus den 4 normalen Toren
 ##  - Schildträger: Frontschild halbiert den Tap, Konter geht durch, halber Rückstoß, 20 Schaden alle 1,5 s
 ##  - Speerkämpfer: hält Abstand, stürmt nur im Sichtfeld (nie von hinten), lenkt nicht nach,
-##    pariert = 2 s betäubt, vorbei = 1 s Erholung, 5 s Abklingzeit, Phalanx mit einer Parade stoppbar
+##    pariert = 2 s betäubt, vorbei = 1 s Erholung, 5 s Abklingzeit
+##  - seit Fabi 2026-12-09: Speerkämpfer stürmen nacheinander (keine Phalanx mehr), Magier kommen in
+##    jeder Welle vor den Speerkämpfern, schmaler Pfeil am Bildrand zu einem wartenden Speerkämpfer
 ##  - in Welle 5 ohne Parade mitten in die Menge laufen und nur tappen → tot in unter 5 s
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
@@ -47,7 +49,8 @@ func _ready() -> void:
 	await _check_shield()
 	await _check_spear_distance()
 	await _check_spear_charge()
-	await _check_phalanx()
+	await _check_spear_order()
+	await _check_spear_arrow()
 	await _check_wave5_death()
 	if is_windowed():
 		await _screenshots()
@@ -62,7 +65,9 @@ func _check_csv() -> void:
 	var early_ok := true
 	var first_spear := 99
 	var first_mage := 99
-	var first_phalanx := 99
+	var spears_spread := true
+	var first_spear_time := {}
+	var first_mage_time := {}
 	for number in range(1, _waves.get_wave_count() + 1):
 		for group: Dictionary in _waves.get_wave_groups(number):
 			var type: int = group["type"]
@@ -70,13 +75,20 @@ func _check_csv() -> void:
 				early_ok = false
 			if type == EnemyManager.Type.SPEAR:
 				first_spear = mini(first_spear, number)
-				if group["count"] >= 3 and is_zero_approx(group["interval"]):
-					first_phalanx = mini(first_phalanx, number)
+				first_spear_time[number] = minf(first_spear_time.get(number, INF), group["time"])
+				if group["count"] > 1 and group["interval"] < 3.0:
+					spears_spread = false
 			if type == EnemyManager.Type.MAGE:
 				first_mage = mini(first_mage, number)
+				first_mage_time[number] = minf(first_mage_time.get(number, INF), group["time"])
 	check("Welle 1–2 nur Rekruten und Schildträger", early_ok)
 	check("Speerkämpfer und Hofmagier ab Welle 3", first_spear == 3 and first_mage == 3, "Speer %d, Magier %d" % [first_spear, first_mage])
-	check("Phalanx (3+ Speerkämpfer auf einmal) ab Welle 6", first_phalanx == 6, "ab Welle %d" % first_phalanx)
+	check("Speerkämpfer kommen einzeln (mindestens 3 s Abstand)", spears_spread)
+	var mages_first := true
+	for number: int in first_spear_time:
+		if first_mage_time.get(number, INF) >= first_spear_time[number]:
+			mages_first = false
+	check("In jeder Welle kommen die Magier vor den Speerkämpfern", mages_first, "%s / %s" % [first_mage_time, first_spear_time])
 
 
 func _check_wave_flow() -> void:
@@ -404,38 +416,78 @@ func _check_spear_charge() -> void:
 	check("Im Nahkampf: Stich %.0f Schaden alle %.1f s" % [stab, cycle], hits.size() >= 2 and is_equal_approx(hits[0]["damage"], stab) and absf(hits[1]["time"] - hits[0]["time"] - cycle) < 0.05, str(hits))
 
 
-func _check_phalanx() -> void:
-	print("--- Phalanx ---")
+## Fabi 2026-12-09: Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem
+## Ende des letzten Ansturms (vorher stürmten bis zu 5 als Phalanx gleichzeitig).
+func _check_spear_order() -> void:
+	print("--- Speerkämpfer nacheinander ---")
 	await _reset_scene()
+	_health.invulnerable = true
 	var ids: Array[int] = []
 	for angle in [-6.0, -2.0, 2.0, 6.0]:
 		ids.append(_spawn_polar(10.0, angle, EnemyManager.Type.SPEAR))
-	await _wait_spear_state(ids[0], EnemyManager.AttackState.CHARGE_WINDUP, 3.0)
-	var group: int = _manager.get_spear_info(_index(ids[0]))["group"]
-	var together := group != 0
-	for id in ids:
-		var info := _manager.get_spear_info(_index(id))
-		if info["group"] != group or info["state"] != EnemyManager.AttackState.CHARGE_WINDUP:
-			together = false
-	check("4 Speerkämpfer nebeneinander stürmen gemeinsam (Phalanx)", together)
-	var parries_before := _sword.parries
-	await _wait_contact_in(ids[0], 0.08)
-	await _parry()
-	await wait(0.1)
-	var all_stunned := true
-	for id in ids:
-		if not _manager.is_stunned(_index(id)):
-			all_stunned = false
-	check("Eine einzige Parade stoppt alle 4 (betäubt, kein Schaden)", all_stunned and is_equal_approx(_health.current, _health.maximum) and _sword.parries == parries_before + 1)
+	var first := -1
+	for frame in int(3.0 / TICK):
+		first = _charging_spear(ids)
+		if first >= 0:
+			break
+		await get_tree().physics_frame
+	await _frames_physics(3)
+	check("Nur einer senkt den Speer, die anderen 3 warten", first >= 0 and _count_charging(ids) == 1, "%d" % _count_charging(ids))
+	var together := false
+	var time := 0.0
+	while time < 4.0 and _count_charging(ids) > 0:
+		if _count_charging(ids) > 1:
+			together = true
+		await get_tree().physics_frame
+		time += TICK
+	var gap := Balance.get_float("enemies.spear.charge.charge_gap")
+	var next := -1.0
+	time = 0.0
+	while time < gap + 2.0:
+		await get_tree().physics_frame
+		time += TICK
+		if _count_charging(ids) > 0:
+			next = time
+			break
+	check("Nie zwei gleichzeitig, der nächste stürmt %.0f s nach dem Ende des Ansturms" % gap, not together and next >= gap - 0.05 and next < gap + 0.5, "%.2f s" % next)
+	await wait(2.0)
 
+
+## Speerkämpfer hinter dem Spieler stürmt nicht los, aber ein schmaler Pfeil zeigt auf ihn.
+func _check_spear_arrow() -> void:
+	print("--- Pfeil zum wartenden Speerkämpfer ---")
 	await _reset_scene()
-	ids.clear()
-	for angle in [-6.0, -2.0, 2.0, 6.0]:
-		ids.append(_spawn_polar(10.0, angle, EnemyManager.Type.SPEAR))
-	var watch := await _watch_charge(ids[0], 4.0)
-	await wait(0.25)
-	var damage := Balance.get_float("enemies.spear.charge.damage")
-	check("Ohne Parade: ein Treffer zählt nur einmal (%.0f Schaden statt %.0f)" % [damage, damage * 4.0], watch["hit"] > 0.0 and is_equal_approx(_health.maximum - _health.current, damage), "%.0f" % (_health.maximum - _health.current))
+	var threats: Control = _main.get_node("HUD/ThreatIndicator")
+	var id := _spawn_polar(10.0, 180.0, EnemyManager.Type.SPEAR)
+	await wait(Balance.get_float("enemies.spear.charge.first_wait") + 0.2)
+	var arrows: Array[Vector2] = threats.get_spear_arrows()
+	var state: int = _manager.get_spear_info(_index(id))["state"]
+	check("Speerkämpfer hinter dem Spieler wartet (kein Ansturm von hinten)", state == EnemyManager.AttackState.IDLE, str(state))
+	check("Schmaler Pfeil zeigt nach unten (hinter dir)", arrows.size() == 1 and arrows[0].y > 0.9, str(arrows))
+	_face(_manager.get_positions()[_index(id)])
+	await _frames_physics(3)
+	state = _manager.get_spear_info(_index(id))["state"]
+	check("Hingedreht: er senkt den Speer, der Pfeil verschwindet", state == EnemyManager.AttackState.CHARGE_WINDUP and threats.get_spear_arrows().is_empty(), str(state))
+	await _reset_scene()
+
+
+func _charging_spear(ids: Array[int]) -> int:
+	for id in ids:
+		var state: int = _manager.get_spear_info(_index(id))["state"]
+		if state == EnemyManager.AttackState.CHARGE_WINDUP or state == EnemyManager.AttackState.CHARGING:
+			return id
+	return -1
+
+
+func _count_charging(ids: Array[int]) -> int:
+	var count := 0
+	for id in ids:
+		if _index(id) < 0:
+			continue
+		var state: int = _manager.get_spear_info(_index(id))["state"]
+		if state == EnemyManager.AttackState.CHARGE_WINDUP or state == EnemyManager.AttackState.CHARGING:
+			count += 1
+	return count
 
 
 func _check_wave5_death() -> void:
@@ -527,7 +579,7 @@ func _screenshots() -> void:
 		_spawn_polar(3.0, angle, EnemyManager.Type.SHIELD)
 	await _wait_spear_state(_manager.get_ids()[0], EnemyManager.AttackState.CHARGE_WINDUP, 3.0)
 	await wait(0.4)
-	await save_screenshot("2026-12-07_m4_phalanx.png")
+	await save_screenshot("2026-12-09_m4_speer_nacheinander.png")
 	await _reset_scene()
 	_health.invulnerable = true
 	_manager.frozen = false

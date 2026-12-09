@@ -7,6 +7,9 @@ extends "res://tests/check_base.gd"
 ##  - Hofmagier aus der Ferne: Schutzschild auf einen anderen Magier, Sprint-Segen für Rekruten
 ##  - Speer-Ansturm betäubt den Spieler (nicht laufen, nicht angreifen, nicht parieren)
 ##  - Spielstart im Endgame (late mit 13 Kartenwahlen), Checks starten weiter in early
+##  - dritte Runde (Fabi 2026-12-09): Blink Chain (Kettenzug wie ein Teleport), Lade-Karten für LMB und
+##    RMB bei allen Waffen (RMB auf Höchststufe = sofort beim Drücken, kurzer Klick bleibt ein Tap),
+##    grüne Leiste auch bei unverletzten Gegnern, Magier segnen Speerkämpfer
 ##
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m6_check.tscn
@@ -16,6 +19,8 @@ const SHOT_PREFIX := "2026-12-09_"
 const NEW_CARDS := {
 	"chain_charge": "kette", "shield_ricochet": "schild", "shield_bulldozer": "schild",
 	"sword_leap": "schwert", "sword_pierce": "schwert", "knife_fan": "kette", "knife_chain": "kette",
+	"knife_blink": "kette", "thrust_charge": "schwert", "shield_throw_charge": "schild",
+	"shield_charge_charge": "schild", "knife_throw_charge": "kette",
 }
 
 var _main: Node
@@ -45,10 +50,13 @@ func _ready() -> void:
 	await _check_chain_charge()
 	await _check_fan()
 	await _check_chain_reaction()
+	await _check_blink()
+	await _check_charge_cards()
 	await _check_kill_color()
 	await _check_ward()
 	await _check_sprint()
 	await _check_spear_stun()
+	await _check_empower()
 	if is_windowed():
 		await _screenshots()
 	else:
@@ -65,9 +73,9 @@ func _check_cards() -> void:
 		var card := _cards.get_card(id)
 		if card.is_empty() or card["weapon_tag"] != NEW_CARDS[id]:
 			wrong.append(id)
-		elif id != "chain_charge" and (card["category"] != "verhalten" or int(card["max_level"]) != 1):
+		elif not id.ends_with("_charge") and (card["category"] != "verhalten" or int(card["max_level"]) != 1):
 			wrong.append(id + " (verhalten, Stufe 1)")
-	check("7 neue Karten mit passender Waffe, Verwandlungen nur Stufe 1", wrong.is_empty(), ", ".join(wrong))
+	check("%d neue Karten mit passender Waffe, Verwandlungen nur Stufe 1" % NEW_CARDS.size(), wrong.is_empty(), ", ".join(wrong))
 	var ricochet := _cards.get_description("shield_ricochet")
 	var leap := _cards.get_description("sword_leap")
 	check("Kartentexte holen ihre Zahlen aus balance.json", ricochet.contains("5") and leap.contains("6 m") and leap.contains("40") and _cards.get_description("chain_charge").contains("25"), ricochet + " | " + leap)
@@ -242,18 +250,78 @@ func _check_kill_color() -> void:
 	var weak := _spawn_at(8.0, 2.0)
 	var armored := _spawn_at(8.0, -2.0)
 	_weaken(weak, 100.0 - (full - 5.0)) # bleibt mit 5 HP weniger als ein voller Zug
-	_weaken(armored, 100.0 - (full - 5.0))
+	# Mit Segen armor zählen seine HP so, als hätte er 1,25 volle Züge (ohne Karte zu viel, mit Karte nicht).
+	_weaken(armored, 100.0 - full * 1.25 * Balance.get_float("mage_spells.armor.damage_taken_factor"))
 	_manager.apply_buff(_manager.index_of_id(armored), EnemyManager.Buff.ARMOR)
 	await _settle()
+	check("Unverletzter Gegner ohne Markierung: keine Leiste", not _manager._bars[_manager.index_of_id(healthy)].visible)
 	check("Kill-Schwelle = voller Kettenzug (%.0f)" % full, is_equal_approx(_manager.kill_threshold, full), "%.1f" % _manager.kill_threshold)
 	check("Gegner mit %.0f HP: andere Farbe" % (full - 5.0), _marked(weak))
 	check("Gesunder Gegner und Gegner mit Segen armor: rot", not _marked(healthy) and not _marked(armored))
 	_cards.pick("chain_damage") # +50 %: jetzt reicht es auch durch den Segen
 	await _settle()
 	check("Karte Chain Damage hebt die Schwelle (Segen armor jetzt auch)", _marked(armored), "%.1f" % _manager.kill_threshold)
+	check("Ein voller Zug tötet jetzt auch einen unverletzten Rekruten: grüne Leiste ohne Vortreffer", _marked(healthy) and _manager._bars[_manager.index_of_id(healthy)].visible)
 	_player.equip("schwert")
 	await _settle()
-	check("Mit dem Schwert keine Kill-Farbe", _manager.kill_threshold == 0.0 and not _marked(weak))
+	check("Mit dem Schwert keine Kill-Farbe (unverletzter Gegner: Leiste wieder weg)", _manager.kill_threshold == 0.0 and not _marked(weak) and not _manager._bars[_manager.index_of_id(healthy)].visible)
+
+
+func _check_blink() -> void:
+	print("--- Blink Chain ---")
+	await _reset_scene("kette", ["knife_blink"])
+	var moves := _sword.get_moves() as KnifeMoves
+	var reach := Balance.get_float("knife.pull.range") + Balance.get_float("transforms.knife_blink.extra_range")
+	check("Reichweite %.0f m, RMB immer sofort voll" % reach, is_equal_approx(moves.pull_range(), reach) and _sword.rmb_full_hold() == 0.0)
+	var start := _player.global_position
+	var id := _spawn_at(15.0, 0.0) # weiter als die normale Reichweite (12 m)
+	_weaken(id, 50.0)
+	press_action("thrust")
+	var time := 0.0
+	while time < 1.0 and _manager.index_of_id(id) >= 0:
+		await get_tree().physics_frame
+		time += 1.0 / Engine.physics_ticks_per_second
+	var moved := Vector2(_player.global_position.x - start.x, _player.global_position.z - start.z).length()
+	check("Ein Klick: 15 m zum Gegner gezogen und getötet in unter 0,3 s", _manager.index_of_id(id) < 0 and time < 0.3 and moved > 12.0, "%.2f s, %.1f m" % [time, moved])
+	await _wait_until(func() -> bool: return not moves.is_pulling(), 1.0)
+	check("Kill gibt die Ausdauer zurück (gleich weiter zum nächsten)", _stamina.current >= _stamina.maximum - 1.0, "%.1f" % _stamina.current)
+
+
+func _check_charge_cards() -> void:
+	print("--- Lade-Karten ---")
+	# RMB auf Höchststufe: geht beim Drücken sofort los (wie ein Ausweichen), bei allen drei Waffen.
+	for weapon: String in ["schwert", "schild"]:
+		var card: String = Sword.WEAPONS[weapon]["rmb_charge_card"]
+		var levels: Array = []
+		for k in int(_cards.get_card(card)["max_level"]):
+			levels.append(card)
+		await _reset_scene(weapon, levels)
+		Input.action_press("thrust")
+		await _settle()
+		var state := _sword.get_state()
+		Input.action_release("thrust")
+		check("%s: Karte \"%s\" voll = RMB sofort beim Drücken" % [weapon, _cards.get_title(card)], _sword.rmb_full_hold() == 0.0 and state == Sword.State.THRUSTING, str(state))
+		await wait(1.2)
+	# LMB: lädt schneller, ein kurzer Klick bleibt ein Tap.
+	await _reset_scene("kette", ["knife_throw_charge", "knife_throw_charge", "knife_throw_charge", "knife_throw_charge", "knife_throw_charge"])
+	var moves := _sword.get_moves() as KnifeMoves
+	var factor := 1.0 + 5.0 * float(_cards.get_card("knife_throw_charge")["per_level"])
+	var guard := Balance.get_float("charge_cards.tap_guard")
+	check("Schneller Laden: min. Haltezeit (%.2f s) jetzt kürzer als der Tap-Schutz (%.2f s)" % [Balance.get_float("knife.throw.min_hold") / factor, guard], Balance.get_float("knife.throw.min_hold") / factor < guard)
+	var near := _spawn_at(5.0, 0.0)
+	var quick_before := moves.quick_hits
+	var heavy_before := moves.throw_hits
+	await _hold_attack(guard - 0.05)
+	await wait(0.5)
+	check("Kurzer Klick (%.2f s) bleibt ein Schnellwurf" % (guard - 0.05), moves.quick_hits == quick_before + 1 and moves.throw_hits == heavy_before, "%d / %d" % [moves.quick_hits - quick_before, moves.throw_hits - heavy_before])
+	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 2.0)
+	var hp := _hp_of(near)
+	var full_time := Balance.get_float("knife.throw.full_hold") / factor
+	await _hold_attack(maxf(full_time, guard) + 0.04)
+	await wait(0.5)
+	var expected := Balance.get_float("knife.throw.damage_max")
+	check("Nach nur %.2f s Halten: voller schwerer Wurf (%.0f Schaden)" % [maxf(full_time, guard) + 0.04, expected], is_equal_approx(hp - _hp_of(near), expected), "%.1f" % (hp - _hp_of(near)))
+	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 2.0)
 
 
 # --- Hofmagier ---
@@ -364,6 +432,37 @@ func _check_spear_stun() -> void:
 	await wait(0.6)
 
 
+func _check_empower() -> void:
+	print("--- Magier segnen Speerkämpfer ---")
+	await _reset_scene("schwert", [])
+	var mage := _spawn_at(13.0, 0.0, EnemyManager.Type.MAGE)
+	var spears: Array[int] = [_spawn_at(12.0, 3.0, EnemyManager.Type.SPEAR), _spawn_at(12.0, -3.0, EnemyManager.Type.SPEAR)]
+	var far := _spawn_at(0.0, 14.0, EnemyManager.Type.SPEAR)
+	_manager.forced_ranged_spell = "empower"
+	_manager.forced_buff = EnemyManager.Buff.FURY
+	_manager.start_cast(_manager.index_of_id(mage))
+	await wait(Balance.get_float("mage_spells.cast_time") + 0.2)
+	var blessed := 0
+	for id in spears:
+		var index := _manager.index_of_id(id)
+		if _manager.get_buff(index) == EnemyManager.Buff.FURY and _manager.is_buff_ring_visible(index):
+			blessed += 1
+	check("Die %d Speerkämpfer am Magier bekommen einen Segen (blauer Ring)" % Balance.get_int("mage_spells.empower.count"), blessed == 2 and _manager.get_buff(_manager.index_of_id(far)) == EnemyManager.Buff.NONE, "%d" % blessed)
+	var index := _manager.index_of_id(spears[0])
+	_manager._charge_dirs[index] = -_flat_forward()
+	var got := [0.0]
+	var on_hit := func(damage: float, _type: int, _from: Vector3) -> void: got[0] = damage
+	_manager.player_hit.connect(on_hit)
+	_manager._charge_contact(index, Vector2(_player.global_position.x, _player.global_position.z))
+	_manager.player_hit.disconnect(on_hit)
+	var expected := Balance.get_float("enemies.spear.charge.damage") * Settings.enemy_damage_factor() * Balance.get_float("mage_spells.fury.damage_factor")
+	check("Segen fury: Ansturm macht %.1f Schaden" % expected, is_equal_approx(got[0], expected), "%.1f" % got[0])
+	_manager.forced_ranged_spell = ""
+	_manager.forced_buff = -1
+	_manager.clear()
+	await wait(1.2) # Betäubung vorbei
+
+
 func _screenshots() -> void:
 	await _reset_scene("kette", [])
 	_rig.set_pitch(-0.05)
@@ -376,6 +475,15 @@ func _screenshots() -> void:
 	_spawn_at(13.0, -3.0, EnemyManager.Type.MAGE)
 	await wait(0.4)
 	await save_screenshot(SHOT_PREFIX + "m6_killfarbe_schutzschild.png")
+	# Dritte Runde: grüne Leisten ohne Vortreffer (mit Karte Chain Damage) und Pfeil zum wartenden Speerkämpfer.
+	await _reset_scene("kette", ["chain_damage"])
+	_rig.set_pitch(-0.05)
+	for k in 4:
+		_spawn_at(7.0 + k * 0.7, -3.0 + k * 2.0)
+	_spawn_at(9.0, 0.5, EnemyManager.Type.SHIELD) # 200 HP: bleibt ohne Leiste
+	_spawn_at(-8.0, -6.0, EnemyManager.Type.SPEAR) # hinten links, wartet auf seinen Ansturm
+	await wait(Balance.get_float("enemies.spear.charge.first_wait") + 0.3)
+	await save_screenshot(SHOT_PREFIX + "m6_gruene_leisten_speerpfeil.png")
 
 
 # --- Hilfen ---

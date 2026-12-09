@@ -230,6 +230,11 @@ var _sprint_duration: float
 var _sprint_speed: float
 var _sprint_min_distance: float
 var _spear_player_stun: float
+var _charge_gap: float
+var _spear_gap_left := 0.0 # Pause bis zum nächsten Ansturm (nach dem Ende des letzten)
+var _empower_chance: float
+var _empower_count: int
+var _empower_duration: float
 var _ward_material: StandardMaterial3D
 var _bless_material: StandardMaterial3D
 var _curse_material: StandardMaterial3D
@@ -339,6 +344,10 @@ func _ready() -> void:
 	_sprint_speed = Balance.get_float("mage_spells.sprint.speed_factor")
 	_sprint_min_distance = Balance.get_float("mage_spells.sprint.min_player_distance")
 	_spear_player_stun = Balance.get_float("enemies.spear.charge.player_stun")
+	_charge_gap = Balance.get_float("enemies.spear.charge.charge_gap")
+	_empower_chance = Balance.get_float("mage_spells.empower.chance")
+	_empower_count = Balance.get_int("mage_spells.empower.count")
+	_empower_duration = Balance.get_float("mage_spells.empower.duration")
 	_create_pool()
 
 
@@ -501,6 +510,7 @@ func clear() -> void:
 		_return_to_pool(entry["visual"], entry["type"])
 	_dying.clear()
 	_last_melee_hit = -1000.0 # neuer Run: noch kein Nahkampf
+	_spear_gap_left = 0.0
 
 
 ## Für Tests: Wie viele tote Gegner kippen gerade noch um?
@@ -649,12 +659,15 @@ func start_cast(index: int) -> void:
 	_begin_cast(index)
 
 
-## Segnet einen Rekruten (Magier werden nicht gesegnet). Ein neuer Segen ersetzt den alten.
-func apply_buff(index: int, kind: int) -> void:
-	if _types[index] != Type.RECRUIT:
+## Segnet einen Rekruten oder Speerkämpfer (Magier und Schildträger nicht). Ein neuer Segen ersetzt
+## den alten. Sprint bekommen nur Rekruten. duration < 0 = Standard-Dauer des Segens.
+func apply_buff(index: int, kind: int, duration := -1.0) -> void:
+	if not _can_be_blessed(index) or (kind == Buff.SPRINT and _types[index] != Type.RECRUIT):
 		return
 	_buffs[index] = kind
-	_buff_left[index] = _sprint_duration if kind == Buff.SPRINT else _buff_duration
+	if duration < 0.0:
+		duration = _sprint_duration if kind == Buff.SPRINT else _buff_duration
+	_buff_left[index] = duration
 	_rings[index].visible = true
 
 
@@ -910,6 +923,10 @@ func _update_bars(delta: float) -> void:
 		if killable != _killable[i]:
 			_killable[i] = killable
 			_bars[i].set_instance_shader_parameter(&"killable", float(killable))
+			# Unverletzte Gegner zeigen ihre Leiste nur, solange sie grün markiert sind (Fabi 2026-12-09:
+			# man soll ohne Vortreffer sehen, wen ein voller RMB sofort tötet).
+			if _healths[i] >= _max_hp[_types[i]]:
+				_bars[i].visible = killable == 1
 	for i in _positions.size():
 		if _ghosts[i] <= _healths[i]:
 			continue
@@ -1180,13 +1197,18 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 	for i in _positions.size():
 		if _types[i] == Type.SPEAR:
 			_charge_wait[i] = maxf(0.0, _charge_wait[i] - delta)
+	_spear_gap_left = maxf(0.0, _spear_gap_left - delta)
+	# Nacheinander (Fabi 2026-12-09): Es stürmt immer nur einer (bzw. eine Phalanx), der nächste frühestens
+	# charge_gap Sekunden nach dem Ende des letzten Ansturms.
+	var busy := _is_spear_charging()
 	for i in _positions.size():
 		if _types[i] != Type.SPEAR:
 			continue
 		match _attack_states[i]:
 			AttackState.IDLE:
-				if _charge_wait[i] <= 0.0 and _can_charge(i, player_pos):
+				if not busy and _spear_gap_left <= 0.0 and _charge_wait[i] <= 0.0 and _can_charge(i, player_pos):
 					_start_charge_windup(i, player_pos)
+					busy = true
 			AttackState.CHARGE_WINDUP:
 				_attack_timers[i] -= delta
 				if _attack_timers[i] > 0.0:
@@ -1213,12 +1235,36 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 
 ## Darf dieser Speerkämpfer jetzt losstürmen? Im Abstand 8–12 m (etwas Spielraum) und im Sichtfeld.
 func _can_charge(i: int, player_pos: Vector2) -> bool:
+	return _in_charge_band(i, player_pos) and _is_visible_to_player(i)
+
+
+func _in_charge_band(i: int, player_pos: Vector2) -> bool:
 	if _knockbacks[i].length_squared() > 0.0001:
 		return false
 	var distance := _positions[i].distance_to(player_pos)
-	if distance < _spear_min - _charge_band_margin or distance > _spear_max + _charge_band_margin:
-		return false
-	return _is_visible_to_player(i)
+	return distance >= _spear_min - _charge_band_margin and distance <= _spear_max + _charge_band_margin
+
+
+func _is_spear_charging() -> bool:
+	for i in _positions.size():
+		if _attack_states[i] == AttackState.CHARGE_WINDUP or _attack_states[i] == AttackState.CHARGING:
+			return true
+	return false
+
+
+## Speerkämpfer, die jetzt losstürmen würden, aber außerhalb des Sichtfelds stehen (sie warten, bis man
+## hinschaut). Für den schmalen Pfeil am Bildrand (Fabi 2026-12-09). Positionen in Brusthöhe.
+func get_ready_spears() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	if player == null or _spear_gap_left > 0.0 or _is_spear_charging():
+		return result
+	var player_pos := Vector2(player.global_position.x, player.global_position.z)
+	for i in _positions.size():
+		if _types[i] != Type.SPEAR or _attack_states[i] != AttackState.IDLE or _charge_wait[i] > 0.0:
+			continue
+		if _in_charge_band(i, player_pos) and not _is_visible_to_player(i):
+			result.append(Vector3(_positions[i].x, _hit_height * 0.7, _positions[i].y))
+	return result
 
 
 func _is_visible_to_player(i: int) -> bool:
@@ -1232,6 +1278,8 @@ func _start_charge_windup(i: int, player_pos: Vector2) -> void:
 	var radius_sq := _phalanx_radius * _phalanx_radius
 	for j in _positions.size():
 		if j != i:
+			if _phalanx_radius <= 0.0: # 0 = keine Phalanx (seit Fabi 2026-12-09)
+				continue
 			if _types[j] != Type.SPEAR or _attack_states[j] != AttackState.IDLE or _charge_wait[j] > 0.0:
 				continue
 			if _positions[j].distance_squared_to(_positions[i]) > radius_sq or not _can_charge(j, player_pos):
@@ -1302,7 +1350,10 @@ func _charge_contact(i: int, player_pos: Vector2) -> void:
 	for j in _positions.size():
 		if j != i and _groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP):
 			_end_charge_missed(j)
-	player_hit.emit(_charge_damage * Settings.enemy_damage_factor(), Type.SPEAR, from)
+	var damage := _charge_damage * Settings.enemy_damage_factor()
+	if _buffs[i] == Buff.FURY:
+		damage *= _fury_factor # Segen "fury" gilt auch für den Ansturm
+	player_hit.emit(damage, Type.SPEAR, from)
 	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push, _spear_player_stun)
 
 
@@ -1320,7 +1371,8 @@ func _finish_charge(i: int) -> void:
 	_groups[i] = 0
 	_charge_left[i] = 0.0
 	_charged[i] = 1
-	_charge_wait[i] = _charge_cooldown
+	_charge_wait[i] = _charge_cooldown * (_haste_recover if _buffs[i] == Buff.HASTE else 1.0) # Segen "haste"
+	_spear_gap_left = _charge_gap
 	_velocities[i] = Vector2.ZERO
 
 
@@ -1366,7 +1418,7 @@ func _finish_cast(i: int, blessing: bool, player_pos: Vector2) -> void:
 		var kind := forced_buff if forced_buff >= 0 else randi_range(0, BUFF_KEYS.size() - 1)
 		var radius_sq := _buff_radius * _buff_radius
 		for j in _positions.size():
-			if _types[j] == Type.RECRUIT and _positions[j].distance_squared_to(player_pos) <= radius_sq:
+			if _can_be_blessed(j) and _positions[j].distance_squared_to(player_pos) <= radius_sq:
 				apply_buff(j, kind)
 	else:
 		_cast_ranged(i, from, player_pos)
@@ -1374,19 +1426,29 @@ func _finish_cast(i: int, blessing: bool, player_pos: Vector2) -> void:
 
 
 ## Fernzauber (Spieler nicht im Nahkampf, Fabi 2026-12-09): erst vielleicht ein Schutzschild auf einen
-## anderen Magier, dann vielleicht ein Sprint-Segen für Rekruten in seiner Nähe, sonst ein Fluch.
+## anderen Magier, dann vielleicht ein Segen für Speerkämpfer, dann vielleicht ein Sprint-Segen für
+## Rekruten in seiner Nähe, sonst ein Fluch.
 func _cast_ranged(i: int, from: Vector3, player_pos: Vector2) -> void:
 	var spell := forced_ranged_spell
 	if spell == "":
 		spell = "curse"
 		if randf() < _ward_chance and _ward_candidate(i, player_pos) >= 0:
 			spell = "ward"
+		elif randf() < _empower_chance and not _empower_candidates(i).is_empty():
+			spell = "empower"
 		elif randf() < _sprint_chance and not _sprint_candidates(i, player_pos).is_empty():
 			spell = "sprint"
 	if spell == "ward":
 		var j := _ward_candidate(i, player_pos)
 		if j >= 0:
 			apply_ward(j)
+			return
+	elif spell == "empower":
+		var spears := _empower_candidates(i)
+		if not spears.is_empty():
+			for j in spears:
+				var kind := forced_buff if forced_buff >= 0 else randi_range(0, BUFF_KEYS.size() - 1)
+				apply_buff(j, kind, _empower_duration)
 			return
 	elif spell == "sprint":
 		var targets := _sprint_candidates(i, player_pos)
@@ -1411,6 +1473,23 @@ func _ward_candidate(caster: int, player_pos: Vector2) -> int:
 			best_distance = distance
 			best = j
 	return best
+
+
+func _can_be_blessed(i: int) -> bool:
+	return _types[i] == Type.RECRUIT or _types[i] == Type.SPEAR
+
+
+## Die empower.count Speerkämpfer am nächsten am Magier, die noch keinen Segen haben.
+func _empower_candidates(caster: int) -> PackedInt32Array:
+	var order: Array = []
+	for j in _positions.size():
+		if _types[j] == Type.SPEAR and _buffs[j] == Buff.NONE:
+			order.append([_positions[j].distance_squared_to(_positions[caster]), j])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var result := PackedInt32Array()
+	for k in mini(_empower_count, order.size()):
+		result.append(order[k][1])
+	return result
 
 
 ## Die sprint.count Rekruten am nächsten am Magier, die noch nicht beim Spieler sind und noch nicht sprinten.
@@ -1770,7 +1849,7 @@ func _create_pool() -> void:
 				board.material_override = _shield_board_material
 				board.position = Balance.get_vec3("enemies.shield_board.offset")
 				root.add_child(board)
-			if type == Type.RECRUIT:
+			if type == Type.RECRUIT or type == Type.SPEAR:
 				# Blauer Ring um die Brust, solange ein Magier ihn gesegnet hat.
 				var ring := MeshInstance3D.new()
 				ring.name = "BuffRing"
@@ -1780,7 +1859,7 @@ func _create_pool() -> void:
 				ring.position.y = Balance.get_float("look.buff_ring_height")
 				ring.visible = false
 				root.add_child(ring)
-			elif type == Type.MAGE:
+			if type == Type.MAGE:
 				# Zauber-Kugel vor dem Magier (wächst beim Zaubern).
 				var orb := MeshInstance3D.new()
 				orb.name = "Orb"

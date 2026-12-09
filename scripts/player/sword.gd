@@ -51,20 +51,20 @@ const WEAPONS := {
 		"tap": "sword.tap", "charge": "sword.cleave", "rmb": "sword.thrust",
 		"model": "Sword", "glow": "Sword/Blade", "prefix": "", "tap_attack": "tap",
 		"tap_speed_card": "tap_speed", "tap_damage_card": "tap_damage", "charge_speed_card": "cleave_charge",
-		"charge_cost_card": "cleave_stamina", "rmb_cost_card": "thrust_stamina", "rmb_charge_card": "",
+		"charge_cost_card": "cleave_stamina", "rmb_cost_card": "thrust_stamina", "rmb_charge_card": "thrust_charge",
 		"right_hand": Vector3(0.0, 0.07, 0.0), "left_hand": Vector3(0.0, -0.08, 0.0),
 	},
 	"schild": {
 		"tap": "shield.bash", "charge": "shield.throw", "rmb": "shield.charge",
 		"model": "Shield", "glow": "Shield/Boss", "prefix": "shield_", "tap_attack": "shield_bash",
-		"tap_speed_card": "", "tap_damage_card": "shield_bash_damage", "charge_speed_card": "",
-		"charge_cost_card": "shield_throw_stamina", "rmb_cost_card": "shield_charge_stamina", "rmb_charge_card": "",
+		"tap_speed_card": "", "tap_damage_card": "shield_bash_damage", "charge_speed_card": "shield_throw_charge",
+		"charge_cost_card": "shield_throw_stamina", "rmb_cost_card": "shield_charge_stamina", "rmb_charge_card": "shield_charge_charge",
 		"right_hand": Vector3(0.13, -0.02, 0.05), "left_hand": Vector3(-0.13, -0.02, 0.05),
 	},
 	"kette": {
 		"tap": "knife.tap", "charge": "knife.throw", "rmb": "knife.pull",
 		"model": "Knife", "glow": "Knife/Blade", "prefix": "knife_", "tap_attack": "knife_tap",
-		"tap_speed_card": "knife_tap_speed", "tap_damage_card": "knife_tap_damage", "charge_speed_card": "",
+		"tap_speed_card": "knife_tap_speed", "tap_damage_card": "knife_tap_damage", "charge_speed_card": "knife_throw_charge",
 		"charge_cost_card": "", "rmb_cost_card": "chain_stamina", "rmb_charge_card": "chain_charge",
 		"right_hand": Vector3(0.0, -0.02, 0.0), "left_hand": Vector3(-0.3, -0.1, 0.12),
 		# Die linke Hand hält die Kette unten links im Bild und schwingt nicht mit dem Messer mit
@@ -92,6 +92,7 @@ var _enemies: EnemyManager
 var _stamina: Stamina
 
 var _hold_time := 0.0
+var _hold_real := 0.0 # echte Haltezeit, ohne Rage und Lade-Karte (für den Tap-Schutz)
 var _charge_shown := false
 var _swing_time := 0.0
 var _swing_duration := 0.0
@@ -362,6 +363,7 @@ func _process(delta: float) -> void:
 func _start_charging() -> void:
 	_state = State.CHARGING
 	_hold_time = 0.0
+	_hold_real = 0.0
 	_charge_shown = false
 
 
@@ -372,8 +374,9 @@ func _update_charging(delta: float) -> void:
 	if not Input.is_action_pressed("attack"):
 		_release_charge()
 		return
-	# Im Rage und mit der Karte "Cleave Charge Speed" lädt der Cleave schneller.
+	# Im Rage und mit der Lade-Karte der Waffe (z. B. "Cleave Charge Speed") lädt der Angriff schneller.
 	_hold_time += delta / _rage().charge_factor() * (1.0 + _card(_w["charge_speed_card"]))
+	_hold_real += delta
 	# Ohne Ausdauer für den Cleave lädt nichts auf (Fabi 2026-12-05). Sonst könnte man ohne Ausdauer
 	# im Laufen vorladen und stünde voll geladen da, sobald sie reicht. Der Ring erscheint (rot), die
 	# Ladung bleibt am Anfang stehen. Reicht die Ausdauer, beginnt das Laden erst dann, im Stand.
@@ -384,14 +387,14 @@ func _update_charging(delta: float) -> void:
 		_animation.play(_anim("charge"), ANIMATION_BLEND)
 		_animation.speed_scale = 1.0
 	# Die Klinge glüht auf, sobald der Cleave möglich ist. Ohne genug Ausdauer bleibt sie dunkel.
-	_set_glow(_charge_level() if can_afford_cleave() and _hold_time >= _chg("min_hold") else 0.0)
+	_set_glow(_charge_level() if can_afford_cleave() and _is_charged_enough() else 0.0)
 
 
 func _release_charge() -> void:
 	_set_glow(0.0)
 	_charge_shown = false
 	var cost := cleave_cost()
-	if _hold_time >= _chg("min_hold") and _stamina.try_spend(cost):
+	if _is_charged_enough() and _stamina.try_spend(cost):
 		var level := _charge_level()
 		if _moves != null:
 			_moves.call("release_charge", level) # Schildwurf bzw. Messerwurf
@@ -408,6 +411,13 @@ func _release_charge() -> void:
 	else:
 		# Zu kurz gehalten oder zu wenig Ausdauer: Es wird ein normaler Tap-Schlag (der geht immer).
 		_do_tap()
+
+
+## Lange genug gehalten für den geladenen Angriff? Mit vielen Lade-Karten wird das Laden sehr kurz
+## ("eher ein längeres Klicken", Fabi 2026-12-09). Ein Klick kürzer als charge_cards.tap_guard Sekunden
+## bleibt trotzdem immer ein Tap, damit Spieler mit Tap-Karten nicht aus Versehen laden.
+func _is_charged_enough() -> bool:
+	return _hold_time >= _chg("min_hold") and _hold_real >= Balance.get_float("charge_cards.tap_guard")
 
 
 ## 0 = gerade erst aufgeladen (0,6 s), 1 = voll (1,2 s).
@@ -608,7 +618,9 @@ func _try_start_thrust() -> bool:
 
 
 func _update_thrust_charging(delta: float) -> void:
-	if not Input.is_action_pressed("thrust"):
+	# Lade-Karte auf Höchststufe (oder Blink Chain): Der RMB geht sofort beim Drücken los, wie ein
+	# Ausweichen ohne Abklingzeit (Fabi 2026-12-09).
+	if not Input.is_action_pressed("thrust") or rmb_full_hold() <= 0.001:
 		_release_thrust()
 		return
 	_hold_time += delta / _rage().charge_factor() # im Rage lädt der Stoß schneller
@@ -623,13 +635,16 @@ func _update_thrust_charging(delta: float) -> void:
 func _thrust_level() -> float:
 	var full := rmb_full_hold()
 	if full <= 0.001:
-		return 1.0 # Karte "Chain Pull Charge Speed" auf Höchststufe: sofort voll
+		return 1.0 # Lade-Karte auf Höchststufe: sofort voll
 	return clampf(_hold_time / full, 0.0, 1.0)
 
 
-## Ladezeit für einen vollen RMB, mit der Lade-Karte der Waffe (Kettenmesser: −25 % pro Stufe,
-## Höchststufe = sofort voll, Fabi 2026-12-09). Der Rage kürzt sie zusätzlich (charge_factor).
+## Ladezeit für einen vollen RMB, mit der Lade-Karte der Waffe (−25 % pro Stufe, Höchststufe = sofort
+## voll, Fabi 2026-12-09, für alle drei Waffen). Der Rage kürzt sie zusätzlich (charge_factor).
+## Blink Chain (Kettenmesser): immer sofort voll.
 func rmb_full_hold() -> float:
+	if _has("knife_blink"):
+		return 0.0
 	return _rmb("full_hold") * maxf(0.0, 1.0 - _card(_w["rmb_charge_card"]))
 
 

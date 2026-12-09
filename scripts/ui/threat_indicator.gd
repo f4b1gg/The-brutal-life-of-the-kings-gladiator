@@ -35,6 +35,16 @@ func get_arrows() -> Array[Vector2]:
 	return arrows
 
 
+## Für Tests: Bildschirm-Richtungen der schmalen Pfeile zu wartenden Speerkämpfern.
+func get_spear_arrows() -> Array[Vector2]:
+	var arrows: Array[Vector2] = []
+	if _manager == null:
+		return arrows
+	for spear_pos in _manager.get_ready_spears():
+		arrows.append(_screen_direction(spear_pos))
+	return arrows
+
+
 ## Für Tests: Bildschirm-Richtungen der roten Treffer-Bögen.
 func get_hit_arcs() -> Array[Vector2]:
 	var arcs: Array[Vector2] = []
@@ -65,6 +75,9 @@ func _draw() -> void:
 	var center := size * 0.5
 	for hit in _hits:
 		_draw_hit_arc(center, hit)
+	# Speerkämpfer, der außerhalb des Bilds auf seinen Ansturm wartet (er stürmt erst, wenn man hinschaut).
+	for spear_pos in _manager.get_ready_spears():
+		_draw_spear_arrow(center, spear_pos)
 	for threat in _manager.get_threats():
 		if not _view.is_in_view(threat["position"]):
 			_draw_arrow(center, threat)
@@ -80,10 +93,7 @@ func _screen_direction(world_pos: Vector3) -> Vector2:
 ## Pfeil auf einer Ellipse nahe am Bildrand, die Spitze zeigt nach außen zum Gegner.
 func _draw_arrow(center: Vector2, threat: Dictionary) -> void:
 	var direction := _screen_direction(threat["position"])
-	var radii := Vector2(size.x * 0.5 * Balance.get_float("hud.threats.edge_x"), size.y * 0.5 * Balance.get_float("hud.threats.edge_y"))
-	# Schnittpunkt des Strahls "direction" mit der Ellipse, damit der Pfeil genau in Gegner-Richtung zeigt.
-	var t := 1.0 / sqrt(pow(direction.x / radii.x, 2.0) + pow(direction.y / radii.y, 2.0))
-	var tip := center + direction * t
+	var tip := _edge_point(center, direction)
 	var pulse := (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.025)) * Balance.get_float("hud.threats.arrow_pulse_px")
 	var length := Balance.get_float("hud.threats.arrow_length_px") + pulse
 	var half_width := Balance.get_float("hud.threats.arrow_width_px") * 0.5 + pulse * 0.5
@@ -94,6 +104,26 @@ func _draw_arrow(center: Vector2, threat: Dictionary) -> void:
 	draw_colored_polygon(points, color)
 	points.append(tip)
 	draw_polyline(points, Balance.get_color("hud.threats.outline_color"), 2.0, true)
+
+
+## Schmaler, heller Pfeil (ohne Pulsieren): "Von dort kommt gleich ein Speer-Ansturm, dreh dich hin."
+func _draw_spear_arrow(center: Vector2, spear_pos: Vector3) -> void:
+	var direction := _screen_direction(spear_pos)
+	var tip := _edge_point(center, direction)
+	var base := tip - direction * Balance.get_float("hud.threats.spear_arrow_length_px")
+	var side := Vector2(-direction.y, direction.x) * Balance.get_float("hud.threats.spear_arrow_width_px") * 0.5
+	var points := PackedVector2Array([tip, base + side, base - side])
+	draw_colored_polygon(points, Balance.get_color("hud.threats.spear_color"))
+	points.append(tip)
+	draw_polyline(points, Balance.get_color("hud.threats.outline_color"), 2.0, true)
+
+
+## Schnittpunkt des Strahls "direction" mit der Ellipse am Bildrand, damit der Pfeil genau in
+## Gegner-Richtung zeigt.
+func _edge_point(center: Vector2, direction: Vector2) -> Vector2:
+	var radii := Vector2(size.x * 0.5 * Balance.get_float("hud.threats.edge_x"), size.y * 0.5 * Balance.get_float("hud.threats.edge_y"))
+	var t := 1.0 / sqrt(pow(direction.x / radii.x, 2.0) + pow(direction.y / radii.y, 2.0))
+	return center + direction * t
 
 
 func _draw_hit_arc(center: Vector2, hit: Dictionary) -> void:

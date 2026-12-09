@@ -108,7 +108,17 @@ func find_pull_target() -> int:
 
 
 func pull_range() -> float:
-	return _v("pull.range") + _sword._card("chain_range")
+	var extra := _t("knife_blink.extra_range") if _sword._has("knife_blink") else 0.0
+	return _v("pull.range") + _sword._card("chain_range") + extra
+
+
+## Blink Chain (Verwandlungs-Karte): Haken und Zug fast so schnell wie ein Teleport.
+func _hook_speed() -> float:
+	return _t("knife_blink.hook_speed") if _sword._has("knife_blink") else _v("pull.hook_speed")
+
+
+func _pull_speed() -> float:
+	return _t("knife_blink.pull_speed") if _sword._has("knife_blink") else _v("pull.speed")
 
 
 # --- Schnellwurf (LMB kurz) ---
@@ -131,7 +141,7 @@ func hit_tap() -> void:
 func release_charge(level: float) -> void:
 	_quick = false
 	_damage = _sword._damage(lerpf(_v("throw.damage_min"), _v("throw.damage_max"), level)) * (1.0 + _sword._card("knife_throw_damage"))
-	_pierce_left = int(_v("throw.pierce") + _sword._card("knife_throw_pierce"))
+	_pierce_left = int(_v("throw.pierce"))
 	_speed = _v("throw.speed")
 	_return_speed = _v("throw.return_speed")
 	_range = _v("throw.range")
@@ -217,7 +227,7 @@ func physics(delta: float) -> void:
 			if _travelled >= _range - 0.001 or _pierce_left <= 0:
 				flight = Flight.RETURN
 		Flight.MISS_OUT:
-			var step := minf(_v("pull.hook_speed") * delta, _range - _travelled)
+			var step := minf(_hook_speed() * delta, _range - _travelled)
 			_pos += _dir * step
 			_travelled += step
 			if _travelled >= _range - 0.001:
@@ -242,7 +252,7 @@ func physics(delta: float) -> void:
 				return
 			var goal := _enemy_chest(index)
 			var offset := goal - _pos
-			var step := _v("pull.hook_speed") * delta
+			var step := _hook_speed() * delta
 			if offset.length() <= step:
 				_pos = goal
 				flight = Flight.NONE
@@ -261,7 +271,7 @@ func _start_pull(index: int) -> void:
 	_pull_from = _sword._player_flat()
 	var distance := maxf(0.0, offset.length() - contact)
 	if distance > 0.05:
-		_sword._player.start_dash(Vector3(offset.x, 0.0, offset.y), distance, _v("pull.speed"))
+		_sword._player.start_dash(Vector3(offset.x, 0.0, offset.y), distance, _pull_speed())
 
 
 func _pull_line_hits() -> void:
