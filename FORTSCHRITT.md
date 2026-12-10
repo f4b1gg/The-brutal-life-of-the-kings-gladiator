@@ -1,5 +1,12 @@
 # Fortschritt
-## Aktueller Stand (2026-12-09)
+## Aktueller Stand (2026-12-10)
+- **Neu (2026-12-10, nach Fabis Nachricht): Gegner-Schaden kontrollierter, Speer-Ansturm verfolgt** (KONZEPT §3 Gegner und Speerkämpfer):
+  - **Kleine Treffer, schnellere Schläge:** Rekrut 4 statt 8 Schaden (in Welle 8 6,4 statt 12,8), schlägt alle 0,55 s statt 0,8 s. Schildträger 8 statt 20 (1,0 s Takt statt 1,5 s), Speer-Stich 5 statt 10. Mehr Gegner greifen gleichzeitig an (Early 5, Mid 6, Late 7 statt 4). Der Schaden kommt über die Masse.
+  - **Höchstens 2 Schläge im selben Moment** (Salve), die anderen kommen 0,4 s später. Sonst wären 4 kleine Treffer auf einmal wieder ein großes Stück. Eine Parade wehrt die Salve weiter ganz ab.
+  - Ergebnis im M4-Check (Welle 5, mitten in der Menge, nur LMB): tot nach 5–9 s wie vorher, aber in kleinen Schritten. Der Bot zündet Rage jetzt in jedem Lauf rechtzeitig (vorher starb er manchmal von über 20 % direkt auf 0). Abnahme-Grenze jetzt 10 s.
+  - **Speer-Ansturm verfolgt dich** (13 m/s statt 10, lenkt nach). Weglaufen oder zur Seite gehen hilft nicht mehr. Nur **Parade** oder **Rechtsklick-Ausweichen** (Stoß-Dash, Schildansturm, Kettenzug) ab dem Speer-Senken: Dann stürmt er zur alten Stelle und 4 m weiter, danach 1 s Erholung. Ansturm-Schaden bleibt 25 (Strafe fürs Ignorieren).
+  - **Testen:** F5, Welle abwarten. In die Menge laufen und schauen, ob die HP-Leiste gleichmäßiger sinkt und du E rechtzeitig drücken kannst. Einen Speerkämpfer anstürmen lassen: einmal weglaufen (trifft), einmal Rechtsklick zur Seite (verfehlt), einmal parieren.
+  - **Nächster Schritt:** Fabi testet das Gefühl. Stellschrauben in `balance.json`: `enemies.recruit.damage`, `enemy_attacks.recover`, `enemy_attacks.max_salvo`, `phases.*.max_tokens`, `enemies.spear.charge.speed`.
 - **Neu (2026-12-09, vierte Runde nach Fabis Nachricht): Abklingzeiten und Ulti statt Ausdauer und Aufladen** (KONZEPT §3 „Abklingzeiten statt Ausdauer“, Waffen-Tabellen, Level-up; neu §12 #30/#31):
   - **Kein Tap, kein Aufladen, keine Ausdauer mehr.** LMB = Hauptangriff, geht sofort los, halten = Dauerangriff, keine Abklingzeit. RMB = Bewegung mit Abklingzeit (Schwert 2,5 s, Schild 3 s, Messer 2 s), Karte pro Waffe bis 0 s. **Q = Ulti** (30 s, zwei Phasen): Klingensturm (Schwert), Schildbeben (Schild), Todesreigen (Messer).
   - **Schwert-Stoß läuft durch die Menge** und trifft jeden auf der Bahn. **Schild** fliegt doppelt so schnell und kommt schneller zurück, dafür 12 Schaden pro Treffer. **Bulldozer** betäubt am Ende 2 s. **Kettenzug** fast ein Teleport (Haken 400 m/s, Zug 140 m/s), Kill = sofort wieder bereit.

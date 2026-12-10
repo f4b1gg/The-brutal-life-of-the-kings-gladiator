@@ -4,7 +4,7 @@ extends "res://tests/check_base.gd"
 ##  - höchstens waves.max_alive Gegner gleichzeitig (seit Fabi 2026-12-09, vierte Runde: 90), aus den 4 normalen Toren
 ##  - Schildträger: Frontschild halbiert den Linksklick (seit der vierten Runde (2026-12-09) statt des Taps), Konter geht
 ##    durch, halber Rückstoß, 20 Schaden alle 1,5 s
-##  - Speerkämpfer: hält Abstand, stürmt nur im Sichtfeld (nie von hinten), lenkt nicht nach,
+##  - Speerkämpfer: hält Abstand, stürmt nur im Sichtfeld (nie von hinten), verfolgt den Spieler (nur Rechtsklick oder Parade rettet, seit 2026-12-10),
 ##    pariert = 2 s betäubt, vorbei = 1 s Erholung, 5 s Abklingzeit
 ##  - seit Fabi 2026-12-09: Speerkämpfer stürmen nacheinander (keine Phalanx mehr), Magier kommen in
 ##    jeder Welle vor den Speerkämpfern, schmaler Pfeil am Bildrand zu einem wartenden Speerkämpfer
@@ -22,7 +22,7 @@ var SHIELD_HP := Balance.get_float("enemies.shield.hp")
 var SPEAR_HP := Balance.get_float("enemies.spear.hp")
 var CHARGE_RANGE := CONTACT + Balance.get_float("enemies.spear.charge.hit_gap")
 var CHARGE_SPEED := Balance.get_float("enemies.spear.charge.speed")
-const DEATH_TIME := 8.0 # Sekunden: so schnell stirbt man in Welle 5 ohne Parade
+const DEATH_TIME := 10.0 # Sekunden: so schnell stirbt man in Welle 5 ohne Parade (seit 2026-12-10, vorher 8)
 
 var _main: Node
 var _manager: EnemyManager
@@ -346,49 +346,64 @@ func _check_spear_charge() -> void:
 			break
 	check("Nächster Ansturm erst nach der Abklingzeit", again > info["wait"] - 0.1, "nach %.2f s (Rest war %.2f s)" % [again, info["wait"]])
 
-	# Lenkt nicht nach: Spieler weicht seitlich aus.
+	# Verfolgt (Fabi 2026-12-10): Der Spieler geht zur Seite, er lenkt nach und trifft trotzdem.
 	await _reset_scene()
 	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
 	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
 	var direction: Vector2 = _manager.get_spear_info(_index(id))["direction"]
-	var charge_start := _manager.get_positions()[_index(id)]
-	var side := Vector3(-direction.y, 0.0, direction.x) * 3.0
-	_player.global_position += side
+	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * 3.0
+	check("Verfolgt: Spieler 3 m zur Seite, trotzdem getroffen", await _wait_player_hit(2.0))
+
+	# Weglaufen hilft nicht: Der Spieler läuft mit voller Geschwindigkeit weg und wird eingeholt.
+	await _reset_scene()
+	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
+	var walk := Balance.get_float("player.walk_speed")
+	var caught := false
+	for frame in int(3.0 / TICK):
+		var away := (_player_flat() - _manager.get_positions()[_index(id)]).normalized()
+		_player.global_position += Vector3(away.x, 0.0, away.y) * walk * TICK
+		await get_tree().physics_frame
+		if _health.current < _health.maximum:
+			caught = true
+			break
+	check("Weglaufen mit %.0f m/s hilft nicht (er stürmt %.0f m/s)" % [walk, CHARGE_SPEED], caught)
+
+	# Ausweichen mit Rechtsklick: Stoß-Dash zur Seite, während er stürmt.
+	var overrun := Balance.get_float("enemies.spear.charge.dodge_overrun")
+	await _reset_scene()
+	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
+	await wait(0.15)
+	var dodged_before := _manager.charges_dodged
+	var dodge_spot := _player_flat()
+	await _dash_sideways(id, false)
 	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_RECOVER, 3.0)
-	var travelled := _manager.get_positions()[_index(id)].distance_to(charge_start)
-	check("Lenkt nicht nach: Spieler zur Seite, kein Treffer", is_equal_approx(_health.current, _health.maximum) and _manager.get_spear_info(_index(id))["direction"] == direction)
-	check("Läuft vorbei, höchstens %.0f m weit" % Balance.get_float("enemies.spear.charge.distance"), absf(travelled - Balance.get_float("enemies.spear.charge.distance")) < 0.3, "%.1f m" % travelled)
+	var passed := _manager.get_positions()[_index(id)].distance_to(dodge_spot)
+	check("Rechtsklick-Dash zur Seite im Ansturm: er verliert sein Ziel, kein Treffer", _manager.charges_dodged == dodged_before + 1 and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
+	check("Er stürmt zur alten Stelle und höchstens %.0f m weiter" % overrun, absf(passed - overrun) < 1.0, "%.2f m hinter der Stelle" % passed)
 	var recover_start := Time.get_ticks_msec()
 	await _wait_spear_state(id, EnemyManager.AttackState.IDLE, 3.0)
 	var recover := (Time.get_ticks_msec() - recover_start) / 1000.0
-	check("Danach %.1f s Erholung" % Balance.get_float("enemies.spear.charge.miss_recover"), absf(recover - Balance.get_float("enemies.spear.charge.miss_recover")) < 0.1, "%.2f s" % recover)
+	check("Danach %.1f s Erholung (Zeit für den Linksklick)" % Balance.get_float("enemies.spear.charge.miss_recover"), absf(recover - Balance.get_float("enemies.spear.charge.miss_recover")) < 0.1, "%.2f s" % recover)
 
-	# Knapp vorbei (Fabi 2026-12-08): Der Spieler steht seitlich zwischen Treffer- und Parier-Abstand.
-	# Ohne Parade läuft der Speerkämpfer vorbei, mit Parade wird er trotzdem pariert.
-	var margin := Balance.get_float("enemies.spear.charge.parry_margin")
-	var near_side := CHARGE_RANGE + margin * 0.5
+	# Schon beim Speer-Senken ausweichen zählt auch (sonst wäre ein schneller Rechtsklick wertlos).
 	await _reset_scene()
 	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
-	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
-	direction = _manager.get_spear_info(_index(id))["direction"]
-	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * near_side
+	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_WINDUP, 3.0)
+	await wait(0.2)
+	dodged_before = _manager.charges_dodged
+	await _dash_sideways(id, true)
 	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_RECOVER, 3.0)
-	check("Knapp vorbei (%.1f m neben der Bahn): ohne Parade kein Treffer" % near_side, is_equal_approx(_health.current, _health.maximum) and not _manager.is_stunned(_index(id)))
+	check("Rechtsklick schon beim Speer-Senken: kein Treffer", _manager.charges_dodged == dodged_before + 1 and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
+
+	# Ohne Rechtsklick hilft auch ein anderer Schritt nicht: Hüpfer zur Seite in letzter Sekunde.
 	await _reset_scene()
 	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
-	await _wait_spear_state(id, EnemyManager.AttackState.CHARGING, 3.0)
+	await _wait_contact_in(id, 0.15)
 	direction = _manager.get_spear_info(_index(id))["direction"]
-	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * near_side
-	var parry_range := CHARGE_RANGE + margin
-	var contact_along := sqrt(parry_range * parry_range - near_side * near_side)
-	for frame in int(3.0 / TICK):
-		var along := (_player_flat() - _manager.get_positions()[_index(id)]).dot(direction)
-		if (along - contact_along) / CHARGE_SPEED <= 0.08:
-			break
-		await get_tree().physics_frame
-	await _parry()
-	await wait(0.1)
-	check("Knapp vorbei mit Parade: trotzdem pariert und betäubt (Parier-Zone %.1f m breiter als der Treffer)" % margin, _manager.is_stunned(_index(id)) and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
+	_player.global_position += Vector3(-direction.y, 0.0, direction.x) * 1.5
+	check("Letzter Schritt zur Seite ohne Rechtsklick: trotzdem getroffen", await _wait_player_hit(1.0))
 
 	# Parade: 2 s betäubt, Konter tötet.
 	await _reset_scene()
@@ -497,7 +512,8 @@ func _count_charging(ids: Array[int]) -> int:
 func _check_wave5_death() -> void:
 	print("--- Welle 5: ohne Parade mitten in die Menge, nur LMB halten ---")
 	# KONZEPT §10 (geschrieben vor dem Rage-Experiment): tot in unter 5 s. Seit Fabi 2026-12-09, vierte Runde (keine
-	# Ausdauer, LMB mit voller Kraft) ist der Spieler stärker, darum 8 s (DEATH_TIME). Rage ist der eine
+	# Ausdauer, LMB mit voller Kraft) ist der Spieler stärker, darum 8 s. Seit Fabi 2026-12-10 machen Gegner
+	# kleinere Treffer und höchstens 2 kommen gleichzeitig an (mehr Kontrolle, Zeit für Rage): 10 s (DEATH_TIME). Rage ist der eine
 	# Rettungsanker pro 25 s, darum zwei Läufe: Rage schon verbraucht, und Rage noch bereit.
 	var result := await _crowd_run(false)
 	check("Rage schon verbraucht: tot nach %.1f s (Ziel: unter %.0f s, %d Gegner in der Arena)" % [result["time"], DEATH_TIME, result["crowd"]], result["died"] and result["time"] < DEATH_TIME)
@@ -711,6 +727,29 @@ func _wait_spear_state(id: int, state: int, timeout: float) -> void:
 			return
 		await get_tree().physics_frame
 	check("(Hilfe) Speerkämpfer erreicht Zustand %d" % state, false)
+
+
+## Wartet höchstens "timeout" Sekunden auf einen Treffer am Spieler. true = getroffen.
+func _wait_player_hit(timeout: float) -> bool:
+	var before := _health.current
+	for frame in int(timeout / TICK):
+		await get_tree().physics_frame
+		if _health.current < before:
+			return true
+	return false
+
+
+## Stoß-Dash (Rechtsklick) quer zum Speerkämpfer. look_back: danach wieder zu ihm schauen (beim Speer-
+## Senken, sonst stürmt er nicht los, weil er nicht mehr im Sichtfeld steht).
+func _dash_sideways(id: int, look_back: bool) -> void:
+	var spear_pos := _manager.get_positions()[_index(id)]
+	var to_spear := spear_pos - _player_flat()
+	_face(_player_flat() + Vector2(-to_spear.y, to_spear.x))
+	await get_tree().physics_frame
+	press_action("thrust")
+	await _frames_physics(2)
+	if look_back:
+		_face(spear_pos)
 
 
 ## Wartet, bis der stürmende Speerkämpfer in höchstens "seconds" ankommt.

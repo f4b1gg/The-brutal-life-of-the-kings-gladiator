@@ -91,3 +91,5 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-09 | **Weitere Rechtsklick-Varianten** als Verwandlungs-Karten (KONZEPT §12 #31): Blutspur, Doppelstoß (Schwert); Schockwelle, Phalanxbrecher (Schild); Rückzug, Würgekette (Kettenmesser) | Fabi wählt nach dem Test |
 | 2026-12-09 | **Ulti-Bereitschaft deutlicher:** Ton und kurzes Aufleuchten der Waffe, wenn Q wieder bereit ist | Juice (M8) |
 | 2026-12-09 | **XP und Kartenanzahl neu abstimmen**, wenn die Wellen-Masse feststeht (jetzt 13 Level-ups bei 716 XP) | nach Fabis Endgame-Test |
+| 2026-12-10 | **Speerkämpfer verliert dich sichtbar:** kurzes Stolpern oder Kopfdrehen und ein anderer Ton, wenn ein Rechtsklick-Ausweichen geklappt hat; dumpfer Aufprall bei Treffer | Juice (M8) |
+| 2026-12-10 | **Schaden über die Masse lesbarer machen:** kleine rote Treffer-Zahlen oder ein Treffer-Zähler am HP-Balken, damit man sieht, wie viele gleichzeitig treffen | nach Fabis Test |

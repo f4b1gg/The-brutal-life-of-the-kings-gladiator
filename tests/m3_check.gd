@@ -14,7 +14,7 @@ var DAMAGE := Balance.get_float("enemies.recruit.damage")
 var WINDUP := Balance.get_float("enemy_attacks.windup")
 var WARN := Balance.get_float("enemy_attacks.warn_time")
 var EXTRA := Balance.get_float("enemy_attacks.outside_view_extra")
-var TOKENS := Settings.phase_int("max_tokens") # Phase Early (Standard beim Start)
+var TOKENS := 0 # Angriffs-Token der Phase Early, gesetzt in _ready() nach load_main() (vorher gilt noch die Spielstart-Phase)
 var COUNTER := Balance.get_float("sword.counter.damage")
 var TICK := 1.0 / Engine.physics_ticks_per_second
 const CONTACT := 0.95 # Meter: so nah stehen die Test-Gegner, sie holen sofort aus
@@ -33,6 +33,7 @@ var _indicator: Control
 
 func _ready() -> void:
 	_main = load_main(false) # kein Gegnerstrom: Der Test stellt Gegner selbst hin
+	TOKENS = Settings.phase_int("max_tokens")
 	_manager = _main.get_node("EnemyManager")
 	_player = _main.get_node("Player")
 	_sword = _player.sword
@@ -141,15 +142,34 @@ func _run() -> void:
 	var tones: int = _sounds.played - sounds_before
 	check("Jeder Angriff von außerhalb meldet einen Warnton (kurz hintereinander teilen sie sich einen)", outside_windups > 3 and _sounds.requested - requested_before == outside_windups and tones >= 1 and tones <= outside_windups, "%d Angriffe, %d Töne" % [outside_windups, tones])
 
+	# Fabi 2026-12-10: Höchstens max_salvo Schläge kommen im selben Moment an (vorher beliebig viele).
+	var salvo := Balance.get_int("enemy_attacks.max_salvo")
+	var gap := Balance.get_float("enemy_attacks.strike_gap")
+	print("--- Höchstens %d Schläge in einer Salve ---" % salvo)
+	await _reset_scene()
+	for angle in [-35.0, 0.0, 35.0]:
+		_spawn_polar(CONTACT, angle)
+	var landed: Array[float] = []
+	var last := _health.current
+	var clock := 0.0
+	while clock < 2.0 and landed.size() < 3:
+		await get_tree().physics_frame
+		clock += TICK
+		if _health.current < last:
+			for k in int(round((last - _health.current) / DAMAGE)):
+				landed.append(clock)
+			last = _health.current
+	check("3 holen gleichzeitig aus: %d treffen zusammen, der dritte mindestens %.1f s später" % [salvo, gap], landed.size() >= 3 and is_equal_approx(landed[0], landed[salvo - 1]) and landed[salvo] - landed[0] >= gap - TICK, str(landed))
+
 	print("--- Parade blockt mehrere gleichzeitige Treffer von vorne ---")
 	await _reset_scene()
-	var trio: Array[int] = [_spawn_polar(CONTACT, -35.0), _spawn_polar(CONTACT, 0.0), _spawn_polar(CONTACT, 35.0)]
+	var trio: Array[int] = [_spawn_polar(CONTACT, -20.0), _spawn_polar(CONTACT, 20.0)] # eine volle Salve
 	await _wait_windup_left(trio[1], 0.1)
 	var parries_before := _sword.parries
 	var slowest := await _parry_and_watch_time_scale(0.4)
-	check("3 Schläge gleichzeitig, eine Parade: alle 3 pariert", _sword.parries - parries_before == 3, "%d pariert" % (_sword.parries - parries_before))
+	check("%d Schläge gleichzeitig, eine Parade: alle pariert" % trio.size(), _sword.parries - parries_before == trio.size(), "%d pariert" % (_sword.parries - parries_before))
 	check("Kein Schaden", is_equal_approx(_health.current, _health.maximum), "%.0f HP" % _health.current)
-	check("Alle 3 betäubt", trio.all(func(t: int) -> bool: return _manager.is_stunned(_manager.index_of_id(t))))
+	check("Alle betäubt", trio.all(func(t: int) -> bool: return _manager.is_stunned(_manager.index_of_id(t))))
 	check("Hitstop: Spiel friert kurz ein", slowest < 0.5, "Tempo %.2f" % slowest)
 	check("Parade kostet nichts (Rechtsklick und Ulti bleiben bereit)", _cooldowns.is_ready("rmb") and _cooldowns.is_ready("ult"))
 	check("Konterfenster offen, goldener Ring am Fadenkreuz", _sword.get_counter_time() > 0.0 and _indicator.get_state()["counter_visible"])

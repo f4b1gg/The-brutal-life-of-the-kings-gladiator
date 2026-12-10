@@ -230,6 +230,13 @@ func is_invulnerable() -> bool:
 	return _countering or _ult_invulnerable
 
 
+## Weicht der Spieler gerade mit einem Rechtsklick aus (Stoß-Dash, Schildansturm, Kettenzug, solange
+## er sich bewegt)? Dann verliert ein Speer-Ansturm sein Ziel (EnemyManager._move_charge). Andere
+## Bewegungen (Sprungschlag, Konter-Ausfallschritt, Rückstoß) zählen nicht.
+func is_dodging() -> bool:
+	return _state == State.THRUSTING and _player != null and _player.is_dashing()
+
+
 ## Die Ulti schaltet die Unverwundbarkeit an und aus.
 func set_ult_invulnerable(on: bool) -> void:
 	_ult_invulnerable = on

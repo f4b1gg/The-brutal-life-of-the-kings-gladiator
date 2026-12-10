@@ -41,8 +41,8 @@ extends Node3D
 ## _recovers, _damages). Sein Frontschild halbiert den Linksklick von vorne (hit(..., shield_applies)).
 ## Er dreht sich nur langsam zum Spieler (_facings), Rückstoß wirkt auf ihn nur halb.
 ## Speerkämpfer (M4, _update_spears): hält 8–12 m Abstand. Steht er dabei im Sichtfeld, senkt er den
-## Speer (CHARGE_WINDUP, golden), stürmt geradeaus los (CHARGING, lenkt nicht nach, läuft durch die
-## eigenen Leute) und trifft, pariert oder läuft vorbei (CHARGE_RECOVER). Danach kämpft er wie ein
+## Speer (CHARGE_WINDUP, golden), stürmt los (CHARGING, verfolgt den Spieler bis zu einem Rechtsklick-
+## Ausweichen, läuft durch die eigenen Leute) und trifft, pariert oder läuft vorbei (CHARGE_RECOVER). Danach kämpft er wie ein
 ## Rekrut. Bereite Speerkämpfer nah beieinander stürmen gemeinsam (Phalanx, gleiche Gruppe in _groups):
 ## Eine Parade stoppt alle, ein Treffer zählt nur einmal.
 
@@ -81,6 +81,8 @@ var last_update_ms := 0.0
 var frozen := false
 ## Für Tests: Wie oft ein Gegner außerhalb des Sichtfelds ausgeholt hat (= Warnungen).
 var warnings_sent := 0
+## Für Tests: Wie oft ein Spieler einem Speer-Ansturm mit Rechtsklick ausgewichen ist.
+var charges_dodged := 0
 ## HP, die der letzte Aufruf von hit() tatsächlich abgezogen hat (für den Lebensraub im Rage).
 ## Überschüssiger Schaden an einem fast toten Gegner zählt nicht.
 var last_damage_dealt := 0.0
@@ -121,6 +123,7 @@ var _charge_left := PackedFloat32Array() # Speerkämpfer: Meter, die der Ansturm
 var _charge_wait := PackedFloat32Array() # Speerkämpfer: Sekunden bis zum nächsten Ansturm
 var _groups := PackedInt32Array() # Speerkämpfer: Nummer des gemeinsamen Ansturms (Phalanx), 0 = keiner
 var _charged := PackedByteArray() # Speerkämpfer: 1 = ist schon gestürmt und kämpft jetzt wie ein Rekrut
+var _charge_homing := PackedByteArray() # Speerkämpfer: 1 = Ansturm verfolgt den Spieler (bis er ausweicht)
 var _wards := PackedFloat32Array() # Magier: Restzeit des Schutzschilds (0 = keiner)
 var _ward_hits := PackedInt32Array() # Magier: so viele Fern-Treffer hält der Schild noch
 var _ward_nodes: Array[GeometryInstance3D] = [] # Magier: Blase des Schutzschilds (sonst null)
@@ -170,6 +173,7 @@ var _first_attack_delay: float
 var _warn_time: float
 var _outside_view_extra: float
 var _strike_gap: float
+var _max_salvo: int
 var _view_margin: float
 var _stun_time: float
 var _parry_knockback: float
@@ -186,6 +190,7 @@ var _charge_first_wait: float
 var _charge_windup: float
 var _charge_speed: float
 var _charge_distance: float
+var _charge_overrun: float
 var _charge_hit_range: float
 var _charge_parry_range: float # knapp vorbei zählt für die Parade noch (Fabi 2026-12-08)
 var _charge_damage: float
@@ -281,6 +286,7 @@ func _ready() -> void:
 	_warn_time = Balance.get_float("enemy_attacks.warn_time")
 	_outside_view_extra = Balance.get_float("enemy_attacks.outside_view_extra")
 	_strike_gap = Balance.get_float("enemy_attacks.strike_gap")
+	_max_salvo = Balance.get_int("enemy_attacks.max_salvo")
 	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
 	_stun_time = Balance.get_float("parry.stun_time")
 	_parry_knockback = Balance.get_float("parry.knockback")
@@ -303,6 +309,7 @@ func _ready() -> void:
 	_charge_windup = Balance.get_float("enemies.spear.charge.windup")
 	_charge_speed = Balance.get_float("enemies.spear.charge.speed")
 	_charge_distance = Balance.get_float("enemies.spear.charge.distance")
+	_charge_overrun = Balance.get_float("enemies.spear.charge.dodge_overrun")
 	_charge_hit_range = _stop_distance + Balance.get_float("enemies.spear.charge.hit_gap")
 	_charge_parry_range = _charge_hit_range + Balance.get_float("enemies.spear.charge.parry_margin")
 	_charge_damage = Balance.get_float("enemies.spear.charge.damage")
@@ -422,6 +429,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_charge_wait.append(_charge_first_wait)
 	_groups.append(0)
 	_charged.append(0)
+	_charge_homing.append(0)
 	_wards.append(0.0)
 	_ward_hits.append(0)
 	_ward_nodes.append(visual.get_node_or_null("Ward"))
@@ -466,6 +474,7 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_charge_wait[index] = _charge_wait[last]
 	_groups[index] = _groups[last]
 	_charged[index] = _charged[last]
+	_charge_homing[index] = _charge_homing[last]
 	_wards[index] = _wards[last]
 	_ward_hits[index] = _ward_hits[last]
 	_ward_nodes[index] = _ward_nodes[last]
@@ -480,6 +489,7 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_charge_wait.remove_at(last)
 	_groups.remove_at(last)
 	_charged.remove_at(last)
+	_charge_homing.remove_at(last)
 	_cast_left.remove_at(last)
 	_cast_wait.remove_at(last)
 	_buffs.remove_at(last)
@@ -1045,6 +1055,8 @@ func _start_windup(i: int) -> void:
 ## Entweder genau gleichzeitig mit einem schon geplanten Schlag (eine Parade wehrt beide ab) oder
 ## mindestens strike_gap Sekunden neben allen anderen. Gewählt wird der früheste erlaubte Zeitpunkt.
 ## Die Restzeiten laufen für alle gleich ab, gleiche Werte treffen deshalb im selben Takt.
+## Fabi 2026-12-10: Höchstens max_salvo Schläge in einer Salve. Sonst addieren sich viele kleine
+## Treffer wieder zu einem großen Stück, und man fällt von über 20 % auf 0, ohne Rage zünden zu können.
 func _fit_strike_time(wanted: float) -> float:
 	var planned := PackedFloat32Array()
 	for j in _positions.size():
@@ -1061,11 +1073,14 @@ func _fit_strike_time(wanted: float) -> float:
 	options.sort()
 	for option in options:
 		var fits := true
+		var same := 0
 		for time in planned:
-			if option != time and absf(option - time) < _strike_gap - 0.0001:
+			if option == time:
+				same += 1
+			elif absf(option - time) < _strike_gap - 0.0001:
 				fits = false
 				break
-		if fits:
+		if fits and same < _max_salvo:
 			return option
 	return options[options.size() - 1]
 
@@ -1202,7 +1217,7 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 
 # --- Speerkämpfer: Ansturm ---
 
-## Ansturm der Speerkämpfer (KONZEPT §3): bereit machen, Speer senken, geradeaus stürmen, treffen.
+## Ansturm der Speerkämpfer (KONZEPT §3): bereit machen, Speer senken, stürmen (verfolgt den Spieler), treffen.
 func _update_spears(delta: float, player_pos: Vector2) -> void:
 	# Erst alle Abklingzeiten weiterzählen, damit eine Phalanx (gleich lange gewartet) im selben Takt bereit ist.
 	for i in _positions.size():
@@ -1221,6 +1236,7 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 					_start_charge_windup(i, player_pos)
 					busy = true
 			AttackState.CHARGE_WINDUP:
+				_check_dodge(i, player_pos)
 				_attack_timers[i] -= delta
 				if _attack_timers[i] > 0.0:
 					continue
@@ -1231,9 +1247,11 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 					_attack_timers[i] = _first_attack_delay
 					_charge_wait[i] = _charge_retry_wait
 					continue
-				var to_player := player_pos - _positions[i]
-				_charge_dirs[i] = to_player.normalized() if to_player.length_squared() > 0.0001 else get_facing(i)
-				_charge_left[i] = _charge_distance
+				if _charge_homing[i] == 1:
+					var to_player := player_pos - _positions[i]
+					_charge_dirs[i] = to_player.normalized() if to_player.length_squared() > 0.0001 else get_facing(i)
+					_charge_left[i] = _charge_distance
+				# Sonst ist der Spieler schon beim Speer-Senken ausgewichen: Richtung und Strecke stehen fest.
 				_attack_states[i] = AttackState.CHARGING
 			AttackState.CHARGING:
 				_move_charge(i, delta, player_pos)
@@ -1296,6 +1314,7 @@ func _start_charge_windup(i: int, player_pos: Vector2) -> void:
 			if _positions[j].distance_squared_to(_positions[i]) > radius_sq or not _can_charge(j, player_pos):
 				continue
 		_attack_states[j] = AttackState.CHARGE_WINDUP
+		_charge_homing[j] = 1
 		_attack_timers[j] = _charge_windup
 		_attack_lengths[j] = _charge_windup
 		_groups[j] = group
@@ -1303,10 +1322,16 @@ func _start_charge_windup(i: int, player_pos: Vector2) -> void:
 		_set_flash(j, true)
 
 
-## Ein Takt Ansturm: geradeaus, durch die eigenen Leute. Berührt er den Spieler, trifft er (oder wird
-## pariert). Nach der vollen Strecke oder an Wand oder Säule ist der Ansturm vorbei (Erholung).
+## Ein Takt Ansturm, durch die eigenen Leute. Fabi 2026-12-10: Er verfolgt den Spieler, egal wohin der
+## läuft. Nur ein Rechtsklick (Dash, Ansturm, Kettenzug) während des Ansturms schüttelt ihn ab: Dann
+## läuft er geradeaus weiter und höchstens noch dodge_overrun Meter. Berührt er den Spieler, trifft er
+## (oder wird pariert). Nach der vollen Strecke oder an Wand oder Säule ist der Ansturm vorbei (Erholung).
 func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 	var start := _positions[i]
+	if not _check_dodge(i, player_pos) and _charge_homing[i] == 1:
+		var to_target := player_pos - start
+		if to_target.length_squared() > 0.0001:
+			_charge_dirs[i] = to_target.normalized()
 	var dir := _charge_dirs[i]
 	var step := minf(_charge_speed * delta, _charge_left[i])
 	# Wo auf diesem Stück kommt er dem Spieler nahe genug? (Strecke gegen Kreis)
@@ -1335,6 +1360,23 @@ func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 	_charge_left[i] -= step
 	if _charge_left[i] <= 0.001 or walled.distance_squared_to(end) > 0.0001:
 		_end_charge_missed(i)
+
+
+## Rechtsklick-Ausweichen (Fabi 2026-12-10): Weicht der Spieler aus, solange der Speerkämpfer den Speer
+## senkt oder stürmt, verliert er ihn aus den Augen. Er stürmt dann geradeaus zu der Stelle, an der der
+## Spieler beim Ausweichen stand, und noch dodge_overrun Meter weiter. true = gerade ausgewichen.
+func _check_dodge(i: int, player_pos: Vector2) -> bool:
+	if _charge_homing[i] != 1 or defender == null or not defender.has_method("is_dodging") or not defender.is_dodging():
+		return false
+	_charge_homing[i] = 0
+	var to_player := player_pos - _positions[i]
+	if to_player.length_squared() > 0.0001:
+		_charge_dirs[i] = to_player.normalized()
+	elif _charge_dirs[i].length_squared() < 0.0001:
+		_charge_dirs[i] = get_facing(i)
+	_charge_left[i] = to_player.length() + _charge_overrun
+	charges_dodged += 1
+	return true
 
 
 ## Der Ansturm erreicht den Spieler. Pariert: er und seine ganze Phalanx sind betäubt.
@@ -1381,6 +1423,7 @@ func _finish_charge(i: int) -> void:
 	_set_flash(i, false)
 	_groups[i] = 0
 	_charge_left[i] = 0.0
+	_charge_homing[i] = 0
 	_charged[i] = 1
 	_charge_wait[i] = _charge_cooldown * (_haste_recover if _buffs[i] == Buff.HASTE else 1.0) # Segen "haste"
 	_spear_gap_left = _charge_gap

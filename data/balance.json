@@ -104,20 +104,22 @@
 
   "enemy_attacks": {
     "_hinweis": "M3 (KONZEPT §3 Grundprinzip Gegner, Parade): Rekruten holen sichtbar aus und schlagen dann zu. Höchstens max_tokens greifen gleichzeitig an (Angriffs-Token), die anderen warten. Die letzten warn_time Sekunden vor dem Treffer blitzt der Angreifer golden (parierbar). Steht er außerhalb des Sichtfelds, holt er outside_view_extra Sekunden länger aus, am Bildrand erscheint ein Pfeil und ein Warnton kommt aus seiner Richtung.",
-    "_token": "Wie viele gleichzeitig angreifen dürfen, steht pro Spielphase in phases.<phase>.max_tokens.",
+    "_token": "Wie viele gleichzeitig angreifen dürfen, steht pro Spielphase in phases.<phase>.max_tokens (seit 2026-12-10 5 / 6 / 7 statt immer 4: mehr Gegner treffen, jeder weniger).",
     "_reichweite": "start_gap: so nah (über den Kontaktabstand hinaus) muss er sein, um auszuholen. hit_gap: so weit darf der Spieler beim Zuschlagen weg sein, damit es noch trifft. Wer rechtzeitig zurückweicht oder ihn wegstößt (Cleave), lässt ihn ins Leere schlagen.",
     "_frueher": "Fabi 2026-12-03: Gegner sammeln sich erst und greifen zu spät an. Seitdem holen sie schon aus, während sie die letzten Schritte heranlaufen (start_gap 1,0 statt 0,2), und schlagen schneller nach (recover 0,35 statt 0,5).",
     "start_gap": 1.0,
     "hit_gap": 0.9,
-    "_zeiten": "first_attack_delay: Wartezeit nach dem Herankommen (Fabi: erster Treffer früh). windup: Ausholen bis zum Treffer. recover: nach dem Schlag, bis er wieder ausholen darf (windup + recover = 0,8 s Takt).",
+    "_zeiten": "first_attack_delay: Wartezeit nach dem Herankommen (Fabi: erster Treffer früh). windup: Ausholen bis zum Treffer. recover: nach dem Schlag, bis er wieder ausholen darf (windup + recover = 0,55 s Takt). Fabi 2026-12-10: Gegner greifen schneller an, machen dafür viel weniger Schaden pro Treffer (vorher windup 0,45 und recover 0,35 = 0,8 s). Der Schaden soll über die Masse kommen, damit man den Rage zeitlich nutzen kann, statt von 25 % auf 0 in einem Schlag zu fallen.",
     "first_attack_delay": 0.0,
-    "windup": 0.45,
+    "windup": 0.4,
     "warn_time": 0.3,
-    "recover": 0.35,
+    "recover": 0.15,
     "outside_view_extra": 0.3,
     "view_margin_deg": 4.0,
     "_salve": "Salve oder Lücke (Fabi 2026-12-03: man pariert einen und wird vom nächsten getroffen). Zwei Schläge kommen entweder im selben Takt an (eine Parade wehrt beide ab, Horden-Regel) oder mindestens strike_gap Sekunden auseinander (Zeit für eine zweite Parade). Wer sonst dazwischen träfe, holt etwas länger aus.",
-    "strike_gap": 0.4
+    "strike_gap": 0.4,
+    "_salve_groesse": "Fabi 2026-12-10: Höchstens max_salvo Schläge kommen im selben Moment an, weitere reihen sich mit strike_gap Abstand dahinter ein. Viele kleine Treffer auf einmal wären sonst wieder ein großes Stück der HP-Leiste (man konnte den Rage nicht mehr rechtzeitig zünden).",
+    "max_salvo": 2
   },
 
   "mage_spells": {
@@ -361,23 +363,23 @@
   },
 
   "enemies": {
-    "_hp": "Früh zäh (Fabi 2026-12-03): Rekrut 100 HP = 5 Taps oder 5 volle Cleaves, ein Konter tötet. Erst mit mehr Schaden (später Level-ups, jetzt die Test-Phasen Mid/Late) fallen sie schneller, in Late tötet ein voller Cleave. Magier 30: ein voll aufgeladener Stoß tötet. damage = Schaden pro Treffer in der frühen Phase (Phasen multiplizieren).",
-    "recruit": { "speed": 3.5, "hp": 100.0, "damage": 8.0 },
+    "_hp": "Früh zäh (Fabi 2026-12-03): Rekrut 100 HP = 5 Taps oder 5 volle Cleaves, ein Konter tötet. Erst mit mehr Schaden (später Level-ups, jetzt die Test-Phasen Mid/Late) fallen sie schneller, in Late tötet ein voller Cleave. Magier 30: ein voll aufgeladener Stoß tötet. damage = Schaden pro Treffer in Welle 1 (waves.enemy_damage_by_wave multipliziert). Fabi 2026-12-10: Rekrut 4 statt 8 (in Welle 8 6,4, mit Segen fury 9,6, vorher bis 19).",
+    "recruit": { "speed": 3.5, "hp": 100.0, "damage": 4.0 },
     "_waffe": "Graukasten-Schwert der Rekruten: Schulterpunkt und Länge. Drehung (Grad, + = nach oben) in Ruhe, ausgeholt, beim Zuschlagen und betäubt.",
     "recruit_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 0.75, "thickness": 0.06,
       "rest_deg": -35.0, "raised_deg": 115.0, "strike_deg": 5.0, "stunned_deg": -70.0 },
     "mage": { "speed": 3.0, "keep_distance_min": 10.0, "keep_distance_max": 14.0, "hp": 30.0,
       "_ausweichen": "Magier weichen Rekruten im Umkreis crowd_avoid_radius aus und stehen so hinter der Menge statt mittendrin. strength = Anteil der Laufgeschwindigkeit.",
       "crowd_avoid_radius": 4.0, "crowd_avoid_strength": 1.0 },
-    "_schild": "M4 (KONZEPT §3 Gegner-Tabelle, HP an die Rekruten mit 100 HP angepasst: 2x Rekrut). Schildträger: langsam, schlägt hart und selten (windup + recover = 1,5 s Takt). Der Frontschild halbiert den Linksklick von Schwert und Kettenmesser, wenn er von vorne kommt (front_arc_deg, seit Fabi 2026-12-09, vierte Runde statt des Taps). Rechtsklick, Ulti und der Schildwurf gehen voll durch. Cleave, Stoß und Konter gehen durch. Er dreht sich nur turn_speed_deg pro Sekunde zum Spieler, darum lohnt es, ihm in den Rücken zu kommen. Jeder Rückstoß auf ihn wirkt nur zur Hälfte (knockback_factor).",
-    "shield": { "speed": 2.5, "hp": 200.0, "damage": 20.0, "windup": 0.6, "recover": 0.9,
+    "_schild": "M4 (KONZEPT §3 Gegner-Tabelle, HP an die Rekruten mit 100 HP angepasst: 2x Rekrut). Schildträger: langsam, schlägt etwas härter und seltener als ein Rekrut (windup + recover = 1,0 s Takt; Fabi 2026-12-10: 8 Schaden statt 20 bei 1,5 s Takt). Der Frontschild halbiert den Linksklick von Schwert und Kettenmesser, wenn er von vorne kommt (front_arc_deg, seit Fabi 2026-12-09, vierte Runde statt des Taps). Rechtsklick, Ulti und der Schildwurf gehen voll durch. Cleave, Stoß und Konter gehen durch. Er dreht sich nur turn_speed_deg pro Sekunde zum Spieler, darum lohnt es, ihm in den Rücken zu kommen. Jeder Rückstoß auf ihn wirkt nur zur Hälfte (knockback_factor).",
+    "shield": { "speed": 2.5, "hp": 200.0, "damage": 8.0, "windup": 0.5, "recover": 0.5,
       "front_arc_deg": 120.0, "front_lmb_factor": 0.5, "knockback_factor": 0.5, "turn_speed_deg": 150.0 },
     "_schild_brett": "Graukasten-Schild vor dem Körper: Größe (Breite, Höhe, Dicke) und Lage.",
     "shield_board": { "size": [0.62, 0.9, 0.07], "offset": [-0.06, 0.95, -0.36] },
-    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt geradeaus los (charge.speed, höchstens charge.distance Meter, lenkt nicht nach, läuft durch eigene Leute). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 1,2 s), nächster Ansturm frühestens nach cooldown. Fabi 2026-12-09 (dritte Runde): Speerkämpfer kommen nacheinander. Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem Ende des letzten Ansturms. phalanx_radius 0 = keine Phalanx mehr (vorher 4 m). Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
-    "spear": { "speed": 3.0, "hp": 50.0, "damage": 10.0, "windup": 0.45, "recover": 0.75,
+    "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt los (charge.speed, höchstens charge.distance Meter, läuft durch eigene Leute). Fabi 2026-12-10: Er verfolgt den Spieler, egal wohin der läuft (vorher geradeaus ohne Nachlenken, man konnte einfach zur Seite gehen). Nur ein Rechtsklick (Stoß-Dash, Schildansturm, Kettenzug) ab dem Speer-Senken schüttelt ihn ab: Dann stürmt er zu der Stelle, an der der Spieler beim Ausweichen stand, und noch dodge_overrun Meter weiter. Oder parieren. Der Ansturm-Schaden bleibt hoch (er ist die Strafe fürs Ignorieren). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 0,75 s, seit 2026-12-10 5 statt 10 Schaden), nächster Ansturm frühestens nach cooldown. Fabi 2026-12-09 (dritte Runde): Speerkämpfer kommen nacheinander. Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem Ende des letzten Ansturms. phalanx_radius 0 = keine Phalanx mehr (vorher 4 m). Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
+    "spear": { "speed": 3.0, "hp": 50.0, "damage": 5.0, "windup": 0.4, "recover": 0.35,
       "keep_distance_min": 8.0, "keep_distance_max": 12.0,
-      "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 10.0, "distance": 14.0, "hit_gap": 0.25, "parry_margin": 1.0,
+      "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 13.0, "distance": 30.0, "dodge_overrun": 4.0, "hit_gap": 0.25, "parry_margin": 1.0,
         "damage": 25.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 5.0,
         "retry_wait": 0.5, "phalanx_radius": 0.0, "player_stun": 1.0, "charge_gap": 2.0 } },
     "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
@@ -459,9 +461,9 @@
     "default": "early",
     "game_start": "late",
     "order": ["early", "mid", "late"],
-    "early": { "start_level_ups": 0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 4 },
-    "mid": { "start_level_ups": 5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 4 },
-    "late": { "start_level_ups": 13, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 4 }
+    "early": { "start_level_ups": 0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 5 },
+    "mid": { "start_level_ups": 5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 6 },
+    "late": { "start_level_ups": 13, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 7 }
   },
 
   "audio": {
