@@ -4,7 +4,7 @@
   - **Für alle Waffen:** Blood Frenzy (Kill verlängert Rage, max. +6 s), Art of the Counter (Konter trifft alle im Umkreis 2 m), Retribution (abgewehrter Schlag = Rechtsklick 1 s schneller bereit), Crowd Favorite (Gunst +20 %).
   - **Rechtsklick:** Blood Trail (Schwert: Spur, 15 Schaden alle 0,5 s), Shockwave (Schild: Ende des Ansturms stößt weg und betäubt), Strangling Chain (Messer: überlebendes Ziel 1,5 s gefesselt).
   - **Nebenbei behoben:** Der Rage-Schrei hat längere Betäubungen verkürzt. In der Kartenwahl rutschte die Taste bei langen Texten aus der Karte.
-  - Alle 11 Checks bestanden (623 Prüfungen). Der M4-Check lässt sich in 3 Teilen gleichzeitig starten (`-- teil1`, `teil2`, `teil3`), der M6-Check macht mit `-- nur_bilder` nur die neuen Bilder. Bilder: `docs/screenshots/2026-12-24_*.png`.
+  - Alle 11 Checks bestanden (563 Prüfungen). Der M4-Check lässt sich in 3 Teilen gleichzeitig starten (`-- teil1`, `teil2`, `teil3`), der M6-Check macht mit `-- nur_bilder` nur die neuen Bilder. Bilder: `docs/screenshots/2026-12-24_*.png`.
   - **Testen:** Projekt in Godot neu laden, F5, Waffe wählen, bei den 13 Start-Karten die lila Karten nehmen. Fehlt eine: F2 gibt ein Level-up. Schwert: durch die Menge stoßen und die Gegner durch die Spur zurücklaufen lassen. Schild: mitten in die Menge rammen. Messer: Kettenzug auf einen Schildträger.
   - **Beobachten:** Die Würgekette wirkt nur, wenn das Ziel den Kettenzug überlebt. Mit viel Chain Pull Damage bringt sie kaum noch etwas.
   - **Nächster Schritt:** Fabi testet. Für M6 fehlt noch, dass das Geschenk des Publikums in die Arena fliegt und man es aufhebt (jetzt wirkt es sofort). Danach M7 (Riese, Narben, Menüs). Merge in `main` erst nach Fabis Test (F-002).
