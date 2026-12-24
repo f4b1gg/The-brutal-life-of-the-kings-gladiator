@@ -72,6 +72,18 @@ func fraction(slot: String) -> float:
 	return clampf(float(_left[slot]) / float(_total[slot]), 0.0, 1.0)
 
 
+## Verkürzt eine laufende Abklingzeit um "seconds".
+func reduce(slot: String, seconds: float) -> void:
+	_left[slot] = maxf(0.0, float(_left[slot]) - seconds)
+
+
+## Schlag abgewehrt. Karte "Retribution" (Vergeltung): Der Rechtsklick ist schneller wieder bereit.
+## Zählt pro abgewehrtem Schlag, eine Salve aus zwei Schlägen also doppelt.
+func on_parried() -> void:
+	if upgrades != null:
+		reduce("rmb", upgrades.bonus("retribution"))
+
+
 ## Sofort wieder bereit (Kill mit dem Kettenzug, Rage-Ausbruch).
 func finish(slot: String) -> void:
 	_left[slot] = 0.0

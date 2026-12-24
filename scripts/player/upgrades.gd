@@ -13,6 +13,8 @@ extends Node
 ## Runs (weapon, setzt Player.equip()).
 ## Verwandlungs-Karten (Fabi 2026-12-09, Kategorie verhalten, Stufe max. 1) ändern, wie eine Fähigkeit
 ## funktioniert. Die Waffe fragt has("id"), die Zahlen stehen in balance.json unter transforms.<id>.
+## Vier Karten dieser Kategorie passen zu jeder Waffe (Fabi 2026-12-24, FRAGEN F-013): blood_frenzy
+## (Rage), counter_art (Sword), retribution (Cooldowns), crowd_favorite (Favor).
 
 const PATH := "res://data/upgrades.csv"
 const COLUMNS: Array[String] = ["id", "name", "kategorie", "waffe_tag", "wert_pro_stufe", "max_stufe", "gewicht"]

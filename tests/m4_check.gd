@@ -44,18 +44,25 @@ func _ready() -> void:
 	_rig = _player.camera_rig
 	_display = _main.get_node("HUD/WaveDisplay")
 	await wait(0.5)
-	_check_csv()
-	await _check_wave_flow()
-	await _check_all_waves()
-	await _check_phase_buttons()
+	# Drei unabhängige Teile. Mit "-- teil1", "-- teil2" oder "-- teil3" läuft nur dieser, so kann man alle
+	# drei gleichzeitig starten (zusammen dauert der Check sonst fast 2 Minuten).
+	var args := OS.get_cmdline_user_args()
+	var everything := not (args.has("teil1") or args.has("teil2") or args.has("teil3"))
+	if everything or args.has("teil1"):
+		_check_csv()
+		await _check_wave_flow()
+		await _check_all_waves()
+		await _check_phase_buttons()
 	_waves.enabled = false # ab hier stellt der Test die Gegner selbst hin
-	await _check_shield()
-	await _check_spear_distance()
-	await _check_spear_charge()
-	await _check_spear_order()
-	await _check_spear_arrow()
-	await _check_wave5_death()
-	if is_windowed():
+	if everything or args.has("teil2"):
+		await _check_shield()
+		await _check_spear_distance()
+		await _check_spear_charge()
+		await _check_spear_order()
+		await _check_spear_arrow()
+	if everything or args.has("teil3"):
+		await _check_wave5_death()
+	if everything and is_windowed():
 		await _screenshots()
 	else:
 		print("(ohne Fenster: Screenshots übersprungen)")

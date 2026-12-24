@@ -12,6 +12,7 @@ extends Node
 ##  - Bei 0 drückt der König den Knopf: Das Implantat schockt den Gladiator, der Run ist vorbei
 ##    (Story: docs/STORY.md, "Der Loop").
 ## Das Schwert fragt damage_factor() und parry_window_factor(), die Abklingzeiten cooldown_rate().
+## Karte "Crowd Favorite" (Liebling der Massen, upgrades): Treffer, Kills und Paraden füllen mehr.
 ## Zahlen in balance.json unter "favor" und "gifts".
 
 enum Gift { NONE = -1, WINE, MEAT, GRAPES }
@@ -33,6 +34,9 @@ var gift_left := 0.0
 ## Für Tests und Anzeigen: so viele Geschenke in diesem Run, Zeit seit dem letzten.
 var rewards := 0
 var since_reward := 1000.0
+
+## Level-up-Karten (setzt player.gd), null = keine.
+var upgrades: Upgrades
 
 var _enemies: EnemyManager
 var _grace_left := 0.0 # Schonzeit: so lange sinkt die Leiste noch nicht
@@ -67,10 +71,12 @@ func start_grace() -> void:
 	_grace_left = Balance.get_float("favor.grace_time")
 
 
-## Füllt die Leiste. Über 100 (Überladung) wirkt nur ein Teil davon.
+## Füllt die Leiste (mit der Karte "Crowd Favorite" mehr). Über 100 (Überladung) wirkt nur ein Teil davon.
 func add(amount: float) -> void:
 	if not enabled or _emptied or amount <= 0.0:
 		return
+	if upgrades != null:
+		amount *= 1.0 + upgrades.bonus("crowd_favorite")
 	var full := Balance.get_float("favor.full")
 	var factor := Balance.get_float("favor.overcharge_gain_factor")
 	if value >= full:

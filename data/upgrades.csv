@@ -36,3 +36,10 @@ sword_vortex,card_sword_vortex,verhalten,schwert,1,1,8
 knife_fan,card_knife_fan,verhalten,kette,1,1,8
 knife_chain,card_knife_chain,verhalten,kette,1,1,8
 knife_endless,card_knife_endless,verhalten,kette,1,1,8
+blood_frenzy,card_blood_frenzy,verhalten,alle,0.25,3,8
+counter_art,card_counter_art,verhalten,alle,1,1,8
+retribution,card_retribution,verhalten,alle,1,2,8
+crowd_favorite,card_crowd_favorite,verhalten,alle,0.2,3,8
+sword_bloodtrail,card_sword_bloodtrail,verhalten,schwert,1,1,8
+shield_shockwave,card_shield_shockwave,verhalten,schild,1,1,8
+knife_strangle,card_knife_strangle,verhalten,kette,1,1,8

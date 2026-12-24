@@ -3,6 +3,8 @@ extends "res://tests/check_base.gd"
 ##  - Verwandlungs-Karten (KONZEPT §12 #27), seit der vierten Runde (2026-12-09) drei pro Waffe (LMB, RMB, Ulti):
 ##    Schwert: Sprungschlag, Wirbelstoß, Vortex. Schild: Ricochet Shield, Bulldozer (am Ende betäubt),
 ##    Nachbeben. Kettenmesser: Fan of Knives, Chain Reaction, Endloser Reigen.
+##  - die 7 letzten M6-Karten (Fabi 2026-12-24): Blutrausch, Konterkunst, Vergeltung und Liebling der
+##    Massen für alle Waffen, dazu je eine zweite RMB-Karte: Blutspur, Schockwelle, Würgekette
 ##  - Abklingzeit-Karten für den Rechtsklick: auf Höchststufe keine Abklingzeit mehr
 ##  - HP-Leisten: andere Farbe, wenn ein Kettenzug den Gegner tötet (nur Kettenmesser)
 ##  - Hofmagier aus der Ferne: Schutzschild auf einen anderen Magier, Sprint-Segen für Rekruten,
@@ -13,13 +15,17 @@ extends "res://tests/check_base.gd"
 ## Start mit der Konsolen-Version von Godot (im Projektordner):
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/m6_check.tscn
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/m6_check.tscn
+##   nur die neuen Bilder:     <Godot>_console.exe --path . res://tests/m6_check.tscn -- nur_bilder
 
 const SHOT_PREFIX := "2026-12-09_r4_"
+const SHOT_PREFIX_NEW := "2026-12-24_"
 const TRANSFORMS := {
-	"sword_leap": "schwert", "sword_whirl": "schwert", "sword_vortex": "schwert",
-	"shield_ricochet": "schild", "shield_bulldozer": "schild", "shield_aftershock": "schild",
-	"knife_fan": "kette", "knife_chain": "kette", "knife_endless": "kette",
+	"sword_leap": "schwert", "sword_whirl": "schwert", "sword_vortex": "schwert", "sword_bloodtrail": "schwert",
+	"shield_ricochet": "schild", "shield_bulldozer": "schild", "shield_aftershock": "schild", "shield_shockwave": "schild",
+	"knife_fan": "kette", "knife_chain": "kette", "knife_endless": "kette", "knife_strangle": "kette",
 }
+## Verhaltens-Karten für jede Waffe und ihre Höchststufe.
+const FOR_ALL := {"blood_frenzy": 3, "counter_art": 1, "retribution": 2, "crowd_favorite": 3}
 
 var _main: Node
 var _manager: EnemyManager
@@ -39,6 +45,10 @@ func _ready() -> void:
 	_rig = _player.camera_rig
 	_cards = _player.upgrades
 	await wait(0.3)
+	if is_windowed() and OS.get_cmdline_user_args().has("nur_bilder"):
+		await _screenshots_new_cards()
+		finish("M6-BILDER")
+		return
 	_check_cards()
 	_check_endgame_start()
 	await _check_leap()
@@ -50,6 +60,13 @@ func _ready() -> void:
 	await _check_fan()
 	await _check_chain_reaction()
 	await _check_endless()
+	await _check_blood_trail()
+	await _check_shockwave()
+	await _check_strangle()
+	await _check_blood_frenzy()
+	await _check_counter_art()
+	await _check_retribution()
+	await _check_crowd_favorite()
 	await _check_cooldown_cards()
 	await _check_kill_color()
 	await _check_ward()
@@ -74,11 +91,22 @@ func _check_cards() -> void:
 			wrong.append(id)
 		elif card["category"] != "verhalten" or int(card["max_level"]) != 1:
 			wrong.append(id + " (verhalten, Stufe 1)")
-	check("%d Verwandlungs-Karten (3 pro Waffe) mit passender Waffe, nur Stufe 1" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
+	check("%d Verwandlungs-Karten (4 pro Waffe) mit passender Waffe, nur Stufe 1" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
+	var wrong_all := PackedStringArray()
+	for id: String in FOR_ALL:
+		var card := _cards.get_card(id)
+		if card.is_empty() or card["weapon_tag"] != "alle" or card["category"] != "verhalten" or int(card["max_level"]) != FOR_ALL[id]:
+			wrong_all.append(id)
+	check("%d Verhaltens-Karten für jede Waffe" % FOR_ALL.size(), wrong_all.is_empty(), ", ".join(wrong_all))
+	var broken := PackedStringArray()
+	for id: String in FOR_ALL.keys() + TRANSFORMS.keys():
+		if _cards.get_title(id).begins_with("card_") or _cards.get_description(id).contains("{") or _cards.get_description(id).begins_with("card_"):
+			broken.append(id)
+	check("Alle haben Titel und Text ohne offene Platzhalter", broken.is_empty(), ", ".join(broken))
 	var all_transforms := 0
 	for id in _cards.get_ids():
 		all_transforms += 1 if _cards.get_card(id)["category"] == "verhalten" else 0
-	check("Keine alten Verwandlungen mehr (Piercing Thrust, Blink Chain)", all_transforms == TRANSFORMS.size(), "%d" % all_transforms)
+	check("Keine alten Verwandlungen mehr (Piercing Thrust, Blink Chain)", all_transforms == TRANSFORMS.size() + FOR_ALL.size(), "%d" % all_transforms)
 	var ricochet := _cards.get_description("shield_ricochet")
 	var leap := _cards.get_description("sword_leap")
 	var vortex := _cards.get_description("sword_vortex")
@@ -282,6 +310,181 @@ func _check_endless() -> void:
 	check("Weiter weg als %.0f m: bleibt heil" % Balance.get_float("transforms.knife_endless.radius"), is_equal_approx(_hp_of(far), 100.0))
 
 
+# --- Die 7 letzten M6-Karten (2026-12-24) ---
+
+func _check_blood_trail() -> void:
+	print("--- Blutspur ---")
+	var trail := _sword.get_trail()
+	await _reset_scene("schwert", [])
+	await _press_thrust()
+	await wait(0.5)
+	check("Ohne Karte: keine Spur", trail.get_count() == 0)
+	await _reset_scene("schwert", ["sword_bloodtrail"])
+	var start := _player.global_position
+	var walker := _spawn_at(3.0, 0.0) # steht auf der Bahn, der Stoß schiebt ihn zur Seite
+	await _press_thrust()
+	await _wait_until(func() -> bool: return not _player.is_dashing(), 2.0)
+	check("Stoß hinterlässt eine Spur über die ganze Strecke", trail.get_count() == 1 and trail._trails[0]["a"].distance_to(trail._trails[0]["b"]) > Balance.get_float("sword.thrust.distance") - 0.6, "%d, %.1f m" % [trail.get_count(), trail._trails[0]["a"].distance_to(trail._trails[0]["b"])])
+	_manager.clear()
+	var forward := _flat_forward()
+	var on_trail := _manager.spawn(EnemyManager.Type.SHIELD, start + Vector3(forward.x, 0.0, forward.y) * 3.0, true)
+	var side := Vector3(-forward.y, 0.0, forward.x)
+	var beside := _manager.spawn(EnemyManager.Type.SHIELD, start + Vector3(forward.x, 0.0, forward.y) * 3.0 + side * 2.5, true)
+	var hp := Balance.get_float("enemies.shield.hp")
+	var duration := Balance.get_float("transforms.sword_bloodtrail.duration")
+	var tick := Balance.get_float("transforms.sword_bloodtrail.tick")
+	var damage := Balance.get_float("transforms.sword_bloodtrail.damage")
+	# Zweite Spur an derselben Stelle: Darf den Schaden nicht verdoppeln.
+	trail.begin(start)
+	trail.extend_to(_player.global_position)
+	await wait(duration + 0.4)
+	var ticks := roundi((hp - _hp_of(on_trail)) / damage)
+	check("Wer auf der Spur steht: alle %.1f s %.0f Schaden, %.0f s lang (2 Spuren übereinander zählen einfach)" % [tick, damage, duration], absi(ticks - roundi(duration / tick)) <= 1 and is_equal_approx(hp - _hp_of(on_trail), ticks * damage), "%.0f Schaden, %d Takte" % [hp - _hp_of(on_trail), ticks])
+	check("Daneben (2,5 m): kein Schaden", is_equal_approx(_hp_of(beside), hp))
+	check("Danach ist die Spur weg", trail.get_count() == 0)
+	_cards.pick("thrust_damage")
+	check("Karte Thrust Damage macht auch die Spur stärker", is_equal_approx(trail.tick_damage(), damage * (1.0 + _cards.bonus("thrust_damage"))), "%.1f" % trail.tick_damage())
+	check("(Gegner auf der Bahn bekam den Stoß)", walker >= 0 and _sword.thrust_hits > 0)
+
+
+func _check_shockwave() -> void:
+	print("--- Schockwelle ---")
+	await _reset_scene("schild", ["shield_shockwave"])
+	var moves := _sword.get_moves() as ShieldMoves
+	var distance := Balance.get_float("shield.charge.distance")
+	var radius := Balance.get_float("transforms.shield_shockwave.radius")
+	var near := _spawn_at(distance, radius - 1.2) # neben dem Endpunkt, nicht auf der Bahn
+	var far := _spawn_at(distance, radius + 2.5)
+	var rammed := _spawn_at(distance - 1.5, 0.3) # vom Ansturm getroffen: bleibt so lange betäubt wie vorher
+	var near_before := _manager.get_positions()[_manager.index_of_id(near)]
+	var far_before := _manager.get_positions()[_manager.index_of_id(far)]
+	await _press_thrust()
+	await _wait_until(func() -> bool: return moves.shockwaves > 0, 2.0)
+	var near_index := _manager.index_of_id(near)
+	check("Am Ende des Ansturms: eine Schockwelle, Gegner im Umkreis %.0f m betäubt" % radius, moves.shockwaves == 1 and _manager.is_stunned(near_index) and not _manager.is_stunned(_manager.index_of_id(far)), "%d Wellen, %d Treffer" % [moves.shockwaves, moves.shockwave_hits])
+	var stun_left: float = _manager._attack_timers[_manager.index_of_id(rammed)]
+	check("Wer schon vom Ansturm betäubt ist, bleibt länger betäubt als die Welle (%.1f s)" % Balance.get_float("transforms.shield_shockwave.stun"), stun_left > Balance.get_float("transforms.shield_shockwave.stun") + 0.1, "noch %.2f s" % stun_left)
+	await wait(0.6)
+	var pushed := _manager.get_positions()[_manager.index_of_id(near)].distance_to(near_before)
+	var push := Balance.get_float("transforms.shield_shockwave.push")
+	check("Er fliegt ca. %.1f m weg, ohne Schaden" % push, absf(pushed - push) < 0.4 and is_equal_approx(_hp_of(near), 100.0), "%.2f m, %.0f HP" % [pushed, _hp_of(near)])
+	check("Weiter weg passiert nichts", _manager.get_positions()[_manager.index_of_id(far)].distance_to(far_before) < 0.05)
+	# Zusammen mit Bulldozer: beides wirkt.
+	await _reset_scene("schild", ["shield_shockwave", "shield_bulldozer"])
+	var flung := moves.flung
+	var waves := moves.shockwaves
+	var carried := _spawn_at(3.0, 0.0)
+	await _press_thrust()
+	await _wait_until(func() -> bool: return moves.shockwaves > waves, 2.0)
+	check("Zusammen mit Bulldozer: Gegner fliegt weg und bleibt %.0f s betäubt" % Balance.get_float("transforms.shield_bulldozer.end_stun"), moves.flung == flung + 1 and _manager._attack_timers[_manager.index_of_id(carried)] > Balance.get_float("transforms.shield_bulldozer.end_stun") - 0.1)
+	await _wait_ready()
+
+
+func _check_strangle() -> void:
+	print("--- Würgekette ---")
+	await _reset_scene("kette", ["knife_strangle"])
+	var moves := _sword.get_moves() as KnifeMoves
+	var duration := Balance.get_float("transforms.knife_strangle.duration")
+	var tough := _spawn_at(6.0, 0.0, EnemyManager.Type.SHIELD)
+	await _press_thrust()
+	await _wait_until(func() -> bool: return moves.binds > 0, 2.0)
+	check("Ziel überlebt den Kettenzug: gefesselt, Kettenringe sichtbar", moves.binds == 1 and _manager.is_stunned(_manager.index_of_id(tough)) and moves.is_bound(tough))
+	await wait(duration - 0.3)
+	check("Nach %.1f s noch gefesselt" % (duration - 0.3), _manager.is_stunned(_manager.index_of_id(tough)) and moves.is_bound(tough))
+	await wait(0.6)
+	check("Nach %.1f s wieder frei" % duration, not _manager.is_stunned(_manager.index_of_id(tough)) and not moves.is_bound(tough))
+	await _reset_scene("kette", ["knife_strangle"])
+	var weak := _spawn_at(6.0, 0.0)
+	_weaken(weak, 90.0)
+	var binds := moves.binds
+	await _press_thrust()
+	await wait(0.5)
+	check("Stirbt das Ziel, gibt es nichts zu fesseln", _manager.index_of_id(weak) < 0 and moves.binds == binds)
+
+
+func _check_blood_frenzy() -> void:
+	print("--- Blutrausch ---")
+	await _reset_scene("schwert", ["blood_frenzy", "blood_frenzy", "blood_frenzy"])
+	var rage: Rage = _player.rage
+	var per_kill := _cards.bonus("blood_frenzy")
+	var cap := Balance.get_float("transforms.blood_frenzy.max_extra")
+	_kill(_spawn_at(5.0, 0.0))
+	check("Kill ohne Rage: nichts passiert", rage.state == Rage.State.READY and is_zero_approx(rage.extended))
+	_start_rage()
+	var before := rage.time_left
+	_kill(_spawn_at(5.0, 0.0))
+	check("Kill im Rage: +%.2f s (Stufe 3)" % per_kill, is_equal_approx(rage.time_left - before, per_kill), "%.2f s" % (rage.time_left - before))
+	var bar: Dictionary = _main.get_node("HUD/StatusBars").get_rage_state()
+	check("Rage-Leiste läuft nicht über den Rand", float(bar["fill"]) <= 1.0, "%.2f" % bar["fill"])
+	before = rage.time_left - rage.extended
+	for k in 30:
+		_kill(_spawn_at(5.0, 0.0))
+	check("Viele Kills: höchstens +%.0f s pro Rage" % cap, is_equal_approx(rage.extended, cap) and is_equal_approx(rage.time_left - before, cap), "+%.2f s" % rage.extended)
+	rage.reset()
+
+
+func _check_counter_art() -> void:
+	print("--- Konterkunst ---")
+	var hp := Balance.get_float("enemies.shield.hp")
+	var damage := Balance.get_float("sword.counter.damage")
+	for with_card: bool in [false, true]:
+		await _reset_scene("schwert", ["counter_art"] if with_card else [])
+		var stabbed := _spawn_at(1.2, 0.0, EnemyManager.Type.SHIELD)
+		var beside := _spawn_at(0.3, 1.6, EnemyManager.Type.SHIELD)
+		var far := _spawn_at(0.0, 4.5, EnemyManager.Type.SHIELD)
+		_manager.stun(_manager.index_of_id(stabbed), 2.0, Vector2(_player.global_position.x, _player.global_position.z))
+		await _settle()
+		_sword._counter_left = Balance.get_float("parry.counter_window")
+		await _click()
+		await wait(0.4)
+		if not with_card:
+			check("Ohne Karte trifft der Konter nur sein Ziel", is_equal_approx(hp - _hp_of(stabbed), damage) and is_equal_approx(_hp_of(beside), hp), "%.0f / %.0f" % [hp - _hp_of(stabbed), hp - _hp_of(beside)])
+			continue
+		var wave := damage * Balance.get_float("transforms.counter_art.damage_factor")
+		check("Mit Karte: Ziel einmal %.0f Schaden, Gegner daneben %.0f" % [damage, wave], is_equal_approx(hp - _hp_of(stabbed), damage) and is_equal_approx(hp - _hp_of(beside), wave) and _sword.counter_wave_hits == 1, "%.0f / %.0f" % [hp - _hp_of(stabbed), hp - _hp_of(beside)])
+		check("Weiter weg (4,5 m): kein Schaden", is_equal_approx(_hp_of(far), hp))
+
+
+func _check_retribution() -> void:
+	print("--- Vergeltung ---")
+	await _reset_scene("schwert", [])
+	var from := Vector2(_player.global_position.x, _player.global_position.z) + _flat_forward()
+	_cooldowns.start("rmb", 2.5)
+	_sword._parry_left = 0.2
+	_sword.try_parry(from)
+	check("Ohne Karte ändert eine Parade die Abklingzeit nicht", is_equal_approx(_cooldowns.time_left("rmb"), 2.5), "%.2f s" % _cooldowns.time_left("rmb"))
+	await _reset_scene("schwert", ["retribution"])
+	var cut := _cards.bonus("retribution")
+	_cooldowns.start("rmb", 2.5)
+	_sword._parry_left = 0.2
+	_sword.try_parry(from)
+	check("Abgewehrter Schlag: Rechtsklick %.0f s schneller bereit" % cut, is_equal_approx(_cooldowns.time_left("rmb"), 2.5 - cut), "%.2f s" % _cooldowns.time_left("rmb"))
+	_sword.try_parry(from)
+	_sword.try_parry(from)
+	check("Mehrere Schläge in einer Parade zählen einzeln, nie unter 0", _cooldowns.is_ready("rmb"), "%.2f s" % _cooldowns.time_left("rmb"))
+	await wait(0.2)
+
+
+func _check_crowd_favorite() -> void:
+	print("--- Liebling der Massen ---")
+	await _reset_scene("schwert", [])
+	var favor: Favor = _player.favor
+	favor.enabled = true
+	favor.value = 50.0
+	favor.add(10.0)
+	check("Ohne Karte: +10 Gunst sind +10", is_equal_approx(favor.value, 60.0), "%.1f" % favor.value)
+	_cards.pick("crowd_favorite")
+	favor.value = 50.0
+	favor.add(10.0)
+	check("Mit Karte: +%.0f %%" % (_cards.bonus("crowd_favorite") * 100.0), is_equal_approx(favor.value, 50.0 + 10.0 * (1.0 + _cards.bonus("crowd_favorite"))), "%.1f" % favor.value)
+	favor.value = 50.0
+	_kill(_spawn_at(5.0, 0.0))
+	var expected := (Balance.get_float("favor.gain_hit") + Balance.get_float("favor.gain_kill")) * (1.0 + _cards.bonus("crowd_favorite"))
+	check("Gilt auch für einen echten Kill (Treffer + Kill = %.0f)" % expected, is_equal_approx(favor.value - 50.0, expected), "%.2f" % (favor.value - 50.0))
+	favor.enabled = false
+	favor.reset()
+
+
 func _check_cooldown_cards() -> void:
 	print("--- Abklingzeit-Karten für den Rechtsklick ---")
 	for weapon: String in ["schild", "kette"]:
@@ -477,6 +680,55 @@ func _screenshots() -> void:
 	await wait(0.9)
 	await save_screenshot(SHOT_PREFIX + "m6_vortex.png")
 	await _wait_ready()
+	await _screenshots_new_cards()
+
+
+func _screenshots_new_cards() -> void:
+	# Blutspur: nach dem Stoß umdrehen, die Gegner stehen auf der Spur.
+	await _reset_scene("schwert", ["sword_bloodtrail"])
+	for k in 5:
+		_spawn_at(1.5 + k * 1.2, -0.4 + 0.8 * (k % 2))
+	await _press_thrust()
+	await _wait_until(func() -> bool: return not _player.is_dashing(), 2.0)
+	var yaw := _rig.get_yaw()
+	_rig.set_yaw(yaw + PI)
+	_rig.set_pitch(-0.3)
+	await wait(0.3)
+	await save_screenshot(SHOT_PREFIX_NEW + "karte_blutspur.png")
+	_rig.set_yaw(yaw)
+	# Schockwelle: Ring am Ende des Ansturms, die Gegner fliegen weg.
+	await _reset_scene("schild", ["shield_shockwave"])
+	_rig.set_pitch(-0.3)
+	for k in 8:
+		_spawn_at(11.0 + (k % 3), -3.5 + k)
+	await _press_thrust()
+	var moves := _sword.get_moves() as ShieldMoves
+	await _wait_until(func() -> bool: return moves.shockwaves > 0, 2.0)
+	await wait(0.2)
+	await save_screenshot(SHOT_PREFIX_NEW + "karte_schockwelle.png")
+	# Würgekette: Schildträger mit Kettenringen.
+	await _reset_scene("kette", ["knife_strangle"])
+	_rig.set_pitch(-0.1)
+	_spawn_at(6.0, 0.0, EnemyManager.Type.SHIELD)
+	await _press_thrust()
+	await wait(0.2)
+	_player.global_position -= _rig.get_view_forward() * 2.0 # etwas zurück, damit man ihn ganz sieht
+	await wait(0.2)
+	await save_screenshot(SHOT_PREFIX_NEW + "karte_wuergekette.png")
+	# Kartenwahl mit den neuen Karten.
+	await _reset_scene("schwert", [])
+	var screen := _main.get_node("LevelUpScreen")
+	for id: String in ["blood_frenzy", "counter_art", "sword_bloodtrail"]:
+		check("Kartentext %s" % id, not _cards.get_description(id).is_empty(), _cards.get_description(id))
+	_player.experience.force_level_up()
+	await frames(3)
+	screen._choices = PackedStringArray(["blood_frenzy", "counter_art", "sword_leap"]) # sword_leap hat den längsten Text
+	for k in 3:
+		screen._fill_card(screen._buttons[k], k, screen._choices[k])
+	await wait(0.5)
+	await save_screenshot(SHOT_PREFIX_NEW + "karten_neu.png")
+	screen.choose(0)
+	await frames(2)
 
 
 # --- Hilfen ---
@@ -526,6 +778,19 @@ func _weaken(id: int, damage: float) -> void:
 
 func _hit_from_player(id: int, damage: float) -> void:
 	_manager.hit(PackedInt32Array([_manager.index_of_id(id)]), damage, 0.0, PackedVector2Array([Vector2(_player.global_position.x, _player.global_position.z)]))
+
+
+func _kill(id: int) -> void:
+	_hit_from_player(id, 10000.0)
+
+
+## Leben unter die Schwelle drücken und Rage auslösen (wie Taste E).
+func _start_rage() -> void:
+	var health: Health = _player.health
+	health.invulnerable = false
+	health.take_damage(health.maximum * 0.85)
+	health.invulnerable = true
+	_player.rage.activate()
 
 
 func _marked(id: int) -> bool:

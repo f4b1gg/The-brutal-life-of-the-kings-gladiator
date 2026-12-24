@@ -1148,13 +1148,17 @@ func pull(center: Vector2, radius: float, step: float, min_distance: float) -> v
 		_positions[i] += offset / distance * minf(step, distance - min_distance)
 
 
-## Rage-Schrei: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom Spieler weg und sind
-## "stun" Sekunden betäubt. Wer gerade ausholt oder zaubert, bricht ab.
-func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
+## Rage-Schrei und Schockwelle des Schilds: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom
+## Spieler weg und sind "stun" Sekunden betäubt (wer schon länger betäubt ist, bleibt es). Wer gerade
+## ausholt oder zaubert, bricht ab. Kein Schaden. Gibt zurück, wie viele es waren.
+func roar(center: Vector2, radius: float, push: float, stun: float) -> int:
+	var count := 0
 	for i in _positions.size():
 		var away := _positions[i] - center
 		if away.length_squared() > radius * radius:
 			continue
+		count += 1
+		var still_stunned := _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0
 		var direction := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		_knockbacks[i] += direction * push * _push_factor(i)
 		_velocities[i] = Vector2.ZERO
@@ -1164,7 +1168,8 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> void:
 		if _cast_left[i] > 0.0:
 			_cancel_cast(i, _interrupt_wait)
 		_attack_states[i] = AttackState.STUNNED
-		_attack_timers[i] = stun
+		_attack_timers[i] = maxf(stun, still_stunned)
+	return count
 
 
 func _set_flash(i: int, on: bool) -> void:

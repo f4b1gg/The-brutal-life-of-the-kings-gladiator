@@ -118,6 +118,20 @@ card_sword_vortex,Vortex
 card_sword_vortex_desc,Bladestorm pulls enemies within {radius} m towards you
 card_knife_endless,Endless Dance
 card_knife_endless_desc,Every Death Dance kill marks the next enemy (up to {max_total} targets)
+card_blood_frenzy,Blood Frenzy
+card_blood_frenzy_desc,Every kill during RAGE makes it last {value} s longer (max {max_extra} s)
+card_counter_art,Art of the Counter
+card_counter_art_desc,Your counter also hits everyone around you ({radius} m)
+card_retribution,Retribution
+card_retribution_desc,Every parried attack cuts your right-click cooldown by {value} s
+card_crowd_favorite,Crowd Favorite
+card_crowd_favorite_desc,+{percent}% crowd favor from everything you do
+card_sword_bloodtrail,Blood Trail
+card_sword_bloodtrail_desc,Your thrust leaves a trail that damages enemies for {duration} s ({damage} damage every {tick} s)
+card_shield_shockwave,Shockwave
+card_shield_shockwave_desc,The end of your shield charge hurls away and stuns everyone within {radius} m ({stun} s)
+card_knife_strangle,Strangling Chain
+card_knife_strangle_desc,An enemy that survives your chain pull is chained up for {duration} s
 ult_schwert,Bladestorm
 ult_schild,Shield Quake
 ult_kette,Death Dance

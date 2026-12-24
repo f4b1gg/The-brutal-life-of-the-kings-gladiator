@@ -41,7 +41,9 @@ extends Node3D
 ## Verwandlungs-Karten (Werte unter transforms in balance.json):
 ##   Leap Strike     = jeder Cleave wird zum Sprung zum Fadenkreuz mit Schockwelle (_start_leap)
 ##   Whirling Thrust = am Ende des Stoßes eine Drehung, trifft alle rundherum (_whirl, Fabi 2026-12-09, vierte Runde)
+##   Blood Trail     = der Stoß hinterlässt eine Blutspur, die Schaden macht (SwordTrail, Fabi 2026-12-24)
 ##   Vortex          = der Klingensturm zieht Gegner heran (SwordUlt)
+## Für jede Waffe: Art of the Counter = der Konter trifft auch alle im Umkreis (_counter_wave).
 ## Betäubt (Player.is_stunned(), Speer-Treffer): keine neuen Angriffe, keine Parade.
 ## Jeden Takt setzt der Knoten EnemyManager.kill_threshold (nur Kettenmesser: ein Kettenzug).
 
@@ -96,6 +98,7 @@ var weapon := "schwert"
 var _w: Dictionary = WEAPONS["schwert"]
 var _moves: RefCounted # ShieldMoves oder KnifeMoves, beim Schwert null
 var _sword_ult: SwordUlt
+var _trail: SwordTrail
 var _player: Player
 var _rig: CameraRig
 var _enemies: EnemyManager
@@ -128,6 +131,7 @@ var leap_hits := 0
 var thrust_hits := 0
 var whirls := 0
 var whirl_hits := 0
+var counter_wave_hits := 0 # zusätzliche Treffer des Konters (Art of the Counter)
 var _thrust_hit := {} # ids, die der Stoß schon getroffen hat
 var _ring: MeshInstance3D # Schockwelle (Ring am Boden): Sprungschlag, Wirbelstoß, Ultis
 var _ring_left := 0.0
@@ -138,6 +142,7 @@ var _glow_max: float
 
 func _init() -> void:
 	_sword_ult = SwordUlt.new(self)
+	_trail = SwordTrail.new(self)
 
 
 func _ready() -> void:
@@ -194,6 +199,11 @@ func get_sword_ult() -> SwordUlt:
 	return _sword_ult
 
 
+## Für Tests: die Blutspur (Karte Blood Trail).
+func get_trail() -> SwordTrail:
+	return _trail
+
+
 ## Neuer Run: alles zurücksetzen.
 func reset() -> void:
 	_state = State.READY
@@ -211,6 +221,7 @@ func reset() -> void:
 	if _moves != null:
 		_moves.call("reset")
 	_sword_ult.reset()
+	_trail.reset()
 	_show_model()
 	_set_glow(0.0)
 	_animation.play(_anim("rest"))
@@ -327,6 +338,7 @@ func _physics_process(delta: float) -> void:
 	_counter_left = maxf(0.0, _counter_left - delta)
 	if _moves != null:
 		_moves.call("physics", delta) # fliegender Schild bzw. fliegendes Messer
+	_trail.update(delta)
 	_enemies.kill_threshold = rmb_kill_damage()
 	_note_presses()
 	# Betäubt (Speer-Ansturm getroffen): kein neuer Angriff, keine Parade. Was schon läuft, läuft zu Ende.
@@ -529,6 +541,27 @@ func _hit_counter(id: int) -> void:
 	if index >= 0:
 		_enemies.hit(PackedInt32Array([index]), _damage(Balance.get_float("sword.counter.damage")), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "counter")
+	if _has("counter_art"):
+		_counter_wave(id)
+
+
+## Konterkunst (Karte counter_art): Der Konter trifft auch alle anderen im Umkreis des Gladiators.
+## "stabbed" = id des Gegners, den schon der Stich getroffen hat.
+func _counter_wave(stabbed: int) -> void:
+	var center := _player_flat()
+	var radius := _transform("counter_art.radius")
+	show_ring(radius)
+	var ids := _enemies.get_ids()
+	var targets := PackedInt32Array()
+	for i in _enemies.find_in_circle(center, radius):
+		if ids[i] != stabbed:
+			targets.append(i)
+	if targets.is_empty():
+		return
+	var damage := _damage(Balance.get_float("sword.counter.damage")) * _transform("counter_art.damage_factor")
+	_enemies.hit(targets, damage, Balance.get_float("sword.counter.knockback"), PackedVector2Array([center]))
+	_rage().on_damage_dealt(_enemies.last_damage_dealt, "counter_art")
+	counter_wave_hits += targets.size()
 
 
 ## Hitstop: Das Spiel friert ganz kurz fast ein (Treffer fühlt sich wuchtig an). Höchstens einmal pro
@@ -567,6 +600,8 @@ func _try_rmb() -> bool:
 	_thrust_recover = _rmb("recover_time") / _rage().attack_speed()
 	_player.start_dash(Vector3(_thrust_direction.x, 0.0, _thrust_direction.y), distance, speed)
 	_play_stretched(_anim("thrust"), distance / speed + _thrust_recover)
+	if _has("sword_bloodtrail"):
+		_trail.begin(_player.global_position)
 	_pierce_hits() # steht schon jemand direkt vor uns?
 	return true
 
@@ -578,10 +613,12 @@ func _update_thrusting(delta: float) -> void:
 	else:
 		if _player.is_dashing():
 			_pierce_hits()
+			_trail.extend_to(_player.global_position)
 			return
 		if not _thrust_ended:
 			_thrust_ended = true
 			_pierce_hits()
+			_trail.extend_to(_player.global_position)
 			if _has("sword_whirl"):
 				_whirl()
 		_thrust_recover -= delta

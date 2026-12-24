@@ -20,6 +20,8 @@ extends RefCounted
 ##   Fan of Knives  = Der Messerwurf wirft zusätzlich Messer ohne Kette schräg zur Seite (_extras).
 ##   Chain Reaction = Tötet der Kettenzug sein Ziel, hakt die Kette sofort beim nächsten Gegner ein
 ##                    (am nächsten am Fadenkreuz), höchstens jumps Mal.
+##   Strangling Chain = Überlebt das Ziel den Kettenzug, ist es duration Sekunden gefesselt (betäubt),
+##                    zwei Kettenringe um den Körper zeigen es (_bind, Fabi 2026-12-24).
 ##   Endless Dance  = Jeder Kill im Todesreigen markiert sofort den nächsten Gegner (knife_endless).
 
 enum Flight { NONE, THROW_OUT, RETURN, HOOK, MISS_OUT }
@@ -35,6 +37,7 @@ var dance_kills := 0
 var last_pull_target := -1 # id des letzten Ziels (-1 = Fehlwurf)
 var fan_hits := 0 # Treffer der Seiten-Messer (Fan of Knives)
 var chain_jumps := 0 # Sprünge der Kette (Chain Reaction)
+var binds := 0 # gefesselte Gegner (Strangling Chain)
 
 var _sword: Sword
 var _knife: MeshInstance3D
@@ -64,6 +67,9 @@ var _mark_left := 0.0
 # Fan of Knives: Seiten-Messer {"pos", "dir", "travelled", "mesh"} und unbenutzte Modelle
 var _extras: Array[Dictionary] = []
 var _spare: Array[MeshInstance3D] = []
+# Strangling Chain: gefesselte Gegner {"id", "left", "rings"} und unbenutzte Kettenringe
+var _bound: Array[Dictionary] = []
+var _spare_rings: Array[Node3D] = []
 
 
 func _init(sword: Sword) -> void:
@@ -92,10 +98,15 @@ func reset() -> void:
 	_dance_queue.clear()
 	_hide_visuals()
 	_clear_extras()
+	_clear_bound()
 
 
 func dispose() -> void:
 	_clear_extras()
+	_clear_bound()
+	for rings in _spare_rings:
+		rings.queue_free()
+	_spare_rings.clear()
 	for mesh in _spare:
 		mesh.queue_free()
 	_spare.clear()
@@ -213,6 +224,7 @@ func update_rmb(delta: float) -> bool:
 
 func physics(delta: float) -> void:
 	_update_extras(delta)
+	_update_bound(delta)
 	match flight:
 		Flight.THROW_OUT:
 			var from := _pos
@@ -300,6 +312,7 @@ func _finish_pull() -> void:
 		if _dancing:
 			_next_dance_target()
 		return
+	var id := enemies.get_ids()[index]
 	var kills := enemies.hit(PackedInt32Array([index]), _pull_damage, _v("pull.knockback"), PackedVector2Array([_sword._player_flat()]))
 	if _dancing:
 		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "knife_ult")
@@ -317,6 +330,8 @@ func _finish_pull() -> void:
 		_sword.cooldowns.finish("rmb")
 		if _jumps_left > 0:
 			_jump_chain()
+	elif _sword._has("knife_strangle"):
+		_bind(id)
 
 
 ## Chain Reaction: Die Kette hakt sofort beim nächsten Gegner ein (am nächsten am Fadenkreuz).
@@ -427,6 +442,76 @@ func _new_knife_mesh() -> MeshInstance3D:
 	mesh.top_level = true
 	_sword.add_child(mesh)
 	return mesh
+
+
+# --- Strangling Chain (Verwandlungs-Karte) ---
+
+## Fesselt das Ziel des Kettenzugs: Es kann duration Sekunden weder laufen noch angreifen.
+func _bind(id: int) -> void:
+	var enemies := _sword._enemies
+	var duration := _t("knife_strangle.duration")
+	enemies.stun(enemies.index_of_id(id), duration, _sword._player_flat())
+	binds += 1
+	for entry in _bound:
+		if entry["id"] == id:
+			entry["left"] = duration # schon gefesselt: die Zeit beginnt neu
+			return
+	var rings: Node3D = _spare_rings.pop_back() if not _spare_rings.is_empty() else _new_rings()
+	rings.visible = true
+	_bound.append({"id": id, "left": duration, "rings": rings})
+	_update_bound(0.0)
+
+
+## Die Kettenringe folgen dem Gefesselten, bis die Zeit um ist oder er stirbt.
+func _update_bound(delta: float) -> void:
+	for k in range(_bound.size() - 1, -1, -1):
+		var entry: Dictionary = _bound[k]
+		entry["left"] = float(entry["left"]) - delta
+		var rings: Node3D = entry["rings"]
+		var index := _sword._enemies.index_of_id(entry["id"])
+		if index < 0 or float(entry["left"]) <= 0.0:
+			rings.visible = false
+			_spare_rings.append(rings)
+			_bound.remove_at(k)
+		else:
+			var p := _sword._enemies.get_positions()[index]
+			rings.global_position = Vector3(p.x, _t("knife_strangle.ring_height"), p.y)
+
+
+## Für Tests: Sind gerade Kettenringe um Gegner "id" zu sehen?
+func is_bound(id: int) -> bool:
+	for entry in _bound:
+		if entry["id"] == id:
+			return (entry["rings"] as Node3D).visible
+	return false
+
+
+func _clear_bound() -> void:
+	for entry in _bound:
+		var rings: Node3D = entry["rings"]
+		rings.visible = false
+		_spare_rings.append(rings)
+	_bound.clear()
+
+
+## Zwei schräge Kettenringe um den Oberkörper.
+func _new_rings() -> Node3D:
+	_ensure_meshes()
+	var rings := Node3D.new()
+	rings.top_level = true
+	var radius := _sword._enemies.get_radius()
+	var torus := TorusMesh.new()
+	torus.inner_radius = radius
+	torus.outer_radius = radius + 0.06
+	for side: float in [1.0, -1.0]:
+		var ring := MeshInstance3D.new()
+		ring.mesh = torus
+		ring.material_override = _chain.material_override
+		ring.position.y = 0.13 * side
+		ring.rotation_degrees.x = 14.0 * side
+		rings.add_child(ring)
+	_sword.add_child(rings)
+	return rings
 
 
 # --- Todesreigen (Ulti, Taste Q) ---

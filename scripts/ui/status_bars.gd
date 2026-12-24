@@ -162,7 +162,7 @@ func _rage_fill() -> float:
 		return 1.0
 	match _rage.state:
 		Rage.State.ACTIVE:
-			return _rage.time_left / _rage.get_duration()
+			return minf(1.0, _rage.time_left / _rage.get_duration()) # Blood Frenzy kann über die Dauer hinaus verlängern
 		Rage.State.COOLDOWN:
 			return 1.0 - _rage.time_left / _rage.get_cooldown()
 	return 1.0

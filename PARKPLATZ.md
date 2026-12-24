@@ -88,8 +88,10 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-09 | Einzelziel-Waffe austauschbar: Falls das Kettenmesser-Design keinen Sinn mehr ergibt, dieselbe Spielweise (hoher Einzelziel-Schaden auf Distanz, von Gegner zu Gegner springen) mit einer anderen Waffe, z. B. Lasso (Fabi) | nur wenn das Messer nicht mehr passt |
 | 2026-12-09 | Blink Chain: Spur oder Nachbild beim Zug, kurzer Zeitlupen-Moment beim Kill (Gefühl von Teleport) | Juice (M8) |
 | 2026-12-09 | **Klingensturm: echte Dreh-Animation** der Hände und des Schwerts (jetzt nur Ring und Treffer), Wirbel-Ton, Funken | Juice (M8) |
-| 2026-12-09 | **Weitere Rechtsklick-Varianten** als Verwandlungs-Karten (KONZEPT §12 #31): Blutspur, Doppelstoß (Schwert); Schockwelle, Phalanxbrecher (Schild); Rückzug, Würgekette (Kettenmesser) | Fabi wählt nach dem Test |
+| 2026-12-09 | **Weitere Rechtsklick-Varianten** als Verwandlungs-Karten (KONZEPT §12 #31): Blutspur, Doppelstoß (Schwert); Schockwelle, Phalanxbrecher (Schild); Rückzug, Würgekette (Kettenmesser) | Blutspur, Schockwelle, Würgekette **gebaut 2026-12-24** (F-014), der Rest entfällt vorerst |
 | 2026-12-09 | **Ulti-Bereitschaft deutlicher:** Ton und kurzes Aufleuchten der Waffe, wenn Q wieder bereit ist | Juice (M8) |
 | 2026-12-09 | **XP und Kartenanzahl neu abstimmen**, wenn die Wellen-Masse feststeht (jetzt 13 Level-ups bei 716 XP) | nach Fabis Endgame-Test |
 | 2026-12-10 | **Speerkämpfer verliert dich sichtbar:** kurzes Stolpern oder Kopfdrehen und ein anderer Ton, wenn ein Rechtsklick-Ausweichen geklappt hat; dumpfer Aufprall bei Treffer | Juice (M8) |
 | 2026-12-10 | **Schaden über die Masse lesbarer machen:** kleine rote Treffer-Zahlen oder ein Treffer-Zähler am HP-Balken, damit man sieht, wie viele gleichzeitig treffen | nach Fabis Test |
+| 2026-12-24 | **Würgekette stärker machen**, falls sie sich nutzlos anfühlt: Wirkt nur bei Zielen, die den Kettenzug überleben. Idee: Gefesselte bekommen mehr Schaden, oder der Zug fesselt auch die Gegner direkt daneben | nach Fabis Test |
+| 2026-12-24 | Blutspur: unregelmäßiger Rand, Spritzer und Tropfen statt eines geraden Streifens; Schockwelle mit Staub und dumpfem Aufprall; Ketten-Klirren beim Fesseln | Juice (M8) |

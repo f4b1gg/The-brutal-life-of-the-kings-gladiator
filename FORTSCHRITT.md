@@ -1,5 +1,13 @@
 # Fortschritt
-## Aktueller Stand (2026-12-10)
+## Aktueller Stand (2026-12-24)
+- **Neu (2026-12-24): Alle 21 offenen Fragen entschieden** (`FRAGEN.md`, `ENTSCHEIDUNGEN.md` F-001 bis F-021) **und die 7 letzten M6-Karten gebaut** (KONZEPT §3 Level-up), jetzt 44 Karten:
+  - **Für alle Waffen:** Blood Frenzy (Kill verlängert Rage, max. +6 s), Art of the Counter (Konter trifft alle im Umkreis 2 m), Retribution (abgewehrter Schlag = Rechtsklick 1 s schneller bereit), Crowd Favorite (Gunst +20 %).
+  - **Rechtsklick:** Blood Trail (Schwert: Spur, 15 Schaden alle 0,5 s), Shockwave (Schild: Ende des Ansturms stößt weg und betäubt), Strangling Chain (Messer: überlebendes Ziel 1,5 s gefesselt).
+  - **Nebenbei behoben:** Der Rage-Schrei hat längere Betäubungen verkürzt. In der Kartenwahl rutschte die Taste bei langen Texten aus der Karte.
+  - Alle 11 Checks bestanden (623 Prüfungen). Der M4-Check lässt sich in 3 Teilen gleichzeitig starten (`-- teil1`, `teil2`, `teil3`), der M6-Check macht mit `-- nur_bilder` nur die neuen Bilder. Bilder: `docs/screenshots/2026-12-24_*.png`.
+  - **Testen:** Projekt in Godot neu laden, F5, Waffe wählen, bei den 13 Start-Karten die lila Karten nehmen. Fehlt eine: F2 gibt ein Level-up. Schwert: durch die Menge stoßen und die Gegner durch die Spur zurücklaufen lassen. Schild: mitten in die Menge rammen. Messer: Kettenzug auf einen Schildträger.
+  - **Beobachten:** Die Würgekette wirkt nur, wenn das Ziel den Kettenzug überlebt. Mit viel Chain Pull Damage bringt sie kaum noch etwas.
+  - **Nächster Schritt:** Fabi testet. Für M6 fehlt noch, dass das Geschenk des Publikums in die Arena fliegt und man es aufhebt (jetzt wirkt es sofort). Danach M7 (Riese, Narben, Menüs). Merge in `main` erst nach Fabis Test (F-002).
 - **Neu (2026-12-10, nach Fabis Nachricht): Gegner-Schaden kontrollierter, Speer-Ansturm verfolgt** (KONZEPT §3 Gegner und Speerkämpfer):
   - **Kleine Treffer, schnellere Schläge:** Rekrut 4 statt 8 Schaden (in Welle 8 6,4 statt 12,8), schlägt alle 0,55 s statt 0,8 s. Schildträger 8 statt 20 (1,0 s Takt statt 1,5 s), Speer-Stich 5 statt 10. Mehr Gegner greifen gleichzeitig an (Early 5, Mid 6, Late 7 statt 4). Der Schaden kommt über die Masse.
   - **Höchstens 2 Schläge im selben Moment** (Salve), die anderen kommen 0,4 s später. Sonst wären 4 kleine Treffer auf einmal wieder ein großes Stück. Eine Parade wehrt die Salve weiter ganz ab.
@@ -82,8 +90,8 @@
   - **Gegner greifen früher und schneller an:** Sie holen schon beim Heranlaufen aus (1 m vor dem Körperkontakt), treffen bis 0,9 m, schlagen im 0,8-s-Takt statt 1 s. In Early greifen 4 statt 3 gleichzeitig an.
   - Fabis große Ideen sind aufgeschrieben, nicht gebaut: Gunst als Pflicht-Leiste, die ständig sinkt (KONZEPT §12 #17), Magier-Regel Nahkampf → Buffs / Kiten → Flüche (#18), Bogenschützen (#19), Loop = Gefangenschaft mit Implantat statt Zeitschleife (docs/STORY.md). Magier bleiben in der Arena (#4 entschieden).
 - Was fehlt / bekannte Fehler: Rage hat noch keinen Ton (Schrei, Herzschlag), der Speerkämpfer keinen Kampfschrei. Von vorne sieht man den gesenkten Speer kaum (er verschwindet im goldenen Körper), das goldene Leuchten ist die Warnung. Nach Welle 8 passiert noch nichts (Riese = M7). Funken, Klang und Zeitlupe bei der Parade sind Juice (M8).
-- **Offene Entscheidungen:** KONZEPT §12 **#29 Tempo im Endgame**, **#28 Bogenschützen (Slow oder Stun?)**, **#14 Experiment übernehmen?**, #25 Skill-Check-Angriffe, #26 One-Shots spät, #2 Grafik-Stiltest, #22 (Rage rettet in der Menge bis zu 8 s), #15 Lebensraub pro Treffer oder pro Kill, #16 Rage-Stärke, dazu weiter #11 Blocken, #6 Hält die Menge fest?, #7, #12, #8.
-- Nächster Schritt: Fabi testet das Endgame noch mal, vor allem das Kettenmesser mit Blink Chain und die Speerkämpfer (Anleitung unten, „M6, dritte Runde“). Dann §12 #29 (Tempo) entscheiden. Fühlen sich die Verwandlungs-Karten stark an? Danach die restlichen M6-Verhaltens-Karten (Jähzorn, Blutrausch, Vergeltung, Konterkunst, Liebling der Massen) oder Bogenschützen. Beobachten: Ist der kostenlose Schnellwurf aus der Ferne zu stark? Dagegen wirken jetzt Fluch, Schutzschild und Sprint-Segen der Magier.
+- **Offene Entscheidungen:** keine (Stand 2026-12-24, siehe `FRAGEN.md`).
+- Nächster Schritt: siehe ganz oben (2026-12-24).
 
 ## Testanleitung (für Fabi)
 1. **Den Experiment-Stand holen** (PowerShell im Projektordner): `git fetch` und dann `git checkout experiment/rage-balance`. Zurück zum alten Stand: `git checkout main`.
@@ -151,3 +159,4 @@
 - 2026-12-09: (Experiment-Zweig) Fabis Waffen-Test: Schild gut, Messer zu langsam. **Kettenmesser umgebaut:** Tap = Schnellwurf auf Distanz statt Stich, schwerer Wurf lädt schneller, Wurf und Kettenzug deutlich schneller, Klicks während des Flugs werden gemerkt. Fabis Idee „Fähigkeiten verwandeln sich“ (Schild springt von Gegner zu Gegner) als KONZEPT §12 #27 mit Vorschlägen für alle Waffen aufgeschrieben
 - 2026-12-09: (Experiment-Zweig) Fabis Antwort: Verwandlungs-Karten bauen (ohne Whirlwind und Harpune), Kill-Farbe für den Kettenzug, Magier-Schutzschild und Sprint-Segen, Speer betäubt, Endgame zuerst testen. **Gebaut:** 6 Verwandlungs-Karten + Kettenzug-Ladekarte, hellgrüne HP-Leiste, Fernzauber der Magier, 1 s Betäubung beim Speer-Treffer, Spielstart in late mit 13 Kartenwahlen. Neuer Check `tests/m6_check.tscn`, Screenshot `docs/screenshots/2026-12-09_m6_killfarbe_schutzschild.png`
 - 2026-12-09: (Experiment-Zweig) Fabis Endgame-Test: Messer am schwächsten, Speerkämpfer alle auf einmal = tot, Laden fühlt sich langsam an. **Gebaut:** Kettenzug und schwerer Wurf stärker (Wurf durchbohrt alle), Blink Chain, grüne Leiste ohne Vortreffer, Lade-Karten für LMB und RMB bei allen Waffen (RMB auf Höchststufe sofort), Speerkämpfer nacheinander mit Pfeil am Bildrand, Magier vor den Speerkämpfern und Segen für sie. Offen: Tempo im Endgame (§12 #29).
+- 2026-12-24: (Experiment-Zweig) 21 offene Fragen gesammelt und von Fabi bestätigt („Alles ok“). **Gebaut:** die 7 letzten M6-Karten (Blutrausch, Konterkunst, Vergeltung, Liebling der Massen, Blutspur, Schockwelle, Würgekette). M6 fehlt noch der Geschenk-Wurf in die Arena.

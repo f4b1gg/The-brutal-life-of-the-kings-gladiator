@@ -20,6 +20,8 @@ extends RefCounted
 ##                     targets Ziele getroffen sind oder keiner mehr nah genug ist, dann zurück.
 ##   Bulldozer       = Der Ansturm schiebt die Gegner vor sich her (EnemyManager.carry) und schleudert
 ##                     sie am Ende weg (fling, end_damage) und betäubt sie lange (end_stun, Fabi 2026-12-09, vierte Runde).
+##   Shockwave       = Das Ende des Ansturms stößt alle im Umkreis weg und betäubt sie, kein Schaden
+##                     (_shockwave, Fabi 2026-12-24). Mit Bulldozer: erst wegschleudern, dann die Welle.
 ##   Aftershock      = Das Schildbeben bebt noch aftershocks Mal nach (in physics()).
 
 enum Flight { NONE, OUT, BACK, BOUNCE }
@@ -31,6 +33,8 @@ var hits_back := 0
 var stunned := 0
 var bounces := 0 # Treffer durch Abprallen (Ricochet Shield)
 var flung := 0 # weggeschleuderte Gegner (Bulldozer)
+var shockwaves := 0 # Schockwellen am Ende des Ansturms (Shockwave)
+var shockwave_hits := 0
 var quakes := 0 # Beben (Schildbeben und Nachbeben)
 var quake_hits := 0
 var storm_hits := 0 # Treffer des fliegenden Schilds in Phase 2 des Schildbebens
@@ -280,6 +284,8 @@ func update_rmb(delta: float) -> bool:
 	if not _flung_done:
 		_flung_done = true
 		_fling()
+		if _has("shield_shockwave"):
+			_shockwave()
 	_recover -= delta
 	if _recover > 0.0:
 		return true
@@ -373,6 +379,17 @@ func _fling() -> void:
 			enemies.stun(index, stun_time, behind)
 			stunned += 1
 			flung += 1
+
+
+# --- Schockwelle (Verwandlungs-Karte) ---
+
+## Ende des Ansturms: Alle im Umkreis fliegen weg und sind betäubt. Verschafft Platz, wenn man mitten
+## in der Menge landet.
+func _shockwave() -> void:
+	var radius := _t("shield_shockwave.radius")
+	shockwaves += 1
+	_sword.show_ring(radius)
+	shockwave_hits += _sword._enemies.roar(_sword._player_flat(), radius, _t("shield_shockwave.push"), _t("shield_shockwave.stun"))
 
 
 # --- Schildbeben (Ulti, Taste Q) ---

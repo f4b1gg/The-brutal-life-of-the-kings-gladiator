@@ -13,6 +13,8 @@ extends Node
 ##  3. ABKLINGEN (25 s): Kein Rage, keine Heilung. Wer jetzt wieder unter 20 % fällt, muss sich
 ##     zurückziehen. Jede gelungene Parade verkürzt das Abklingen um 3 s.
 ##  Danach wieder BEREIT: Unter 20 % geht E wieder.
+## Karte "Blood Frenzy" (Blutrausch): Jeder Kill im Rage verlängert ihn, höchstens max_extra Sekunden
+## pro Rage (transforms.blood_frenzy). Ohne Grenze würde er in der Menge nie enden.
 ## Das Schwert fragt attack_speed(), damage_factor() und meldet Schaden über on_damage_dealt(), die
 ## Abklingzeiten fragen cooldown_rate(), der Spieler move_factor(). Alle Zahlen in balance.json unter "rage".
 ## Level-up-Karten (Player.upgrades): RAGE Duration (länger), RAGE Cooldown (kürzer),
@@ -29,6 +31,8 @@ var time_left := 0.0
 ## Für Tests und Anzeigen: so oft wurde Rage ausgelöst, so viel hat der letzte Rage geheilt.
 var activations := 0
 var healed := 0.0
+## So viele Sekunden haben Kills den laufenden (oder letzten) Rage verlängert (Karte Blood Frenzy).
+var extended := 0.0
 
 var _player: Node3D
 var _health: Health
@@ -43,6 +47,7 @@ func setup(player: Node3D, health: Health, cooldowns: Cooldowns, enemies: EnemyM
 	_health = health
 	_cooldowns = cooldowns
 	_enemies = enemies
+	enemies.enemy_killed.connect(func(_type: int, _pos: Vector3) -> void: _on_kill())
 
 
 ## Neuer Run: Rage ist sofort bereit.
@@ -50,6 +55,7 @@ func reset() -> void:
 	state = State.READY
 	time_left = 0.0
 	healed = 0.0
+	extended = 0.0
 
 
 func is_active() -> bool:
@@ -114,6 +120,16 @@ func on_damage_dealt(dealt: float, attack: String) -> void:
 	healed += _health.current - before
 
 
+## Karte "Blood Frenzy": Kills im Rage verlängern ihn.
+func _on_kill() -> void:
+	if not is_active():
+		return
+	var extra := minf(_bonus("blood_frenzy"), Balance.get_float("transforms.blood_frenzy.max_extra") - extended)
+	if extra > 0.0:
+		extended += extra
+		time_left += extra
+
+
 ## Gelungene Parade: Abklingen wird kürzer (Grund zum Parieren, auch wenn Rage noch nicht bereit ist).
 func on_parried() -> void:
 	if state == State.COOLDOWN:
@@ -142,6 +158,7 @@ func _start() -> void:
 	time_left = get_duration()
 	activations += 1
 	healed = 0.0
+	extended = 0.0
 	if _cooldowns != null:
 		_cooldowns.finish("rmb") # Rechtsklick sofort bereit
 	if _enemies != null and _player != null:

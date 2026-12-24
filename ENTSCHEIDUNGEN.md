@@ -179,6 +179,12 @@
 | 2026-12-24 | (F) **Story: Der König verwandelt sich im Finale in eine größere, verzerrte Gestalt**, ohne rotes oder goldenes Leuchten (docs/STORY.md) [F-019] | Fabi hat den Vorschlag bestätigt („Alles ok“). Rot und Gold sind für Angriffs-Warnungen reserviert | Leuchtende Verwandlung |
 | 2026-12-24 | (F) **Story: Der König fängt das geworfene Kettenmesser und zieht den Gladiator an der Kette zu sich** (docs/STORY.md) [F-020] | Fabi hat den Vorschlag bestätigt („Alles ok“) | – |
 | 2026-12-24 | (F) **4 Bosse vor dem König, einer pro Tageszeit** (docs/STORY.md) [F-021] | Fabi hat den Vorschlag bestätigt („Alles ok“). Passt zum Tagesablauf pro Run (PARKPLATZ 2026-12-02) | Ungefähr 5 Boss-Tore (Vision) |
+| 2026-12-24 | (Experiment, T) **Blutrausch: höchstens +6 s pro Rage**, 3 Stufen à 0,25 s | Mit bis zu 90 Gegnern würde der Rage sonst nie enden. Grenze und Stufen standen schon in KONZEPT §3 | Ohne Grenze |
+| 2026-12-24 | (Experiment, T) **Konterkunst trifft um den Gladiator** (2 m), nicht um das Ziel, mit vollem Konter-Schaden, aber nur 15 % Lebensraub statt 50 % | Nach einer Horden-Parade stehen alle Betäubten um den Spieler. Mit 50 % würde ein Konter in der Menge voll heilen | Umkreis um den gestochenen Gegner |
+| 2026-12-24 | (Experiment, T) **Vergeltung hat 2 Stufen** und zählt pro abgewehrtem Schlag | Die Rechtsklicks haben 2–3 s Abklingzeit, eine dritte Stufe brächte kaum etwas | 3 Stufen wie im alten Konzept |
+| 2026-12-24 | (Experiment, T) **Blutspur: ein Takt trifft jeden Gegner nur einmal**, auch wenn mehrere Spuren übereinander liegen. Dunkles Blutrot ohne Leuchten | Der Stoß kann mit Karten ohne Abklingzeit laufen, sonst vervielfacht sich der Schaden. Helles Rot ist für nicht parierbare Angriffe reserviert | Schaden pro Spur addieren |
+| 2026-12-24 | (Experiment, T) **Schockwelle macht keinen Schaden** und verkürzt keine längere Betäubung. Das gilt jetzt auch für den Rage-Schrei | So bestätigt: „stößt weg und betäubt“. Der Schrei (0,6 s) hat bisher eine laufende 2-s-Betäubung verkürzt, das war ein Fehler | Eigener Schaden der Welle |
+| 2026-12-24 | (Experiment, T) **Karten in der Kartenwahl höher** (290 statt 230 px) | Bei Texten mit 3–4 Zeilen rutschte die Taste [1] unten aus der Karte | Kürzere Texte |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
@@ -195,3 +201,4 @@
 | Konter-Stich (Animation), Rage-Leiste, roter Rage-Bildrand | Keyframes in `scenes/player/viewmodel.tscn`, per Code (`scripts/ui/status_bars.gd`, `shaders/rage_vignette.gdshader`) | – | nein |
 | Rundschild (Holzscheibe, Rand, Metall-Buckel), Kettenmesser (Griff, Klinge, Ring) und Kette in der Hand, fliegender Schild und fliegendes Messer, Waffenwahl-Bildschirm, alle neuen Haltungen | aus Godot-Grundformen gebaut (`scenes/player/viewmodel.tscn`, Keyframes), per Code erzeugt (`scripts/player/weapons/`, `scripts/ui/weapon_select_screen.gd`) | – | nein |
 | Ulti-Leiste, Abklingzeit-Bogen am Fadenkreuz, Ringe von Klingensturm, Schildbeben und Wirbelstoß | per Code gezeichnet (`scripts/ui/status_bars.gd`, `scripts/ui/combat_indicator.gd`, `Sword.show_ring()`) | – | nein |
+| Blutspur am Boden, Kettenringe der Würgekette, Ring der Schockwelle | per Code erzeugt (`scripts/player/weapons/sword_trail.gd`, `knife_moves.gd`, `Sword.show_ring()`) | – | nein |

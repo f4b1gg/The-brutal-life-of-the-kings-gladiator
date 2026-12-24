@@ -60,8 +60,10 @@ func setup_combat(enemies: EnemyManager) -> void:
 	cooldowns.rage = rage
 	cooldowns.upgrades = upgrades
 	rage.upgrades = upgrades
+	favor.upgrades = upgrades
 	upgrades.setup(health)
 	sword.parried.connect(rage.on_parried)
+	sword.parried.connect(cooldowns.on_parried)
 
 
 ## Neuer Run: zurück zum Start, volle HP, alle Abklingzeiten bereit, Waffe in der Hand.
