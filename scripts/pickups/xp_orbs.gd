@@ -10,6 +10,9 @@ extends Node3D
 ##    liegen in parallelen Listen; eine eingesammelte Kugel tauscht mit der letzten (wie im EnemyManager).
 ##  - Mehr als pool_size Kugeln gibt es nicht: Dann wandert der Wert in die nächste liegende Kugel.
 
+## Eine Kugel wurde eingesammelt (Wert in XP).
+signal orb_collected(value: int)
+
 const TYPE_KEYS := {
 	EnemyManager.Type.RECRUIT: "recruit",
 	EnemyManager.Type.MAGE: "mage",
@@ -137,6 +140,7 @@ func _collect(index: int) -> void:
 		_ages[index] = _ages[_count]
 		_speeds[index] = _speeds[_count]
 	collected += value
+	orb_collected.emit(value)
 	_player.experience.add(value)
 
 

@@ -5,6 +5,9 @@ extends Node3D
 ## Nur Optik: Kollision, Tore und Maße kommen weiter aus arena_builder.gd.
 ## Das Publikum reagiert über cheer(): Kills, Paraden und Geschenke heben die Stimmung.
 
+## Ein Fallgitter geht hoch.
+signal gate_opened(world_pos: Vector3)
+
 const ROWS := 13
 const ROW_DEPTH := 1.15
 const ROW_HEIGHT := 0.72
@@ -57,6 +60,8 @@ func cheer(amount: float) -> void:
 ## Fallgitter hochziehen (ein Gegner kommt heraus). Schließt sich nach kurzer Zeit wieder.
 func open_gate(gate: String, seconds := 1.4) -> void:
 	if _grates.has(gate):
+		if _grates[gate]["open"] <= 0.0:
+			gate_opened.emit((_grates[gate]["node"] as Node3D).global_position)
 		_grates[gate]["open"] = maxf(_grates[gate]["open"], seconds)
 
 

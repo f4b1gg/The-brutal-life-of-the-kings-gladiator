@@ -18,6 +18,8 @@ extends CanvasLayer
 @onready var _resume_button: Button = %ResumeButton
 @onready var _quit_button: Button = %QuitButton
 
+var _refresh_extra: Array[Callable] = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_phase_hint.text = Texts.t("pause_phase_hint")
 	_resume_button.text = Texts.t("pause_resume")
 	_create_phase_buttons()
+	_create_extra_sliders()
 	_quit_button.text = Texts.t("pause_quit")
 
 	_fov_slider.min_value = Balance.get_float("camera.fov_min")
@@ -71,6 +74,8 @@ func open() -> void:
 	_fov_slider.set_value_no_signal(Settings.fov)
 	_sensitivity_slider.set_value_no_signal(Settings.mouse_sensitivity)
 	_update_value_labels()
+	for refresh in _refresh_extra:
+		refresh.call()
 	_update_phase_buttons()
 	visible = true
 	get_tree().paused = true
@@ -83,6 +88,42 @@ func close() -> void:
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Regler für Lautstärke, Musik und Kamera-Wackeln (Zeilen wie die beiden festen Regler, per Code gebaut).
+func _create_extra_sliders() -> void:
+	var before := _phase_label.get_parent()
+	for row: Array in [
+		["pause_volume", func() -> float: return Settings.volume, Settings.set_volume],
+		["pause_music", func() -> float: return Settings.music_volume, Settings.set_music_volume],
+		["pause_shake", func() -> float: return Settings.shake, Settings.set_shake],
+	]:
+		var box := HBoxContainer.new()
+		box.add_theme_constant_override("separation", 12)
+		var label := Label.new()
+		label.text = Texts.t(row[0])
+		label.custom_minimum_size.x = 200
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var value := Label.new()
+		value.custom_minimum_size.x = 64
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var show_value := func() -> void:
+			var amount: float = (row[1] as Callable).call()
+			slider.set_value_no_signal(amount)
+			value.text = "%d%%" % roundi(amount * 100.0)
+		slider.value_changed.connect(func(amount: float) -> void:
+			(row[2] as Callable).call(amount)
+			show_value.call())
+		for part: Control in [label, slider, value]:
+			box.add_child(part)
+		before.get_parent().add_child(box)
+		before.get_parent().move_child(box, before.get_index())
+		show_value.call()
+		_refresh_extra.append(show_value)
 
 
 ## Ein Knopf pro Phase. Der Knopf der aktuellen Phase ist gedrückt.

@@ -12,6 +12,10 @@ extends Node3D
 ## Liegt ein Geschenk außerhalb des Bilds, zeigt ein grüner Pfeil am Bildrand hin (ThreatIndicator).
 ## Zahlen in balance.json unter gifts.throw, Farben unter gifts.look.
 
+## Geschenk liegt im Sand / wurde aufgehoben.
+signal landed(world_pos: Vector3)
+signal picked_up
+
 enum State { FREE, FLYING, LYING, COLLECTED }
 
 const SEARCH_STEP_DEG := 10.0
@@ -145,6 +149,7 @@ func _update_flying(drop: Drop) -> void:
 		drop.time = 0.0
 		drop.beacon.position = drop.landing
 		drop.beacon.visible = true
+		landed.emit(drop.landing)
 		_place_lying(drop)
 		return
 	var pos := drop.start.lerp(_lying_position(drop), t)
@@ -164,6 +169,7 @@ func _update_lying(drop: Drop, from: Vector2, to: Vector2) -> void:
 		drop.model.visible = true
 		drop.beacon.visible = false
 		collected += 1
+		picked_up.emit()
 		_player.favor.receive(drop.kind)
 		return
 	var left := Balance.get_float("gifts.throw.lie_time") - drop.time

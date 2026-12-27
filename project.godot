@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 Balance="*res://scripts/autoload/balance.gd"
 Texts="*res://scripts/autoload/texts.gd"
 Settings="*res://scripts/autoload/settings.gd"
+Sfx="*res://scripts/audio/sfx.gd"
 
 [display]
 

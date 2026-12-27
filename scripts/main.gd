@@ -33,6 +33,7 @@ func _ready() -> void:
 	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/HurtVignette.setup(_player.health)
 	$CombatFx.setup(_player, _enemy_manager, $Arena.colosseum)
+	$GameAudio.setup(_player, _enemy_manager, $Arena.colosseum, $WaveSpawner, $XpOrbs, $CrowdGifts)
 	$HUD/CurseVignette.setup(_player.curses)
 	$HUD/MageStatus.setup(_enemy_manager)
 	$HUD/FavorBar.setup(_player.favor)
@@ -71,6 +72,7 @@ func start_run() -> void:
 	$CrowdGifts.clear() # nach dem Zurücksetzen, sonst zählt der Sprung zum Start als Weg zum Geschenk
 	$HUD/KillCounter.reset()
 	$CombatFx.clear()
+	$GameAudio.reset()
 	$HUD/WaveDisplay.reset()
 	$HUD/ThreatIndicator.clear()
 	# Test-Phase Mid/Late: so viele Kartenwahlen, wie man bis dahin ungefähr gehabt hätte.

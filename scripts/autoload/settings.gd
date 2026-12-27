@@ -26,6 +26,9 @@ var fov: float
 var mouse_sensitivity: float
 ## Stärke der Kamerastöße (0 = aus, 1 = voll).
 var shake := 1.0
+## Lautstärke 0..1: alles zusammen und nur die Musik.
+var volume := 0.8
+var music_volume := 0.8
 ## Name der aktuellen Spielphase ("early", "mid" oder "late", siehe phases.order).
 ## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist. Das Spiel startet mit
 ## phases.game_start (Fabi 2026-12-09: Endgame testen), die Checks mit phases.default (use_defaults()).
@@ -113,12 +116,33 @@ func set_mouse_sensitivity(value: float) -> void:
 	changed.emit()
 
 
+func set_volume(value: float) -> void:
+	volume = clampf(value, 0.0, 1.0)
+	_save()
+	changed.emit()
+
+
+func set_music_volume(value: float) -> void:
+	music_volume = clampf(value, 0.0, 1.0)
+	_save()
+	changed.emit()
+
+
+func set_shake(value: float) -> void:
+	shake = clampf(value, 0.0, 1.0)
+	_save()
+	changed.emit()
+
+
 func _load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) != OK:
 		return
 	fov = clampf(float(cfg.get_value("view", "fov", fov)), Balance.get_float("camera.fov_min"), Balance.get_float("camera.fov_max"))
 	mouse_sensitivity = clampf(float(cfg.get_value("mouse", "sensitivity", mouse_sensitivity)), Balance.get_float("mouse.sensitivity_min"), Balance.get_float("mouse.sensitivity_max"))
+	volume = clampf(float(cfg.get_value("audio", "volume", volume)), 0.0, 1.0)
+	music_volume = clampf(float(cfg.get_value("audio", "music", music_volume)), 0.0, 1.0)
+	shake = clampf(float(cfg.get_value("view", "shake", shake)), 0.0, 1.0)
 
 
 func _save() -> void:
@@ -127,4 +151,7 @@ func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("view", "fov", fov)
 	cfg.set_value("mouse", "sensitivity", mouse_sensitivity)
+	cfg.set_value("audio", "volume", volume)
+	cfg.set_value("audio", "music", music_volume)
+	cfg.set_value("view", "shake", shake)
 	cfg.save(PATH)
