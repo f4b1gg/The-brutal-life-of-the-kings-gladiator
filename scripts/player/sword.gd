@@ -153,6 +153,8 @@ func _ready() -> void:
 	process_priority = 10
 	_glow_max = Balance.get_float("look.blade_glow_max_energy")
 	WeaponModels.dress(self)
+	WeaponModels.show_scars(self)
+	Save.changed.connect(func() -> void: WeaponModels.show_scars(self))
 	_show_model()
 	_animation.play("rest")
 	_apply_viewmodel_fov()

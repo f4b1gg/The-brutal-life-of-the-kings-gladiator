@@ -21,7 +21,7 @@
   "sword": {
     "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft. Seit Fabi 2026-12-09, vierte Runde: kein Tap, kein Aufladen, keine Ausdauer. LMB = Cleave mit voller Kraft sofort beim Klicken (halten = Dauerangriff, alle interval Sekunden ein Schlag), RMB = Stoß-Dash mit Abklingzeit, Q = Ulti Klingensturm.",
     "counter": { "_hinweis": "LMB im Konterfenster nach einer Parade: Stich in den nächsten betäubten Gegner vorne (Fabi 2026-12-03). Der Gladiator macht dabei einen kurzen Ausfallschritt zu ihm hin (höchstens lunge_max Meter, nie weiter als bis an seinen Körper) und ist während des ganzen Konters unverwundbar. 100 tötet in der frühen Phase einen Rekruten. Damit lohnt sich die Parade.", "damage": 100.0, "reach": 2.5, "arc_deg": 120.0, "duration": 0.4, "hit_time": 0.14, "knockback": 1.5, "lunge_max": 1.2, "lunge_speed": 14.0 },
-    "cleave": { "_hinweis": "LMB: trifft alle im Bogen arc_deg vorne bis radius Meter (Karte Cleave Radius +). Karte Attack Speed macht interval kürzer.", "damage": 20.0, "radius": 4.0, "arc_deg": 150.0, "interval": 0.55, "hit_time": 0.11, "knockback": 1.5 },
+    "cleave": { "_hinweis": "LMB: trifft alle im Bogen arc_deg vorne bis radius Meter (Karte Cleave Radius +). Karte Attack Speed macht interval kürzer.", "damage": 25.0, "radius": 4.0, "arc_deg": 150.0, "interval": 0.55, "hit_time": 0.11, "knockback": 1.5 },
     "thrust": {
       "_hinweis": "RMB = Stoß-Dash durch die Menge (Fabi 2026-12-09, vierte Runde: das Schwert bleibt eine Flächenwaffe, vorher Verwandlungs-Karte Piercing Thrust). Geht sofort beim Drücken los, fliegt distance Meter mit speed m/s und trifft jeden Gegner auf der Bahn einmal (damage, schiebt ihn side_push Meter zur Seite, sonst schiebt man ihn vor sich her). Danach cooldown Sekunden Abklingzeit (Karte Thrust Cooldown −20 % pro Stufe, auf Höchststufe 0: dann ist der Stoß ein Ausweichen ohne Pause). Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
       "distance": 7.0, "speed": 28.0, "damage": 35.0,
@@ -54,7 +54,7 @@
     "_hinweis": "Rundschild (KONZEPT §12 #9): Kontrolle statt Schaden. Seit Fabi 2026-12-09, vierte Runde kein Schildschlag (Tap) und kein Aufladen mehr. LMB = Schildwurf: geht sofort los, fliegt geradeaus bis range (Karte Shield Throw Range +), kehrt zum Spieler zurück (wohin er inzwischen gelaufen ist) und trifft jeden Gegner auf dem Hin- und auf dem Rückweg je einmal. Fabi 2026-12-09, vierte Runde: fliegt und kommt viel schneller zurück als vorher (speed 20 → 40), dafür weniger Schaden pro Treffer. Solange der Schild fliegt: keine Parade, kein Ansturm. RMB = Schildansturm mit Abklingzeit: Dash, hält nicht an, schiebt jeden Gegner auf dem Weg beiseite und betäubt ihn stun Sekunden. Q = Ulti Schildbeben. Parade mit Schild: Parierfenster ×parry_window_factor.",
     "parry_window_factor": 1.4,
     "throw": {
-      "damage": 12.0, "range": 12.0,
+      "damage": 14.0, "range": 12.0,
       "speed": 40.0, "return_speed": 45.0, "width": 0.55, "height": 1.3, "knockback": 0.8,
       "catch_distance": 1.0, "max_flight": 2.0, "duration": 0.2, "release_time": 0.07
     },
@@ -72,7 +72,7 @@
   "knife": {
     "_hinweis": "Kettenmesser (VISION §4, Review §6): Einzelziel und Beweglichkeit. Seit Fabi 2026-12-09, vierte Runde kein Schnellwurf (Tap) und kein Aufladen mehr. LMB = Messerwurf: geht sofort los, fliegt geradeaus bis range und durchbohrt jeden Gegner auf der Linie (pierce, Gegner in eine Reihe kiten), dann holt die Kette es zurück. RMB = Kettenzug mit Abklingzeit: Ziel = Gegner nahe am Fadenkreuz bis range Meter (Karte Chain Range +). Das Messer hakt sich fast sofort ein (hook_speed) und die Kette zieht den Gladiator fast wie ein Teleport zu ihm (speed, Fabi 2026-12-09, vierte Runde: vorher nur mit der Karte Blink Chain). Jeder Gegner auf dem Weg bekommt line_damage, das Ziel damage. Stirbt das Ziel, ist der Kettenzug sofort wieder bereit (von Gegner zu Gegner). Kein Ziel = Fehlwurf, dann nur miss_cooldown Sekunden. Keine Unverwundbarkeit (Review §6b). Ein Wurf (30) und ein Zug (70) töten einen Rekruten (100). animation_time = Dauer der Wurf-Bewegung beim Kettenzug. Q = Ulti Todesreigen.",
     "throw": {
-      "damage": 30.0, "range": 16.0, "speed": 90.0, "return_speed": 120.0,
+      "damage": 22.0, "range": 16.0, "speed": 90.0, "return_speed": 120.0,
       "width": 0.35, "height": 1.5, "pierce": 99, "knockback": 0.6, "duration": 0.16, "release_time": 0.04
     },
     "pull": {
@@ -104,7 +104,7 @@
     "sword_whirl": { "radius": 3.5, "damage_factor": 1.0, "knockback": 1.5 },
     "sword_vortex": { "radius": 9.0, "pull_speed": 5.0 },
     "_messer": "knife_fan: Der Messerwurf wirft knives Messer im Fächer (je angle_deg Grad auseinander). Die Messer an der Seite haben keine Kette, verschwinden nach dem ersten Treffer und machen side_damage_factor des Schadens. knife_chain: Tötet der Kettenzug sein Ziel, springt die Kette sofort zum nächsten Gegner (am nächsten am Fadenkreuz, im Bogen aim_arc_deg, in Reichweite des Kettenzugs), höchstens jumps Mal, mit dem Schaden des ersten Zugs. knife_endless (Endloser Reigen): Jeder Kill im Todesreigen markiert sofort den nächsten Gegner (am nächsten zum Gladiator, höchstens radius Meter), bis zu max_total Ziele insgesamt.",
-    "knife_fan": { "knives": 3, "angle_deg": 12.0, "side_damage_factor": 0.7 },
+    "knife_fan": { "knives": 3, "angle_deg": 12.0, "side_damage_factor": 0.5 },
     "knife_chain": { "jumps": 3, "aim_arc_deg": 70.0 },
     "knife_endless": { "radius": 12.0, "max_total": 20 }
   },
@@ -160,9 +160,12 @@
     "start": 60.0,
     "full": 100.0,
     "max": 120.0,
+    "_geschenk": "after_gift: Auf diesen Wert fällt die Gunst, sobald ein Geschenk fliegt (vorher 100, dann kam alle 7 s eins, Bot-Runs 2026-12-27). demand_by_wave: Das Publikum gewöhnt sich ans Blut. Alles, was die Gunst füllt, wird durch diese Zahl geteilt (Welle 1 = erster Eintrag, der letzte = Kampf gegen den Riesen).",
+    "after_gift": 60.0,
+    "demand_by_wave": [1.0, 1.1, 1.3, 1.6, 2.0, 2.4, 2.8, 3.2, 0.6],
     "drain_per_second": 2.0,
     "grace_time": 5.0,
-    "gain_hit": 1.0,
+    "gain_hit": 0.5,
     "gain_kill": 4.0,
     "gain_parry": 3.0,
     "overcharge_gain_factor": 0.5,
@@ -409,7 +412,7 @@
       "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },
     "pool_size": { "recruit": 170, "mage": 20, "shield": 48, "spear": 36, "giant": 1 },
     "_pool": "Mehr als max_alive, weil tote Gegner noch kurz umkippen, bevor ihr Modell zurück in den Pool geht.",
-    "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 0.7, "sink_time": 0.5 },
+    "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 3.0, "sink_time": 0.5 },
     "knockback_speed": 12.0,
     "hit_height": 1.8
   },

@@ -12,6 +12,16 @@ const STEEL := "#c9ced4"
 const IRON := "#7b8088"
 const BRONZE := "#a5793f"
 
+## Narben an den eigenen Armen (Rekruten hinterlassen sie dort, KONZEPT §3), in der Reihenfolge der Tode:
+## [Knoten, Achse, Richtung aus der Achse heraus, Länge, Neigung in Grad]
+const ARM_SCARS := [
+	["RightArm", Vector3(0.0, 0.0, -0.43), Vector3(0.15, 1.0, 0.0), 0.085, 50.0],
+	["Pivot/RightHand", Vector3(0.0, 0.006, 0.02), Vector3(1.0, 0.0, 0.3), 0.075, 25.0],
+	["LeftArm", Vector3(0.0, 0.0, -0.43), Vector3(-0.15, 1.0, 0.0), 0.085, -40.0],
+	["Pivot/LeftHand", Vector3(0.0, 0.0, 0.02), Vector3(-1.0, 0.0, 0.3), 0.07, -30.0],
+	["RightArm", Vector3(0.0, 0.0, 0.02), Vector3(-0.2, 1.0, 0.0), 0.1, 20.0],
+]
+
 static var _cache := {}
 
 
@@ -34,6 +44,30 @@ static func dress(viewmodel: Node3D) -> void:
 		material.vertex_color_is_srgb = true
 		node.set_surface_override_material(0, material)
 	(viewmodel.get_node("Pivot/Chain") as MeshInstance3D).set_surface_override_material(0, chain_material())
+
+
+## Zeichnet die Rekruten-Narben auf Hände und Unterarme (Save.scars). Nach jedem Tod neu aufrufen.
+static func show_scars(viewmodel: Node3D) -> void:
+	var count := Save.scar_count("recruit")
+	for k in ARM_SCARS.size():
+		var place: Array = ARM_SCARS[k]
+		var limb := viewmodel.get_node(String(place[0])) as MeshInstance3D
+		var node := limb.get_node_or_null("Scar%d" % k) as MeshInstance3D
+		if k >= count:
+			if node != null:
+				node.visible = false
+			continue
+		if node == null:
+			node = MeshInstance3D.new()
+			node.name = "Scar%d" % k
+			limb.add_child(node)
+			var hit := GladiatorModel.surface(limb.mesh.get_faces(), place[1], (place[2] as Vector3).normalized())
+			var kit := MeshKit.new()
+			GladiatorModel.draw_scar(kit, "recruit", hit[0], hit[1], place[3], deg_to_rad(place[4]))
+			node.mesh = kit.build()
+			node.material_override = limb.get_surface_override_material(0)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible = true
 
 
 ## Material für Teile mit Eckpunkt-Farben (fliegende Waffen).

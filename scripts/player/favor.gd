@@ -7,9 +7,10 @@ extends Node
 ##  - Startet jeden Run bei 60 und sinkt ständig (2 pro Sekunde), solange Gegner leben.
 ##    Die ersten 5 s eines Runs und jeder neuen Welle sinkt sie nicht (Schonzeit, start_grace).
 ##  - Treffer füllen sie (pro getroffenem Gegner), Kills mehr, Paraden auch.
-##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, springt zurück
-##    auf 100, und das Publikum wirft ein Geschenk (Wein, Fleisch oder Trauben) in die Arena
+##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, fällt zurück
+##    auf 60 (after_gift), und das Publikum wirft ein Geschenk (Wein, Fleisch oder Trauben) in die Arena
 ##    (scripts/pickups/crowd_gifts.gd). Es wirkt 12 s ab dem Aufheben (receive).
+##  - Mit jeder Welle verlangt das Publikum mehr (demand_by_wave): Alles füllt die Leiste etwas weniger.
 ##  - Bei 0 drückt der König den Knopf: Das Implantat schockt den Gladiator, der Run ist vorbei
 ##    (Story: docs/STORY.md, "Der Loop").
 ## Das Schwert fragt damage_factor() und parry_window_factor(), die Abklingzeiten cooldown_rate().
@@ -79,6 +80,7 @@ func add(amount: float) -> void:
 		return
 	if upgrades != null:
 		amount *= 1.0 + upgrades.bonus("crowd_favorite")
+	amount /= demand()
 	var full := Balance.get_float("favor.full")
 	var factor := Balance.get_float("favor.overcharge_gain_factor")
 	if value >= full:
@@ -89,6 +91,12 @@ func add(amount: float) -> void:
 			value = full + (value - full) * factor
 	if value >= Balance.get_float("favor.max"):
 		_reward()
+
+
+## So anspruchsvoll ist das Publikum gerade: Mit jeder Welle braucht es mehr Blut für denselben Jubel.
+func demand() -> float:
+	var steps := Balance.get_array("favor.demand_by_wave")
+	return maxf(0.1, float(steps[clampi(Settings.run_wave - 1, 0, steps.size() - 1)]))
 
 
 ## Sinkt die Leiste gerade? (Schonzeit vorbei und es leben Gegner.)
@@ -119,7 +127,7 @@ func receive(kind: int) -> void:
 
 
 func _reward() -> void:
-	value = Balance.get_float("favor.full")
+	value = Balance.get_float("favor.after_gift")
 	_throw_gift()
 
 

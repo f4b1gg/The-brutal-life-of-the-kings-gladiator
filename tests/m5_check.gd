@@ -54,6 +54,7 @@ func _ready() -> void:
 	_check_table()
 	await _check_drops()
 	await _check_pickup()
+	await _check_gather()
 	await _check_level_up()
 	await _check_choices()
 	await _check_card_effects()
@@ -133,6 +134,18 @@ func _check_pickup() -> void:
 	await _click()
 	await wait(0.8)
 	check("Cleave tötet einen Rekruten, seine Kugel wird eingesammelt (+1 XP)", _manager.index_of_id(victim) < 0 and is_equal_approx(_xp.total, 1.0), "XP %.0f" % _xp.total)
+
+
+## Neue Welle: Was noch herumliegt, fliegt von selbst zum Spieler.
+func _check_gather() -> void:
+	await _reset_scene()
+	for k in 4:
+		_orbs.spawn(Vector3(cos(k) * 12.0, 0.0, sin(k) * 9.0), 1, false)
+	await wait(0.3)
+	var lying := _orbs.get_count()
+	_orbs.gather()
+	await wait(1.6)
+	check("Neue Welle: liegen gebliebene Kugeln fliegen zum Spieler", lying == 4 and _orbs.get_count() == 0 and is_equal_approx(_orbs.collected, 4.0), "%d lagen, %.0f XP" % [lying, _orbs.collected])
 
 
 func _check_level_up() -> void:

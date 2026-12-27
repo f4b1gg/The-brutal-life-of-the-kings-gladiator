@@ -155,4 +155,18 @@ func _check_model() -> void:
 		if axis > 0.02 and axis < 0.42:
 			good += 1
 	check("Alle 25 Narben haben ihren Platz", model.points.size() == 25 and good == 25, "%d von %d" % [good, model.points.size()])
+	# Dieselben Rekruten-Narben sieht man im Kampf an den eigenen Händen und Armen.
+	var seen := []
+	for count: int in [0, 2, 5]:
+		Save.scars.clear()
+		for k in count:
+			Save.scars.append({"type": "recruit", "run": 1, "wave": 5, "date": ""})
+		Save.changed.emit()
+		var visible_scars := 0
+		for k in WeaponModels.ARM_SCARS.size():
+			var limb := _player.sword.get_node(String(WeaponModels.ARM_SCARS[k][0]))
+			if limb.has_node("Scar%d" % k) and (limb.get_node("Scar%d" % k) as Node3D).visible:
+				visible_scars += 1
+		seen.append(visible_scars)
+	check("Rekruten-Narben auch an den eigenen Armen (0, 2, 5)", seen == [0, 2, 5], str(seen))
 	model.queue_free()

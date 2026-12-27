@@ -8,7 +8,7 @@ const KEYS := [
 	{"t": 0.0, "pitch": -30.0, "yaw": 62.0, "sun": "#ffd9a8", "energy": 1.25, "top": "#6f9ccf", "horizon": "#f0cfa4", "ambient": 0.75, "fog": "#e2c39c", "torch": 0.1},
 	{"t": 0.35, "pitch": -58.0, "yaw": 25.0, "sun": "#fff1da", "energy": 1.45, "top": "#4b86cc", "horizon": "#cfd6d6", "ambient": 0.8, "fog": "#d3cbb8", "torch": 0.0},
 	{"t": 0.62, "pitch": -36.0, "yaw": -30.0, "sun": "#ffd198", "energy": 1.4, "top": "#5c7fb8", "horizon": "#f2c088", "ambient": 0.75, "fog": "#dcb888", "torch": 0.15},
-	{"t": 0.86, "pitch": -17.0, "yaw": -52.0, "sun": "#ff8d4d", "energy": 1.35, "top": "#4a3d73", "horizon": "#f07b45", "ambient": 0.7, "fog": "#b8694a", "torch": 0.55},
+	{"t": 0.86, "pitch": -17.0, "yaw": -52.0, "sun": "#ffa268", "energy": 1.3, "top": "#54508c", "horizon": "#f0935c", "ambient": 0.82, "fog": "#b98062", "torch": 0.55},
 	{"t": 1.0, "pitch": -48.0, "yaw": -150.0, "sun": "#92aef0", "energy": 0.55, "top": "#0b1026", "horizon": "#2f2a4a", "ambient": 0.95, "fog": "#1b1b33", "torch": 1.0},
 ]
 

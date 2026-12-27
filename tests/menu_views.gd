@@ -42,6 +42,11 @@ func _ready() -> void:
 	var manager: EnemyManager = main.get_node("EnemyManager")
 	await wait(0.8)
 	await _shoot("6_hinweis")
+	main.get_node("DayCycle").jump_to(0.35)
+	for weapon: String in ["schild", "kette", "schwert"]:
+		player.equip(weapon)
+		await wait(0.3)
+		await _shoot("6_arme_" + weapon)
 	main.get_node("DayCycle").jump_to(0.6)
 	for k in 26:
 		manager.spawn(EnemyManager.Type.RECRUIT, Vector3(-8.0 + (k % 9) * 2.0, 0.0, player.global_position.z - 5.0 - 1.6 * (k / 9)))

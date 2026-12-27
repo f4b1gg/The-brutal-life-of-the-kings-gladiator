@@ -2,6 +2,10 @@ extends Control
 ## Kurze Hinweise für neue Spieler, immer nur einer und erst, wenn er gerade passt. Hat man ihn einmal
 ## ausgeführt, kommt er nie wieder (gemerkt in Save.hints). In Tests aus (Settings.extras).
 
+## Ein Hinweis steht höchstens SHOW_TIME Sekunden, kommt nach PAUSE Sekunden wieder, insgesamt SHOWS Mal.
+const SHOW_TIME := 9.0
+const PAUSE := 25.0
+const SHOWS := 3
 const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "ult", "favor", "spear"]
 
 var _player: Player
@@ -14,6 +18,8 @@ var _shown_for := 0.0
 var _walked := 0.0
 var _last := Vector3.ZERO
 var _counts := {}
+var _shows := {} # Hinweis → so oft stand er schon ganz da
+var _quiet_until := {} # Hinweis → bis zu dieser Spielzeit schweigt er
 
 
 func _ready() -> void:
@@ -63,6 +69,12 @@ func _process(delta: float) -> void:
 		# Reine Hinweise ohne Taste gelten nach ein paar Sekunden als gelesen.
 		if _current in ["favor", "spear"] and _shown_for > 7.0:
 			Save.learn_hint(_current)
+		elif not _current.is_empty() and _shown_for > SHOW_TIME:
+			_shows[_current] = int(_shows.get(_current, 0)) + 1
+			_quiet_until[_current] = _stats.time + PAUSE
+			if _shows[_current] >= SHOWS:
+				Save.learn_hint(_current)
+			next = ""
 	if next != _current and _alpha <= 0.0:
 		_current = next
 		_shown_for = 0.0
@@ -74,7 +86,7 @@ func _pick() -> String:
 	if not _player.health.is_alive() or not _enemies_active():
 		return ""
 	for hint in ORDER:
-		if not Save.hints.has(hint) and _fits(hint):
+		if not Save.hints.has(hint) and int(_shows.get(hint, 0)) < SHOWS and _stats.time >= float(_quiet_until.get(hint, 0.0)) and _fits(hint):
 			return hint
 	return ""
 

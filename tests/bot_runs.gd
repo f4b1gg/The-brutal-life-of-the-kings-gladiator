@@ -1,0 +1,337 @@
+extends "res://tests/check_base.gd"
+## Werkzeug (kein Check): Ein Bot spielt ganze Runs ab Welle 1 und schreibt pro Run eine Zeile "BOT {...}".
+## Damit stellt man die Schwierigkeit nach Zahlen ein. Schnell, weil ohne Fenster und ohne Echtzeit:
+##   Godot --headless --fixed-fps 60 --path . res://tests/bot_runs.tscn -- <waffe> <koennen> <startzahl> [runs] [welle]
+## Viele Runs gleichzeitig und die Auswertung als Tabelle: python tools/bot_table.py
+##
+## Mit Fenster und Bildern: ... <waffe> <koennen> <startzahl> 1 <welle oder 0> <Ordner> [Sekunden zwischen Bildern]
+##
+## Können: "neu" (sieht wenig, pariert selten), "normal", "gut". Der Bot benutzt dieselben Eingaben wie
+## ein Mensch (Bewegungstasten, Maus-Tasten, Leertaste, Q, E) und sieht nur, was gerade passiert.
+## Er ist kein Mensch: Die Zahlen zeigen, ob eine Änderung leichter oder schwerer macht, mehr nicht.
+
+const SKILLS := {
+	# parry = Anteil der Schläge, auf die er reagiert (außerhalb des Bilds halb so oft), late = so viele
+	# Sekunden streut sein Timing, dodge = Anteil der roten Angriffe, denen er ausweicht, turn = Grad pro
+	# Sekunde, think = Sekunden zwischen zwei Entscheidungen, smart = wählt Schadens-Karten.
+	"neu": {"parry": 0.12, "late": 0.13, "dodge": 0.35, "turn": 260.0, "think": 0.7, "smart": false, "keep": 0.35},
+	"normal": {"parry": 0.32, "late": 0.08, "dodge": 0.65, "turn": 420.0, "think": 0.4, "smart": false, "keep": 0.7},
+	"gut": {"parry": 0.6, "late": 0.045, "dodge": 0.88, "turn": 640.0, "think": 0.22, "smart": true, "keep": 1.0},
+}
+const RANGE := {"schwert": 2.9, "schild": 5.5, "kette": 6.5}
+const REACH := {"schwert": 4.4, "schild": 12.0, "kette": 14.0}
+const MAX_TIME := 1500.0
+
+var _main: Node
+var _player: Player
+var _manager: EnemyManager
+var _spawner: WaveSpawner
+var _stats: RunStats
+var _skill: Dictionary
+var _weapon := "schwert"
+var _rng := RandomNumberGenerator.new()
+var _think_left := 0.0
+var _strafe := 1.0
+var _strafe_left := 0.0
+var _target_id := -1
+var _attacking := false
+var _held := {}
+var _seen := {} # id → Zeitpunkt, zu dem er pariert (-1 = verschläft den Schlag)
+var _dodge_roll := {} # Angriff des Riesen → weicht er aus?
+var _waves: Array = []
+var _last_wave := 0
+var _rage_wait := 0.0
+var _most := 0
+var _boss_start := -1.0
+var _folder := ""
+var _photo_gap := 12.0
+var _photo_next := 0.0
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	_weapon = args[0]
+	_skill = SKILLS[args[1]]
+	var start := int(args[2])
+	var runs := int(args[3]) if args.size() > 3 else 1
+	seed(start)
+	_rng.seed = start
+	_main = load_main(true, false, true, true)
+	Settings.extras = true
+	_player = _main.get_node("Player")
+	_manager = _main.get_node("EnemyManager")
+	_spawner = _main.get_node("WaveSpawner")
+	_stats = _main.get_node("RunStats")
+	_main.get_node("BossFight").enabled = true
+	if args.size() > 5:
+		_folder = args[5]
+		_photo_gap = float(args[6]) if args.size() > 6 else 12.0
+	else:
+		_main.get_node("HUD").process_mode = Node.PROCESS_MODE_DISABLED
+	_spawner.wave_started.connect(_on_wave)
+	_main.get_node("BossFight").started.connect(func() -> void:
+		_note("riese")
+		_boss_start = _stats.time)
+	Settings.weapon = _weapon
+	_player.equip(_weapon)
+	for run in runs:
+		_waves.clear()
+		_most = 0
+		_boss_start = -1.0
+		if run > 0:
+			_main.start_run()
+			_player.equip(_weapon)
+		if args.size() > 4 and int(args[4]) > 0:
+			_skip_to(int(args[4]))
+		await _play()
+		var result: Dictionary = _stats.result("")
+		var end := _main.get_node("DeathScreen")
+		result["cause"] = "victory" if end.get_node("%Title").text == Texts.t("victory_title") and end.is_open() else ("favor" if end.get_node("%Title").text == Texts.t("death_favor_title") and end.is_open() else (_stats.last_hit if end.is_open() else "zeit"))
+		result.merge({"skill": args[1], "seed": start + run, "waves": _waves.duplicate(true), "most": _most, "boss_time": roundi(_stats.time - _boss_start) if _boss_start >= 0.0 else -1,
+			"boss_left": snappedf(_manager.get_boss_info().get("health", 0.0), 0.01)}, true)
+		result["won"] = result["cause"] == "victory"
+		result.erase("date")
+		print("BOT " + JSON.stringify(result))
+	get_tree().quit()
+
+
+## Abkürzung: ab Welle "wave" (9 = nur der Riese) mit so vielen Karten, wie der Bot bis dahin hätte.
+func _skip_to(wave: int) -> void:
+	_player.experience.grant_level_ups([0, 0, 1, 3, 5, 7, 9, 11, 13, 14][clampi(wave, 0, 9)])
+	if wave >= 9:
+		_spawner.stop()
+		_main.get_node("BossFight").start(1.0)
+	else:
+		_spawner.start_wave(wave)
+
+
+func _play() -> void:
+	var end := _main.get_node("DeathScreen")
+	while not end.is_open() and _stats.time < MAX_TIME:
+		await get_tree().physics_frame
+		if _folder != "" and _stats.time >= _photo_next:
+			_photo_next = _stats.time + _photo_gap
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%04d_w%d.png" % [_folder, _weapon, roundi(_stats.time), _spawner.wave])
+		if _main.get_node("LevelUpScreen").is_open():
+			_release_all()
+			_pick_card()
+		elif not get_tree().paused:
+			_step(1.0 / 60.0)
+	_release_all()
+
+
+func _on_wave(number: int) -> void:
+	_note(str(number))
+
+
+func _note(title: String) -> void:
+	_waves.append({"w": title, "t": roundi(_stats.time), "hp": roundi(_player.health.current), "lv": _player.experience.level, "kills": _stats.kills, "alive": _manager.get_count(), "favor": roundi(_player.favor.value), "dmg": roundi(_stats.damage_taken)})
+
+
+# --- Karten ---
+
+func _pick_card() -> void:
+	var screen := _main.get_node("LevelUpScreen")
+	if not screen.accepts_input():
+		return
+	var choices: PackedStringArray = screen.get_choices()
+	var best := _rng.randi_range(0, choices.size() - 1)
+	if _skill["smart"]:
+		var score := -1.0
+		for k in choices.size():
+			var id := choices[k]
+			var value := _rng.randf()
+			for word: Array in [["cleave_damage", 5.0], ["throw_damage", 5.0], ["attack_speed", 4.0], ["max_hp", 3.0], ["cooldown", 2.0], ["leap", 3.0], ["ricochet", 4.0], ["fan", 5.0], ["ult", 1.5], ["pickup", -1.0]]:
+				if id.contains(word[0]):
+					value += word[1]
+			if value > score:
+				score = value
+				best = k
+	screen.choose(best)
+
+
+# --- Denken und Handeln ---
+
+func _step(delta: float) -> void:
+	if not _player.health.is_alive():
+		_release_all()
+		return
+	var positions := _manager.get_positions()
+	var types := _manager.get_types()
+	var ids := _manager.get_ids()
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	_most = maxi(_most, positions.size())
+	_think_left -= delta
+	_strafe_left -= delta
+	if _strafe_left <= 0.0:
+		_strafe = 1.0 if _rng.randf() < 0.5 else -1.0
+		_strafe_left = _rng.randf_range(1.5, 4.0)
+	var nearest := -1
+	var nearest_distance := INF
+	var close := 0
+	var away := Vector2.ZERO
+	for i in positions.size():
+		var offset := positions[i] - here
+		var distance := offset.length() - (1.0 if types[i] == EnemyManager.Type.GIANT else 0.0)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = i
+		if distance < 3.2:
+			close += 1
+			away -= offset.normalized() / maxf(0.6, distance)
+	# Ziel neu wählen: meistens der Nächste, beim Riesen der Riese, wenn sonst niemand drängelt.
+	var target := _manager.index_of_id(_target_id)
+	if _think_left <= 0.0 or target < 0:
+		_think_left = _skill["think"] * _rng.randf_range(0.7, 1.3)
+		target = nearest
+		var boss := _manager.get_boss_index()
+		if boss >= 0 and close < 4 and _rng.randf() < 0.75:
+			target = boss
+		_target_id = ids[target] if target >= 0 else -1
+		_decide(nearest_distance, close, target)
+	_react(delta, here)
+	# Blick zum Ziel, mit begrenztem Tempo.
+	var goal := Vector2.ZERO
+	if target >= 0:
+		var to_target := positions[target] - here
+		var yaw := atan2(-to_target.x, -to_target.y)
+		var turn := wrapf(yaw - _player.camera_rig.get_yaw(), -PI, PI)
+		var most := deg_to_rad(_skill["turn"]) * delta
+		_player.camera_rig.set_yaw(_player.camera_rig.get_yaw() + clampf(turn, -most, most))
+		var distance := to_target.length()
+		var wanted: float = RANGE[_weapon] + (1.0 if types[target] == EnemyManager.Type.GIANT else 0.0)
+		var forward := to_target / maxf(0.01, distance)
+		if distance > wanted + 0.4:
+			goal += forward
+		elif distance < wanted - 0.8:
+			goal -= forward * _skill["keep"]
+		goal += forward.orthogonal() * _strafe * 0.45
+		_hold("attack", distance < REACH[_weapon] and absf(turn) < 0.9)
+	else:
+		_hold("attack", false)
+	if close >= 3:
+		goal += away * 0.5 * _skill["keep"]
+	goal += _avoid(here)
+	goal = _collect(here, goal, close)
+	_walk(goal)
+
+
+## Fähigkeiten: Rechtsklick in Gruppen, Ulti bei Gedränge, Rage kurz vor dem Tod.
+func _decide(nearest_distance: float, close: int, target: int) -> void:
+	var boss: bool = target >= 0 and target == _manager.get_boss_index()
+	if _player.cooldowns.is_ready("ult") and (close >= 6 or (boss and nearest_distance < 4.5)):
+		press_action("ultimate")
+	elif _player.cooldowns.is_ready("rmb") and _manager.get_boss_index() < 0 and (close >= 3 or (_weapon == "kette" and target >= 0 and nearest_distance < 11.0)):
+		press_action("thrust")
+
+
+func _react(delta: float, here: Vector2) -> void:
+	# Rage: einen Moment nach der Meldung
+	if _player.rage.can_activate():
+		_rage_wait += delta
+		if _rage_wait > 0.25 + _skill["think"]:
+			press_action("rage")
+			_rage_wait = 0.0
+	else:
+		_rage_wait = 0.0
+	# Parieren: pro Schlag einmal würfeln, ob er ihn sieht, und wie genau er trifft.
+	var states: Array = _manager._attack_states
+	var ids := _manager.get_ids()
+	var positions := _manager.get_positions()
+	var alive := {}
+	for i in positions.size():
+		var state: int = states[i]
+		if state != EnemyManager.AttackState.WINDUP and state != EnemyManager.AttackState.CHARGING:
+			continue
+		var id := ids[i]
+		alive[id] = true
+		var distance := positions[i].distance_to(here)
+		var time_left := _manager._attack_timers[i] if state == EnemyManager.AttackState.WINDUP else maxf(0.0, distance - 1.6) / 13.0
+		if not _seen.has(id):
+			var chance: float = _skill["parry"]
+			var spot := Vector3(positions[i].x, 1.2, positions[i].y)
+			if not _player.camera_rig.is_in_view(spot):
+				chance *= 0.5
+			if state == EnemyManager.AttackState.CHARGING:
+				chance = minf(1.0, chance * 1.5) # der Ansturm ist auffällig
+			_seen[id] = 0.1 + _rng.randfn(0.0, _skill["late"]) if _rng.randf() < chance else -1.0
+		var reach := 5.2 if _manager.get_types()[i] == EnemyManager.Type.GIANT else 2.4
+		if _seen[id] >= 0.0 and time_left <= _seen[id] and (distance < reach or state == EnemyManager.AttackState.CHARGING):
+			press_action("parry")
+			_seen[id] = -1.0
+	for id: int in _seen.keys():
+		if not alive.has(id):
+			_seen.erase(id)
+
+
+## Rote Kreise des Riesen, Wände und Säulen.
+func _avoid(here: Vector2) -> Vector2:
+	var push := Vector2.ZERO
+	var half: Vector2 = _main.get_node("Arena").get_half_size()
+	var edge := pow(here.x / half.x, 2.0) + pow(here.y / half.y, 2.0)
+	if edge > 0.6:
+		push -= here.normalized() * (edge - 0.6) * 5.0
+	for pillar: Dictionary in Balance.get_array("arena.pillars"):
+		var offset := here - Vector2(pillar["x"], pillar["z"])
+		if offset.length() < 2.2:
+			push += offset.normalized() * 1.2
+	var boss := _manager.get_boss_index()
+	if boss < 0:
+		return push
+	var brain: GiantBrain = _manager._giant
+	var center := _manager.get_positions()[boss]
+	if brain.act == GiantBrain.Act.STOMP and brain._time < brain._length - _skill["think"] - 0.2:
+		if _rolls("stomp%d" % brain.stomps) and here.distance_to(center) < Balance.get_float("giant.stomp.radius") + 0.8:
+			push += (here - center).normalized() * 6.0
+	for k in brain._rocks.size():
+		var rock: Dictionary = brain._rocks[k]
+		var to: Vector2 = rock["to"]
+		if _rolls("rock%d" % brain.throws) and here.distance_to(to) < Balance.get_float("giant.rock.radius") + 0.8 and rock["time"] > _skill["think"] * 0.6:
+			push += (here - to + Vector2(0.01, 0.0)).normalized() * 6.0
+	return push
+
+
+func _rolls(key: String) -> bool:
+	if not _dodge_roll.has(key):
+		_dodge_roll[key] = _rng.randf() < _skill["dodge"]
+	return _dodge_roll[key]
+
+
+## Geschenke und liegen gebliebene XP einsammeln, wenn gerade Platz ist.
+func _collect(here: Vector2, goal: Vector2, close: int) -> Vector2:
+	var gifts: CrowdGifts = _main.get_node("CrowdGifts")
+	if gifts.has_landed():
+		var spot := gifts.get_spots()[0]
+		return goal * 0.4 + (Vector2(spot.x, spot.z) - here).normalized() * 1.6
+	return goal
+
+
+# --- Eingaben ---
+
+func _walk(goal: Vector2) -> void:
+	var yaw := _player.camera_rig.get_yaw()
+	var forward := Vector2(-sin(yaw), -cos(yaw))
+	var right := Vector2(cos(yaw), -sin(yaw))
+	var ahead := goal.dot(forward)
+	var side := goal.dot(right)
+	_hold("move_forward", ahead > 0.25)
+	_hold("move_back", ahead < -0.25)
+	_hold("move_right", side > 0.25)
+	_hold("move_left", side < -0.25)
+
+
+func _hold(action: String, on: bool) -> void:
+	if _held.get(action, false) == on:
+		return
+	_held[action] = on
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = on
+	event.strength = 1.0 if on else 0.0
+	Input.parse_input_event(event)
+
+
+func _release_all() -> void:
+	for action: String in _held.keys():
+		_hold(action, false)

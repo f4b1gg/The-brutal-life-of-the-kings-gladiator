@@ -48,6 +48,7 @@ func _on_waves_cleared() -> void:
 func start(delay: float) -> void:
 	phase = Phase.WAITING
 	_left = delay
+	Settings.set_run_wave(_spawner.get_wave_count() + 1) # Gunst: eigener Wert für den Kampf gegen den Riesen
 	started.emit()
 
 

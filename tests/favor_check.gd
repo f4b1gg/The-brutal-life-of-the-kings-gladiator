@@ -126,19 +126,31 @@ func _check_overcharge() -> void:
 		_spawn_polar(3.0, angle)
 	for i in _manager.get_count():
 		targets.append(i)
-	_favor.value = FULL - 1.0
+	_favor.value = FULL - HIT
 	_manager.hit(targets, 1.0, 0.0, PackedVector2Array([Vector2.ZERO]))
 	var expected := FULL + 3.0 * HIT * OVER
-	check("Über %.0f steigt sie nur halb so schnell (99 + 4 Treffer = %.1f)" % [FULL, expected], is_equal_approx(_favor.value, expected), "%.2f" % _favor.value)
+	check("Über %.0f steigt sie nur halb so schnell (%.1f + 4 Treffer = %.2f)" % [FULL, FULL - HIT, expected], is_equal_approx(_favor.value, expected), "%.2f" % _favor.value)
 	check("Kein Geschenk unter %.0f" % MAX, _favor.rewards == 0 and _gifts.get_count() == 0)
 
 	_favor.forced_gift = Favor.Gift.MEAT
 	_favor.value = MAX - HIT * OVER
 	_manager.hit(PackedInt32Array([0]), 1.0, 0.0, PackedVector2Array([Vector2.ZERO]))
-	check("%.0f erreicht: ein Geschenk fliegt, zurück auf %.0f" % [MAX, FULL], _favor.rewards == 1 and is_equal_approx(_favor.value, FULL) and _gifts.get_count() == 1 and _gifts.get_latest().kind == Favor.Gift.MEAT)
+	var rest := Balance.get_float("favor.after_gift")
+	check("%.0f erreicht: ein Geschenk fliegt, zurück auf %.0f" % [MAX, rest], _favor.rewards == 1 and is_equal_approx(_favor.value, rest) and _gifts.get_count() == 1 and _gifts.get_latest().kind == Favor.Gift.MEAT)
 	check("Es wirkt noch nicht", _favor.gift == Favor.Gift.NONE and is_equal_approx(_favor.damage_factor(), 1.0) and _bars.get_gift_line().is_empty())
 	check("Neben der Leiste steht \"%s\"" % Texts.t("favor_cheer"), _bar.get_state()["cheering"])
 	_favor.forced_gift = -1
+
+	# Anspruch: Ab Welle 2 füllt dasselbe Blut die Leiste weniger, beim Riesen wieder mehr.
+	var gains: Array[float] = []
+	for wave: int in [1, 8, 9]:
+		Settings.set_run_wave(wave)
+		_favor.value = 50.0
+		_favor.add(KILL)
+		gains.append(_favor.value - 50.0)
+	Settings.set_run_wave(0)
+	var demand := Balance.get_array("favor.demand_by_wave")
+	check("Welle 8: ein Kill füllt weniger als in Welle 1, beim Riesen mehr", is_equal_approx(gains[0], KILL) and is_equal_approx(gains[1], KILL / float(demand[7])) and gains[2] > gains[0], str(gains))
 
 
 ## Landepunkte: überall in der Arena und in jede Blickrichtung gültig, in der freien Mitte immer 3–5 m im Bild.

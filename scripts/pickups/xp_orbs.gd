@@ -6,6 +6,7 @@ extends Node3D
 ##    wippend über dem Boden. Große Kugeln (ab 3 XP) sind größer und heller.
 ##  - Kommt der Spieler in den Sammelradius (2 m, Karte "Pickup Radius" +0,8 m pro Stufe), fliegt die
 ##    Kugel immer schneller zu ihm und gibt ihre XP an Player.experience.
+##  - Zu Beginn jeder Welle fliegen alle liegen gebliebenen Kugeln von selbst zum Spieler (gather).
 ##  - Alle Kugeln sind ein einziges MultiMesh (ein Zeichenaufruf, auch bei 300 Kugeln). Die Daten
 ##    liegen in parallelen Listen; eine eingesammelte Kugel tauscht mit der letzten (wie im EnemyManager).
 ##  - Mehr als pool_size Kugeln gibt es nicht: Dann wandert der Wert in die nächste liegende Kugel.
@@ -79,6 +80,12 @@ func spawn(ground_pos: Vector3, value: int, scatter: bool = true) -> void:
 	_ages[_count] = 0.0
 	_speeds[_count] = 0.0
 	_count += 1
+
+
+## Alle liegenden Kugeln fliegen zum Spieler (neue Welle und Sieg über den Riesen), nichts bleibt liegen.
+func gather() -> void:
+	for i in _count:
+		_speeds[i] = maxf(_speeds[i], Balance.get_float("xp.fly_speed_start"))
 
 
 ## Neuer Run: alle Kugeln weg.

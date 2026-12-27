@@ -58,6 +58,7 @@ func add_scar(type: String, wave: int) -> bool:
 	if not TYPES.has(type) or wave < Balance.get_int("scars.min_wave") or scar_count(type) >= Balance.get_int("scars.max_per_type"):
 		return false
 	scars.append({"type": type, "run": runs, "wave": wave, "date": Time.get_date_string_from_system()})
+	changed.emit()
 	return true
 
 

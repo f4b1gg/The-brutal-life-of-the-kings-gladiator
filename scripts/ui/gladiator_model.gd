@@ -47,14 +47,14 @@ func refresh() -> void:
 			continue
 		var angle := deg_to_rad(place["angle"])
 		var out := Vector3(sin(angle), 0.0, -cos(angle))
-		var hit := _surface(faces, place["axis"], out)
+		var hit := surface(faces, place["axis"], out)
 		points.append({"scar": scar, "part": place["part"], "pos": hit[0], "normal": hit[1]})
-		_draw_scar(kit, scar["type"], hit[0], hit[1], place["length"], deg_to_rad(place["tilt"]))
+		draw_scar(kit, scar["type"], hit[0], hit[1], place["length"], deg_to_rad(place["tilt"]))
 	_scar_mesh.mesh = kit.build(Figures.material()) if not points.is_empty() else null
 
 
 ## Äußerster Punkt der Haut in Richtung "out" von der Achse aus gesehen.
-func _surface(faces: PackedVector3Array, axis: Vector3, out: Vector3) -> Array:
+static func surface(faces: PackedVector3Array, axis: Vector3, out: Vector3) -> Array:
 	var best := axis + out * 0.1
 	var normal := out
 	var far := -1.0
@@ -69,7 +69,7 @@ func _surface(faces: PackedVector3Array, axis: Vector3, out: Vector3) -> Array:
 	return [best, normal]
 
 
-func _draw_scar(kit: MeshKit, type: String, pos: Vector3, normal: Vector3, length: float, tilt: float) -> void:
+static func draw_scar(kit: MeshKit, type: String, pos: Vector3, normal: Vector3, length: float, tilt: float) -> void:
 	var side := Vector3.UP.cross(normal).normalized()
 	var up := normal.cross(side).normalized()
 	var along := (up * cos(tilt) + side * sin(tilt)).normalized()

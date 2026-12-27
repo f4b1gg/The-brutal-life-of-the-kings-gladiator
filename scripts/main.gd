@@ -175,6 +175,7 @@ func _check_near_death() -> void:
 ## Neue Welle: Schonzeit für die Gunst, der Tag schreitet voran, der König wird unruhiger.
 func _on_wave_started(number: int) -> void:
 	_player.favor.start_grace()
+	$XpOrbs.gather()
 	var progress := float(number - 1) / maxf(1.0, $WaveSpawner.get_wave_count())
 	if number == $WaveSpawner.first_wave_of_phase(Settings.start_phase):
 		$DayCycle.jump_to(progress)
