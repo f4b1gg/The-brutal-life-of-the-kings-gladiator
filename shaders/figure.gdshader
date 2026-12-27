@@ -89,11 +89,11 @@ void fragment() {
 	// Gegner unterscheiden sich leicht in der Farbe.
 	base *= tint.rgb;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(base, vec3(1.0), look.y * 0.85);
+	ALBEDO = mix(base, vec3(1.0), look.y * 0.4);
 	METALLIC = COLOR.a < 0.95 ? 0.55 : 0.0;
 	ROUGHNESS = COLOR.a < 0.95 ? 0.42 : 0.85;
 	SPECULAR = 0.35;
-	float gold = look.x * mix(0.42 + rim * 1.4, 1.5, is_weapon);
-	ALBEDO = mix(ALBEDO, flash_color.rgb, clamp(look.x * mix(0.55, 1.0, is_weapon), 0.0, 1.0));
-	EMISSION = rim_color.rgb * rim * 0.12 + flash_color.rgb * gold * flash_energy + vec3(1.0) * look.y * 0.7 + base * is_glow * glow_energy;
+	float gold = look.x * mix(0.08 + rim * 1.5, 1.5, is_weapon);
+	ALBEDO = mix(ALBEDO, flash_color.rgb, clamp(look.x * mix(0.4, 1.0, is_weapon), 0.0, 1.0));
+	EMISSION = rim_color.rgb * rim * 0.12 + flash_color.rgb * gold * flash_energy + vec3(1.0, 0.85, 0.8) * look.y * (0.1 + rim * 0.9) + base * is_glow * glow_energy;
 }

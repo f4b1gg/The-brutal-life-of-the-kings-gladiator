@@ -248,6 +248,7 @@ func _nearest_unhit(center: Vector2, radius: float) -> int:
 
 
 func _catch() -> void:
+	_sword.acted.emit("catch")
 	flight = Flight.NONE
 	_storm_active = false
 	if _mesh != null:
@@ -435,6 +436,7 @@ func quake_radius() -> float:
 ## Ein Beben um den Gladiator: Schaden (× factor), Rückstoß, Betäubung. Gibt die ids der Getroffenen
 ## zurück, nach Abstand sortiert (nächster zuerst) und höchstens targets viele (für Phase 2).
 func _quake(factor: float) -> Array[int]:
+	_sword.acted.emit("slam")
 	var enemies := _sword._enemies
 	var center := _sword._player_flat()
 	var radius := quake_radius()

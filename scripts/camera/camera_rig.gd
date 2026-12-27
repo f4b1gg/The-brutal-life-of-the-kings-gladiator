@@ -20,6 +20,9 @@ var _pitch_min: float
 var _pitch_max: float
 var _yaw := 0.0 # Drehung links/rechts (Bogenmaß)
 var _pitch := 0.0 # Neigung hoch/runter (Bogenmaß)
+var _kick := Vector2.ZERO # Kamerastoß in Grad: x = nicken, y = rollen
+var _kick_speed := Vector2.ZERO
+var _fov_push := 0.0
 
 
 func _ready() -> void:
@@ -44,8 +47,45 @@ func follow(target: Node3D) -> void:
 	_snap_to_target()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_snap_to_target()
+	_update_kick(delta)
+
+
+## Kurzer Stoß in Grad (Treffer, Parade, Landung). Federt von selbst zurück und ändert das Zielen nicht:
+## Fadenkreuz-Strahl und Blickrichtung kommen vom Knoten darüber. Stärke: Settings.shake.
+func kick(pitch_deg: float, roll_deg: float) -> void:
+	if not Settings.extras:
+		return
+	_kick_speed += Vector2(pitch_deg, roll_deg) * Settings.shake * 0.55
+
+
+## Sichtfeld kurz weiter (+) oder enger (-), z. B. beim Dash und beim Rage-Ausbruch.
+func push_fov(degrees: float) -> void:
+	if Settings.extras:
+		_fov_push = clampf(_fov_push + degrees * Settings.shake, -8.0, 12.0)
+
+
+func get_camera() -> Camera3D:
+	return _camera
+
+
+func _update_kick(delta: float) -> void:
+	if _kick == Vector2.ZERO and _kick_speed == Vector2.ZERO and _fov_push == 0.0:
+		return
+	# Feder: schnell raus, weich zurück. In kleinen Schritten, damit sie bei wenig FPS stabil bleibt.
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var step := minf(left, 0.008)
+		_kick += _kick_speed * step * 30.0
+		_kick_speed += (-_kick * 9.0 - _kick_speed * 14.0) * step
+		left -= step
+	if _kick.length() < 0.001 and _kick_speed.length() < 0.001:
+		_kick = Vector2.ZERO
+		_kick_speed = Vector2.ZERO
+	_camera.rotation = Vector3(deg_to_rad(_kick.x), 0.0, deg_to_rad(_kick.y))
+	_fov_push = move_toward(_fov_push, 0.0, delta * (8.0 + absf(_fov_push) * 6.0))
+	_camera.fov = Settings.fov + _fov_push
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -108,7 +148,7 @@ func is_in_view(world_pos: Vector3, margin_deg: float = 0.0) -> bool:
 ## Strahl durch das Fadenkreuz: {"origin": Startpunkt, "direction": Richtung (Länge 1)}.
 ## Dafür gedacht: Wurf und Sprungschlag zielen auf den Punkt unter dem Fadenkreuz.
 func get_aim_ray() -> Dictionary:
-	return {"origin": _camera.global_position, "direction": -_camera.global_basis.z}
+	return {"origin": _pitch_pivot.global_position, "direction": -_pitch_pivot.global_basis.z}
 
 
 func _snap_to_target() -> void:

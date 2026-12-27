@@ -14,7 +14,18 @@
 [ext_resource type="Script" path="res://scripts/ui/xp_bar.gd" id="12_xp"]
 [ext_resource type="Script" path="res://scripts/ui/rage_prompt.gd" id="13_rageprompt"]
 
+[ext_resource type="Script" path="res://scripts/ui/hurt_vignette.gd" id="14_hurt"]
+
 [node name="HUD" type="CanvasLayer"]
+
+[node name="HurtVignette" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("14_hurt")
 
 [node name="RageVignette" type="ColorRect" parent="."]
 anchors_preset = 15

@@ -18,8 +18,14 @@ const PATH := "user://settings.cfg"
 ## Für automatische Tests: Maus nicht einfangen, nicht automatisch pausieren, nichts speichern.
 var autotest := false
 
+## Kamerastöße, Zeitlupe, Serien-Boni und Todessturz. Die Checks der alten Meilensteine schalten das
+## aus (use_defaults), damit ihre Zeiten und Werte gleich bleiben.
+var extras := true
+
 var fov: float
 var mouse_sensitivity: float
+## Stärke der Kamerastöße (0 = aus, 1 = voll).
+var shake := 1.0
 ## Name der aktuellen Spielphase ("early", "mid" oder "late", siehe phases.order).
 ## Gleich hier gesetzt, damit sie auch gilt, bevor _ready() gelaufen ist. Das Spiel startet mit
 ## phases.game_start (Fabi 2026-12-09: Endgame testen), die Checks mit phases.default (use_defaults()).
@@ -47,6 +53,8 @@ func use_defaults() -> void:
 	start_phase = phase
 	weapon = String(Balance.get_value("weapons.default"))
 	run_wave = 0
+	extras = false
+	shake = 1.0
 	changed.emit()
 
 

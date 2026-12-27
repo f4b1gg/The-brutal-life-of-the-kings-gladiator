@@ -51,6 +51,9 @@ enum State { READY, SWINGING, THRUSTING, PARRYING, PARRY_RECOVER, ULTING }
 
 ## Eine Parade hat geklappt (für später: Frustration +5 %, Gunst +5, KONZEPT §3).
 signal parried
+## Der Gladiator tut etwas (für Effekte und Töne): "swing", "throw", "counter", "dash", "land", "slam",
+## "parry", "parry_fail", "ult", "catch".
+signal acted(kind: String)
 
 const ANIMATION_BLEND := 0.05
 const NEVER := -1000000
@@ -449,6 +452,7 @@ func _start_swing(animation_name: String, duration: float, hit_time: float, on_h
 	_buffered_parry = false
 	_countering = false
 	_play_stretched(animation_name, duration)
+	acted.emit("counter" if animation_name.ends_with("counter") else ("throw" if animation_name.ends_with("throw") else "swing"))
 
 
 func _update_swinging(delta: float) -> void:
@@ -507,11 +511,13 @@ func _start_parry() -> void:
 		_parry_left *= Balance.get_float("shield.parry_window_factor") # Parade mit Schild ist stärker
 	_animation.play(_anim("parry"), ANIMATION_BLEND)
 	_animation.speed_scale = 1.0
+	acted.emit("parry")
 
 
 ## Nichts pariert: kurze Erholung, kein Angriff, halbes Lauftempo (KONZEPT §3).
 func _fail_parry() -> void:
 	_state = State.PARRY_RECOVER
+	acted.emit("parry_fail")
 	_parry_recover_left = Balance.get_float("parry.fail_recover")
 	_animation.play(_anim("rest"), _parry_recover_left) # Waffe sinkt langsam zurück
 	_animation.speed_scale = 1.0
@@ -568,13 +574,18 @@ func _counter_wave(stabbed: int) -> void:
 ## Hitstop: Das Spiel friert ganz kurz fast ein (Treffer fühlt sich wuchtig an). Höchstens einmal pro
 ## hitstop_min_gap, damit eine Horden-Parade nicht fünfmal hintereinander einfriert.
 func _hitstop() -> void:
+	hitstop(Balance.get_float("parry.hitstop"), Balance.get_float("parry.hitstop_time_scale"))
+
+
+## Das Spiel läuft "seconds" lang (echte Zeit) nur mit "time_scale".
+func hitstop(seconds: float, time_scale: float) -> void:
 	var now := Time.get_ticks_msec()
 	if now - _last_hitstop_ms < int(Balance.get_float("parry.hitstop_min_gap") * 1000.0):
 		return
 	_last_hitstop_ms = now
-	Engine.time_scale = Balance.get_float("parry.hitstop_time_scale")
+	Engine.time_scale = time_scale
 	# Der Timer läuft in echter Zeit (ignore_time_scale) und auch im Pausenmenü.
-	var timer := get_tree().create_timer(Balance.get_float("parry.hitstop"), true, false, true)
+	var timer := get_tree().create_timer(seconds, true, false, true)
 	timer.timeout.connect(func() -> void: Engine.time_scale = 1.0)
 
 
@@ -588,6 +599,7 @@ func _try_rmb() -> bool:
 	cooldowns.start("rmb", rmb_cooldown())
 	_set_glow(0.0)
 	_state = State.THRUSTING
+	acted.emit("dash")
 	if _moves != null:
 		_moves.call("start_rmb") # Schildansturm bzw. Kettenzug
 		return true
@@ -697,6 +709,7 @@ func _try_ult() -> bool:
 	cooldowns.start("ult", ult_cooldown())
 	ults += 1
 	_state = State.ULTING
+	acted.emit("ult")
 	handler.call("start_ult")
 	return true
 
@@ -750,6 +763,7 @@ func get_leap_target() -> Vector3:
 
 
 func _land_leap(damage: float) -> void:
+	acted.emit("land")
 	var center := _player_flat()
 	var radius := _transform("sword_leap.radius")
 	var targets := _enemies.find_in_circle(center, radius)

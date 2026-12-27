@@ -207,7 +207,7 @@ static func hand(side: float) -> ArrayMesh:
 			var knuckle := Vector3(0.04 * side, y, -0.034)
 			var middle := Vector3(0.006 * side, y - 0.002, -0.05)
 			var tip := Vector3(-0.031 * side, y - 0.004, -0.024)
-			kit.ball(knuckle, Vector3(size * 1.2, size * 1.05, size * 1.2), tint.lightened(0.05), 0, 6, 4)
+			kit.ball(knuckle, Vector3(size, size, size) * 1.04, tint, 0, 6, 4)
 			kit.limb(knuckle, middle, size, size, tint, 0, 6)
 			kit.limb(middle, tip, size, size * 0.85, tint.darkened(0.04), 0, 6)
 		# Daumen
