@@ -1,5 +1,14 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-27)
+- **Neu (2026-12-27): Zweig `experiment/vollgas`** (Fabi: „gib mal dein Bestes … du kannst implementieren, was du willst“). Der alte Stand liegt unverändert auf `experiment/rage-balance`.
+  - **Aussehen:** Low-Poly-Kämpfer mit Laufbewegung statt Kapseln, Kolosseum mit Publikum, König und Tageszeiten, modellierte Hände und Waffen, Blut, Funken, Staub, Kamerastöße. Alles per Code erzeugt.
+  - **Ton:** 96 Töne und Musik in 3 Schichten (`tools/make_sounds.py`), Regler im Pausenmenü.
+  - **Riese als Endgegner** nach Welle 8: Keulenschwung (gold, parierbar), Stampfer (roter Kreis), Felswurf, Wut unter 50 % Leben. Danach Siegesbildschirm.
+  - **Hauptmenü** mit drehbarem Gladiator und Narben-Ansicht, Ergebnis nach jedem Run, gespeicherte Narben, Kill-Serie mit Tempo-Bonus, Hinweise für neue Spieler. Das Spiel startet jetzt in Welle 1 ohne Start-Karten.
+  - **Checks:** alle 14 bestanden (637 Prüfungen, ohne Fenster). Im M6-Check musste eine Zeile angepasst werden, weil das Spiel jetzt in Welle 1 startet. Bilder: `docs/screenshots/2026-12-27_vollgas_*.png`.
+  - **Noch nicht gemacht:** Schwierigkeit ab Welle 1 und Lebenspunkte des Riesen (6000) sind geschätzt, kein ganzer Run wurde durchgespielt. Geplant war ein Bot, der ganze Runs spielt. Narben sind noch nicht an den eigenen Händen im Spiel sichtbar. KONZEPT.md ist noch nicht angepasst.
+  - **Testen:** Projekt in Godot neu laden, F5, „Enter the Arena“. F1 = nächste Welle, F2 = Level-up, F3 = Geschenk, **F5 im Spiel = sofort zum Riesen**.
+  - **Nächster Schritt:** Fabi spielt einen Run ab Welle 1. Danach Werte einstellen (Bot oder von Hand).
 - **Neu (2026-12-27): Das Publikum wirft Geschenke in die Arena** (KONZEPT §3 Gunst). Damit ist M6 auf dem Test-Zweig fertig gebaut, es fehlt nur noch Fabis Test:
   - Bei 120 Gunst fliegt ein Weinschlauch, eine Fleischkeule oder eine Traube im Bogen von der Mauer und landet 3–5 m vor dir. Drüberlaufen hebt es auf, erst dann wirkt es 12 s. Nach 8 s ist es weg, die letzten 2 s blinkt es.
   - Grüne Lichtsäule und Ring am Boden zeigen die Stelle, ein kleiner grüner Pfeil am Bildrand hilft, wenn es hinter dir liegt.

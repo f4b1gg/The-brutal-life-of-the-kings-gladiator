@@ -207,3 +207,6 @@
 | Ulti-Leiste, Abklingzeit-Bogen am Fadenkreuz, Ringe von Klingensturm, Schildbeben und Wirbelstoß | per Code gezeichnet (`scripts/ui/status_bars.gd`, `scripts/ui/combat_indicator.gd`, `Sword.show_ring()`) | – | nein |
 | Blutspur am Boden, Kettenringe der Würgekette, Ring der Schockwelle | per Code erzeugt (`scripts/player/weapons/sword_trail.gd`, `knife_moves.gd`, `Sword.show_ring()`) | – | nein |
 | Weinschlauch, Fleischkeule, Trauben, Lichtsäule und Bodenring der Geschenke | per Code aus Grundformen erzeugt (`scripts/pickups/crowd_gifts.gd`) | – | nein |
+| Gegner-Figuren, Riese, Kolosseum, Publikum, König, Hände, Waffen, Gladiator im Menü, Narben, Effekte (Zweig `experiment/vollgas`) | per Code erzeugt (`scripts/util/mesh_kit.gd`, `scripts/enemies/figures.gd`, `scripts/arena/`, `scripts/player/weapon_models.gd`, `scripts/fx/combat_fx.gd`, `shaders/`) | – | nein |
+| Alle Geräusche und die Musik in `assets/sounds/` | per Code erzeugt (`tools/make_sounds.py`) | – | nein |
+| Schrift der Menüs | Windows-Schrift Palatino Linotype, nur per Name benutzt (`ui/font.tres`), nicht mitgeliefert | – | nein |

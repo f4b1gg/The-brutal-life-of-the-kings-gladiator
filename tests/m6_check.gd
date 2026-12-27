@@ -124,7 +124,7 @@ func _check_cards() -> void:
 
 func _check_endgame_start() -> void:
 	print("--- Endgame-Start ---")
-	check("Das Spiel startet in late (Endgame testen)", String(Balance.get_value("phases.game_start")) == "late")
+	check("Das Spiel startet in early (Welle 1, seit 2026-12-27)", String(Balance.get_value("phases.game_start")) == "early")
 	check("late gibt 13 Kartenwahlen (so viele wie ein ganzer Run)", Balance.get_int("phases.late.start_level_ups") == 13)
 	check("Checks starten weiter in early", Settings.phase == "early" and Settings.start_phase == "early", Settings.phase)
 
