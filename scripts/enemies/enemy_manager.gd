@@ -248,6 +248,8 @@ var _curse_material: StandardMaterial3D
 var _ring_material: StandardMaterial3D
 ## Gehirn des Riesen (Endgegner), wird beim ersten Mal gebaut.
 var _giant: GiantBrain
+## Nach dem Tod des Spielers: jubeln statt angreifen (setzt main.gd).
+var celebrating := false
 const COUNTER_BONUS := 2.0 # so viele Meter weiter reicht der Konter (und sein Ausfallschritt) beim Riesen
 var _giant_extra := 0.0 # so viel dicker als ein normaler Gegner ist der Riese (Meter)
 
@@ -567,6 +569,10 @@ func _angle_to(i: int, forward: Vector2, offset: Vector2) -> float:
 	if _types[i] == Type.GIANT:
 		angle = maxf(0.0, angle - atan2(_giant_extra + _radius, maxf(0.1, offset.length())))
 	return angle
+
+
+func has_type(type: int) -> bool:
+	return _types.has(type)
 
 
 ## Index des Riesen, -1 = keiner da.
@@ -927,6 +933,19 @@ func _physics_process(delta: float) -> void:
 	last_update_ms = (Time.get_ticks_usec() - start_usec) / 1000.0
 
 
+## Der Gladiator liegt am Boden: Alle bleiben stehen und recken die Waffen in die Luft.
+func _celebrate(delta: float, player_pos: Vector2) -> void:
+	for i in _positions.size():
+		_velocities[i] = Vector2.ZERO
+		_set_flash(i, false)
+		var wave := 0.55 + 0.45 * sin(_clock * 9.0 + _ids[i] * 1.7)
+		_visuals[i].set_pose("rest", "raised", wave)
+		_visuals[i].set_arms_up(wave)
+		var to_player := player_pos - _positions[i]
+		_visuals[i].rotation = Vector3(-0.08 * wave, lerp_angle(_visuals[i].rotation.y, atan2(-to_player.x, -to_player.y), minf(1.0, delta * 6.0)), 0.0)
+		_visuals[i].position = Vector3(_positions[i].x, 0.12 * maxf(0.0, wave - 0.6) * _visuals[i].scale.x, _positions[i].y) + _visuals[i].step_emerge(delta)
+
+
 func _return_to_pool(visual: EnemyFigure, type: int) -> void:
 	visual.visible = false
 	visual.rotation = Vector3.ZERO
@@ -1021,6 +1040,9 @@ func _update(delta: float) -> void:
 	if player == null or _positions.is_empty():
 		return
 	var player_pos := Vector2(player.global_position.x, player.global_position.z)
+	if celebrating:
+		_celebrate(delta, player_pos)
+		return
 	_rebuild_grid()
 
 	var knockback_step := minf(1.0, _knockback_speed * delta)

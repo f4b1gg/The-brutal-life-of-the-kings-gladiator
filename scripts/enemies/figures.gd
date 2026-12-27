@@ -18,7 +18,7 @@ const BONE := "#d8cbb0"
 const ROYAL := "#6a3f78"
 const ROYAL_DARK := "#46305a"
 
-const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "mage": 2, "giant": 1}
+const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "mage": 2, "giant": 1, "gladiator": 1}
 const SHOULDER_HEIGHT := 1.36
 ## Punkt der Schulter, an der der Waffenarm hängt.
 const SHOULDER := Vector3(0.25, 1.36, 0.0)
@@ -90,6 +90,8 @@ static func _build_body(kind: String, variant: int) -> ArrayMesh:
 			_mage(kit, variant)
 		"giant":
 			_giant(kit)
+		"gladiator":
+			_gladiator(kit)
 	return kit.build(material())
 
 
@@ -382,6 +384,29 @@ static func _giant(kit: MeshKit) -> void:
 		kit.limb(Vector3(0.21 * side, 1.79, -0.04), Vector3(0.24 * side, 1.93, -0.07), 0.028, 0.004, Color(BONE).darkened(0.1), MeshKit.Part.BODY, 6)
 
 
+## Der Gladiator des Spielers: nackter, vernarbter Oberkörper (Platz für alle Narben), roter Rock mit
+## Lederstreifen, breiter Gürtel, Beinschienen, kurzes Haar.
+static func _gladiator(kit: MeshKit) -> void:
+	var skin := Color("#b27a55")
+	_legs(kit, skin, Color(DARK_LEATHER), metal(BRONZE))
+	_torso(kit, skin, 1.16)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(Vector3(0.09 * side, 1.29, -0.1), Vector3(0.105, 0.07, 0.065), skin.lightened(0.04), MeshKit.Part.BODY, 8, 4) # Brust
+		for row in 3: # Bauchmuskeln
+			kit.ball(Vector3(0.042 * side, 1.17 - 0.075 * row, -0.118 + 0.008 * row), Vector3(0.045, 0.036, 0.026), skin.lightened(0.02), MeshKit.Part.BODY, 6, 3)
+	_skirt(kit, Color("#7d2620"), 0.52, 0.24)
+	_straps(kit, Color(DARK_LEATHER))
+	kit.stack(Vector3.ZERO, [[0.87, 0.195, 0.15], [0.99, 0.19, 0.142]], 9, Color(LEATHER))
+	kit.stack(Vector3.ZERO, [[0.92, 0.2, 0.154], [0.945, 0.2, 0.154]], 9, metal(BRONZE))
+	kit.box(Vector3(0.0, 0.932, -0.152), Vector3(0.1, 0.1, 0.025), metal(BRONZE))
+	_head(kit, skin)
+	kit.stack(Vector3(0.0, 1.62, 0.012), [[0.055, 0.101, 0.117, 0.014], [0.11, 0.094, 0.11, 0.004], [0.152, 0.045, 0.06]], 8, Color("#2c1d14"))
+	kit.stack(Vector3(0.0, 1.55, 0.05), [[0.0, 0.07, 0.05], [0.12, 0.098, 0.072]], 7, Color("#2c1d14"))
+	_left_arm(kit, skin, skin, skin)
+	kit.ball(Vector3(0.24, 1.35, 0.0), Vector3(0.086, 0.088, 0.088), skin, MeshKit.Part.BODY, 7, 4)
+	kit.ball(Vector3(-0.24, 1.35, 0.0), Vector3(0.086, 0.088, 0.088), skin, MeshKit.Part.ARM_L, 7, 4)
+
+
 # --- Waffen ---
 
 static func _build_arm(kind: String, variant: int) -> ArrayMesh:
@@ -404,6 +429,8 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			lower = Color(LEATHER)
 		"giant":
 			return _build_giant_arm(kit)
+		"gladiator":
+			return _build_gladiator_arm(kit)
 	kit.limb(Vector3.ZERO, Vector3(0.0, 0.0, -0.3), 0.064, 0.052, upper, arm)
 	kit.limb(Vector3(0.0, 0.0, -0.302), Vector3(0.0, 0.0, -0.55), 0.056, 0.042, lower, arm)
 	kit.ball(Vector3(0.0, 0.0, -0.59), Vector3(0.045, 0.05, 0.05), skin, arm, 6, 4)
@@ -429,6 +456,22 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			kit.ball(Vector3(0.0, 0.0, -0.49), Vector3(0.032, 0.032, 0.032), metal(BRONZE), tool, 6, 4)
 			kit.box(Vector3(0.0, 0.0, -0.685), Vector3(0.035, 0.17, 0.035), metal(BRONZE), tool)
 			kit.blade(Vector3(0.0, 0.0, -0.69), Vector3(0.0, 0.0, -1.32), Vector3(0.0, 0.075, 0.0), 0.028, metal("#b9bec5"), tool)
+	return kit.build(material())
+
+
+## Rechter Arm des Gladiators mit dem Zweihandschwert (liegt im Menü auf der Schulter).
+static func _build_gladiator_arm(kit: MeshKit) -> ArrayMesh:
+	var arm := MeshKit.Part.WEAPON_ARM
+	var tool := MeshKit.Part.WEAPON
+	var skin := Color("#b27a55")
+	kit.limb(Vector3.ZERO, Vector3(0.0, 0.0, -0.3), 0.074, 0.06, skin, arm, 8)
+	kit.limb(Vector3(0.0, 0.0, -0.302), Vector3(0.0, 0.0, -0.55), 0.064, 0.046, skin.darkened(0.04), arm, 8)
+	kit.limb(Vector3(0.0, 0.0, -0.36), Vector3(0.0, 0.0, -0.52), 0.066, 0.054, Color(LEATHER), arm, 8)
+	kit.ball(Vector3(0.0, 0.0, -0.59), Vector3(0.05, 0.055, 0.055), skin, arm, 7, 5)
+	kit.ball(Vector3(0.0, 0.0, -0.47), Vector3(0.034, 0.034, 0.034), metal(BRONZE), tool, 7, 4)
+	kit.limb(Vector3(0.0, 0.0, -0.48), Vector3(0.0, 0.0, -0.74), 0.02, 0.02, Color(DARK_LEATHER), tool, 6)
+	kit.box(Vector3(0.0, 0.0, -0.75), Vector3(0.05, 0.27, 0.045), metal(BRONZE), tool)
+	kit.blade(Vector3(0.0, 0.0, -0.76), Vector3(0.0, 0.0, -1.86), Vector3(0.0, 0.095, 0.0), 0.03, metal("#c9ced4"), tool)
 	return kit.build(material())
 
 

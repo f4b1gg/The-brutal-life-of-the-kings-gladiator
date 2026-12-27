@@ -1,0 +1,26 @@
+gegner_typ,slot,koerperstelle,achse_x,achse_z,hoehe,winkel_deg,laenge,neigung_deg
+recruit,1,forearm,-0.285,-0.03,0.98,-60,0.13,35
+recruit,2,forearm,-0.285,-0.05,0.9,-20,0.11,-30
+recruit,3,hand,-0.28,-0.1,0.815,-70,0.07,15
+recruit,4,upper arm,-0.268,0.0,1.2,-80,0.12,60
+recruit,5,forearm,-0.285,0.0,1.04,-130,0.12,-20
+shield,1,right shoulder,0.23,0.0,1.38,60,0.11,20
+shield,2,left shoulder,-0.24,0.0,1.38,-70,0.12,-25
+shield,3,collarbone,0.1,0.0,1.38,10,0.13,70
+shield,4,right shoulder,0.23,0.0,1.33,20,0.09,-40
+shield,5,collarbone,-0.1,0.0,1.37,-10,0.12,-65
+spear,1,chest,0.08,0.0,1.27,5,0.09,40
+spear,2,belly,-0.05,0.0,1.05,-10,0.1,-35
+spear,3,ribs,0.0,0.0,1.14,55,0.12,15
+spear,4,chest,-0.09,0.0,1.24,-15,0.1,-50
+spear,5,belly,0.07,0.0,1.0,20,0.08,30
+mage,1,cheek,0.0,0.0,1.585,40,0.05,0
+mage,2,neck,0.0,0.0,1.49,-35,0.055,0
+mage,3,forehead,0.0,0.0,1.7,-20,0.05,0
+mage,4,jaw,0.0,0.0,1.53,-50,0.05,0
+mage,5,temple,0.0,0.0,1.65,75,0.05,0
+giant,1,back,0.05,0.0,1.27,170,0.3,35
+giant,2,back,-0.04,0.0,1.15,190,0.28,-30
+giant,3,shoulder blade,0.1,0.0,1.34,160,0.2,60
+giant,4,back,-0.09,0.0,1.3,205,0.22,-55
+giant,5,lower back,0.0,0.0,1.02,180,0.24,85

@@ -162,3 +162,96 @@ weapon_kette_line2,RMB: chain pull - almost a teleport
 weapon_kette_line3,Q: Death Dance - chain from enemy to enemy
 weapon_kette_line4,Kill with the pull = pull ready again
 boss_name,THE KING'S GIANT
+menu_title_small,THE BRUTAL LIFE OF
+menu_title_big,"THE KING'S
+GLADIATOR"
+menu_fight,ENTER THE ARENA
+menu_scars,Scars
+menu_controls,Controls
+menu_settings,Settings
+menu_back,Back
+menu_button,Main Menu
+menu_first,"The crowd is waiting. Survive 8 waves and face the Giant."
+menu_record,"Best: wave {wave}, {kills} kills   |   Runs {runs}   |   Victories {wins}"
+scars_hatred,Hatred for the King: {count}
+scars_protection,-{percent}% damage taken
+scars_hint,Hover a scar to remember it. Hold the left mouse button to turn him.
+scars_none,No scars yet. Every death from wave {wave} on leaves one. Each scar makes you tougher against the enemy who gave it to you.
+scar_info,"{name}  ({part})
+Run {run}, wave {wave}"
+scar_recruit,Scar of the Blade
+scar_shield,Scar of the Shield
+scar_spear,Scar of the Spear
+scar_mage,Burn of the Mage
+scar_giant,Scar of the Giant
+enemy_recruit,Recruits
+enemy_shield,Shield Bearers
+enemy_spear,Spearmen
+enemy_mage,Court Mages
+enemy_giant,The Giant
+controls_key1,W A S D
+controls_text1,Move. The mouse turns your view.
+controls_key2,Left Mouse
+controls_text2,Attack (hold it to keep attacking). Right after a parry it becomes a deadly counter.
+controls_key3,Right Mouse
+controls_text3,"Your weapon's special move: thrust dash, shield charge or chain pull. Dodges red attacks."
+controls_key4,Space
+controls_text4,Parry. Press it when an enemy flashes GOLD. RED attacks cannot be parried.
+controls_key5,Q
+controls_text5,Ultimate. Strong and long cooldown.
+controls_key6,E
+controls_text6,"RAGE, only below 20% health. Faster, stronger, and every hit heals you."
+controls_key7,Crowd
+controls_text7,"Keep the favor bar up by hitting, killing and parrying. Empty = the King executes you. Overfull = a gift (green arrow)."
+controls_key8,Streak
+controls_text8,Kill without pause to get faster and faster.
+death_unknown,You died
+victory_title,THE GIANT HAS FALLEN
+end_cause_recruit,Cut down by a recruit
+end_cause_shield,Crushed by a shield bearer
+end_cause_spear,Run through by a spearman
+end_cause_mage,Burned by a court mage
+end_cause_giant,Flattened by the King's Giant
+end_cause_favor,The King grants a bored crowd one last show: your execution
+end_cause_unknown,The sand drinks your blood
+end_cause_victory,The King's champion is dead. The crowd screams your name.
+end_wave,Wave reached
+end_time,Time
+end_kills,Kills
+end_streak,Longest streak
+end_parries,Parries
+end_level,Level
+end_record,NEW BEST
+end_scar,NEW SCAR: {name}
+end_scar_effect,{type} now deal {percent}% less damage to you
+end_no_scar,No scar. Only deaths from wave {wave} on leave a mark.
+end_hatred,Your hatred for the King grows. ({count})
+end_victory_more,The King is pale. He knows who is next.
+streak_tier0,STREAK
+streak_tier1,BLOODY
+streak_tier2,SAVAGE
+streak_tier3,MERCILESS
+streak_tier4,UNSTOPPABLE
+streak_tier5,KINGSLAYER
+streak_bonus,+{percent}% speed
+hint_move_key,WASD
+hint_move,Move. Look around with the mouse.
+hint_attack_key,LEFT MOUSE
+hint_attack,Attack. Hold it to keep attacking.
+hint_parry_key,SPACE
+hint_parry,Parry when an enemy flashes gold.
+hint_counter_key,LEFT MOUSE
+hint_counter,"Now! Counter the stunned enemy."
+hint_rmb_key,RIGHT MOUSE
+hint_rmb,Special move
+hint_rmb_schwert,Thrust through the crowd. Also a dodge.
+hint_rmb_schild,Shield charge. Also a dodge.
+hint_rmb_kette,Pull yourself to an enemy. Also a dodge.
+hint_ult_key,Q
+hint_ult,Unleash your ultimate on the crowd.
+hint_favor_key,
+hint_favor,The crowd is getting bored. Hit, kill and parry to keep your favor up!
+hint_gift_key,
+hint_gift,The crowd threw you a gift. Follow the green arrow and walk over it.
+hint_spear_key,
+hint_spear,Spearman! His charge hunts you. Parry it or dodge with the right mouse button.

@@ -10,12 +10,20 @@ extends Node3D
 ## Waffenwahl (2026-12-08): Vor jedem Run (Spielstart, Neustart, neue Test-Phase) wählt man Schwert,
 ## Rundschild oder Kettenmesser (WeaponSelect). In Tests bleibt die Wahl zu, dort rüstet der Test selbst aus.
 ## Geschenke des Publikums (M6): CrowdGifts wirft sie in die Arena, sobald die Gunst voll überladen ist.
+## Hauptmenü (MainMenu) beim Start und nach "Main Menu" im Pausenmenü oder am Run-Ende. Jeder Run wird
+## mitgezählt (RunStats), am Ende entstehen Narbe, Bestwerte und Run-Log (Save). Nach der letzten Welle
+## kommt der Riese (BossFight), fällt er, ist der Run gewonnen.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
 @onready var _enemy_manager: EnemyManager = $EnemyManager
 @onready var _player: Player = $Player
 @onready var _death_screen = $DeathScreen
+
+var _run_over := false
+var _run_number := 0 # damit ein alter Todessturz keinen neuen Run beendet
+var _was_invulnerable := false
+var _favor_was_on := true
 
 
 func _ready() -> void:
@@ -49,22 +57,61 @@ func _ready() -> void:
 	$HUD/KillCounter.setup(_enemy_manager)
 	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig, $CrowdGifts)
 	$AttackWarningSounds.setup(_enemy_manager)
-	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage, from_type))
+	# RunStats zählt vor dem Schaden mit, sonst kennt der Todesbildschirm den letzten Treffer nicht.
+	$RunStats.setup(_player, _enemy_manager, $WaveSpawner, $CrowdGifts)
+	# Narben härten gegen genau diesen Gegnertyp ab (Save.damage_factor).
+	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage * Save.damage_factor(XpOrbs.TYPE_KEYS.get(from_type, "")), from_type))
 	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
 	_enemy_manager.player_knocked.connect(_player.knock_back)
 	$WaveSpawner.wave_started.connect(_on_wave_started)
-	_player.health.died.connect(_death_screen.open)
-	_player.favor.emptied.connect(func() -> void: _death_screen.open(Texts.t("death_favor_title")))
+	$HUD/StreakDisplay.setup(_player.streak)
+	$HUD/Hints.setup(_player, _enemy_manager, $CrowdGifts, $RunStats)
+	_player.streak.tier_reached.connect(func(tier: int) -> void: $Arena.colosseum.cheer(0.15 + 0.15 * tier))
+	_enemy_manager.player_hit.connect(func(_damage: float, _type: int, _from: Vector3) -> void: _check_near_death())
+	_player.health.died.connect(func() -> void: _finish_run($RunStats.last_hit, ""))
+	_player.favor.emptied.connect(func() -> void: _finish_run("favor", Texts.t("death_favor_title")))
+	$BossFight.won.connect(func() -> void: _finish_run("victory", Texts.t("victory_title")))
 	_death_screen.restart_requested.connect(start_run)
+	_death_screen.menu_requested.connect(open_menu)
+	var hud_parts: Array[Node] = [$HUD, _player.sword]
+	$MainMenu.setup(hud_parts)
+	$MainMenu.fight_requested.connect(start_run)
+	$MainMenu.settings_requested.connect($PauseMenu.open.bind(true))
+	$PauseMenu.menu_requested.connect(open_menu)
 	# Neue Test-Spielphase im Pausenmenü: frischer Run mit den Werten dieser Phase.
 	Settings.phase_changed.connect(start_run)
 	if not Settings.autotest:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		$WeaponSelect.open()
+		open_menu()
+
+
+## Hauptmenü: Der laufende Run wird verworfen, die Arena ist leer.
+func open_menu() -> void:
+	_reset_run()
+	$DayCycle.jump_to(0.84)
+	$MainMenu.open()
 
 
 ## Neuer Run: Gegner weg, Spieler zurück zum Start mit vollen Werten.
 func start_run() -> void:
+	_reset_run()
+	# Test-Phase Mid/Late: so viele Kartenwahlen, wie man bis dahin ungefähr gehabt hätte.
+	if $XpOrbs.enabled:
+		_player.experience.grant_level_ups(Balance.get_int("phases.%s.start_level_ups" % Settings.start_phase))
+	get_tree().paused = false
+	if not Settings.autotest:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Waffenwahl pausiert gleich wieder. Die Start-Kartenwahlen der Test-Phase warten, bis gewählt ist.
+		$WeaponSelect.open()
+
+
+func _reset_run() -> void:
+	if _run_over:
+		_player.health.invulnerable = _was_invulnerable
+		_player.favor.enabled = _favor_was_on
+	_run_over = false
+	_enemy_manager.celebrating = false
+	_run_number += 1
+	$HUD.visible = true
 	_death_screen.close()
 	_enemy_manager.clear()
 	$WaveSpawner.reset()
@@ -79,14 +126,50 @@ func start_run() -> void:
 	$GameAudio.reset()
 	$HUD/WaveDisplay.reset()
 	$HUD/ThreatIndicator.clear()
-	# Test-Phase Mid/Late: so viele Kartenwahlen, wie man bis dahin ungefähr gehabt hätte.
-	if $XpOrbs.enabled:
-		_player.experience.grant_level_ups(Balance.get_int("phases.%s.start_level_ups" % Settings.start_phase))
-	get_tree().paused = false
-	if not Settings.autotest:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		# Waffenwahl pausiert gleich wieder. Die Start-Kartenwahlen der Test-Phase warten, bis gewählt ist.
-		$WeaponSelect.open()
+	$RunStats.reset()
+
+
+## Ende des Runs: Narbe, Bestwerte und Run-Log speichern, dann der Bildschirm. Im echten Spiel sieht man
+## vorher den Sturz (Tod) oder ein paar Sekunden Jubel (Sieg).
+## cause = Gegnertyp des tödlichen Treffers, "favor" oder "victory".
+func _finish_run(cause: String, title: String) -> void:
+	if _run_over:
+		return
+	_run_over = true
+	var number := _run_number
+	_was_invulnerable = _player.health.invulnerable
+	_favor_was_on = _player.favor.enabled
+	if cause.is_empty():
+		cause = "unknown"
+	var result: Dictionary = $RunStats.result(cause)
+	var records := Save.finish_run(result)
+	var scar := cause if Save.add_scar(cause, result["wave"]) else ""
+	result["new_scar"] = scar
+	Save.save()
+	Save.log_run(result)
+	if Settings.extras:
+		_player.favor.enabled = false
+		if cause == "victory":
+			_player.health.invulnerable = true
+			await get_tree().create_timer(Balance.get_float("giant.victory_delay"), false).timeout
+			Sfx.play("fanfare")
+		else:
+			$HUD.visible = false
+			_player.collapse()
+			_enemy_manager.celebrating = true
+			_player.sword.hitstop(0.45, 0.3)
+			await get_tree().create_timer(Balance.get_float("death.fall_time"), false).timeout
+		if number != _run_number:
+			return # inzwischen läuft schon ein neuer Run
+	$HUD.visible = not Settings.extras
+	_death_screen.open(title, result, scar, records)
+
+
+## Knapp überlebt (unter 12 % Leben): Das Publikum hält den Atem an.
+func _check_near_death() -> void:
+	var health := _player.health
+	if Settings.extras and health.current > 0.0 and health.current < health.maximum * 0.12:
+		$Arena.colosseum.cheer(0.25)
 
 
 ## Neue Welle: Schonzeit für die Gunst, der Tag schreitet voran, der König wird unruhiger.

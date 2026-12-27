@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://doxwme7f6k6td"
+
+[deps]
+
+files=["res://data/scars.slot.translation", "res://data/scars.koerperstelle.translation", "res://data/scars.achse.translation", "res://data/scars.achse.translation", "res://data/scars.hoehe.translation", "res://data/scars.winkel.translation", "res://data/scars.laenge.translation", "res://data/scars.neigung.translation"]
+
+source_file="res://data/scars.csv"
+dest_files=["res://data/scars.slot.translation", "res://data/scars.koerperstelle.translation", "res://data/scars.achse.translation", "res://data/scars.achse.translation", "res://data/scars.hoehe.translation", "res://data/scars.winkel.translation", "res://data/scars.laenge.translation", "res://data/scars.neigung.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -112,6 +112,11 @@ func has(id: String) -> bool:
 	return level_of(id) > 0
 
 
+## Alle gewählten Karten mit Stufe (für den Run-Log): {"max_hp": 2, ...}
+func get_picked() -> Dictionary:
+	return _levels.duplicate()
+
+
 ## Zieht "count" verschiedene Karten, die noch nicht ausgeschöpft sind:
 ## mindestens eine Werte-Karte und eine andere (Waffe oder Verhalten), der Rest nach Gewicht.
 ## Gibt es von einer Sorte keine mehr, füllen die anderen auf.

@@ -5,6 +5,8 @@ extends CanvasLayer
 ## Läuft auch weiter, wenn das Spiel pausiert ist (process_mode = Always).
 ## Später kommt hier die Narben-Ansicht dazu (M7).
 
+signal menu_requested
+
 @onready var _title: Label = %Title
 @onready var _fov_label: Label = %FovLabel
 @onready var _fov_slider: HSlider = %FovSlider
@@ -19,6 +21,8 @@ extends CanvasLayer
 @onready var _quit_button: Button = %QuitButton
 
 var _refresh_extra: Array[Callable] = []
+var _from_menu := false # als Einstellungen aus dem Hauptmenü geöffnet
+var _menu_button: Button
 
 
 func _ready() -> void:
@@ -34,6 +38,13 @@ func _ready() -> void:
 	_create_phase_buttons()
 	_create_extra_sliders()
 	_quit_button.text = Texts.t("pause_quit")
+	_menu_button = Button.new()
+	_menu_button.text = Texts.t("menu_button")
+	_menu_button.pressed.connect(func() -> void:
+		visible = false
+		menu_requested.emit())
+	_quit_button.get_parent().add_child(_menu_button)
+	_quit_button.get_parent().move_child(_menu_button, _quit_button.get_index())
 
 	_fov_slider.min_value = Balance.get_float("camera.fov_min")
 	_fov_slider.max_value = Balance.get_float("camera.fov_max")
@@ -55,6 +66,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Hat jemand anderes pausiert (z. B. der Todesbildschirm), bleibt das Menü zu.
 	if not visible and get_tree().paused:
 		return
+	if visible and _from_menu and event is InputEventKey and not event.is_action_pressed("pause"):
+		return
 	if event.is_action_pressed("pause"):
 		if visible:
 			close()
@@ -69,7 +82,13 @@ func _notification(what: int) -> void:
 		open()
 
 
-func open() -> void:
+## from_menu = nur Einstellungen (das Hauptmenü bleibt dahinter offen).
+func open(from_menu := false) -> void:
+	_from_menu = from_menu
+	_title.text = Texts.t("menu_settings" if from_menu else "pause_title")
+	_resume_button.text = Texts.t("menu_back" if from_menu else "pause_resume")
+	for part: Control in [_menu_button, _quit_button, _phase_label, _phase_buttons, _phase_hint]:
+		part.visible = not from_menu
 	# Regler zeigen immer die aktuellen Einstellungen, auch wenn sie anderswo geändert wurden.
 	_fov_slider.set_value_no_signal(Settings.fov)
 	_sensitivity_slider.set_value_no_signal(Settings.mouse_sensitivity)
@@ -85,6 +104,8 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+	if _from_menu:
+		return
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

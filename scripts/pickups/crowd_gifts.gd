@@ -77,6 +77,11 @@ func get_spots() -> Array[Vector3]:
 	return spots
 
 
+## Fliegt oder liegt gerade ein Geschenk?
+func has_landed() -> bool:
+	return not get_spots().is_empty()
+
+
 ## Für Tests: das zuletzt geworfene Geschenk.
 func get_latest() -> Drop:
 	var latest := _drops[0]

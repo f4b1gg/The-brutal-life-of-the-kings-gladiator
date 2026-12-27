@@ -23,6 +23,8 @@ var _pitch := 0.0 # Neigung hoch/runter (Bogenmaß)
 var _kick := Vector2.ZERO # Kamerastoß in Grad: x = nicken, y = rollen
 var _kick_speed := Vector2.ZERO
 var _fov_push := 0.0
+var _collapsing := false
+var _fallen := 0.0 # 0 = steht, 1 = liegt
 var _shiver_left := 0.0
 var _shiver_length := 1.0
 var _shiver_size := 0.0
@@ -51,6 +53,8 @@ func follow(target: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	if _collapsing:
+		_fallen = minf(1.0, _fallen + delta / 0.75)
 	_snap_to_target()
 	_update_kick(delta)
 
@@ -69,6 +73,16 @@ func push_fov(degrees: float) -> void:
 		_fov_push = clampf(_fov_push + degrees * Settings.shake, -8.0, 12.0)
 
 
+## Der Gladiator bricht zusammen: Die Kamera sinkt zu Boden und kippt auf die Seite.
+func collapse() -> void:
+	_collapsing = true
+
+
+func stand_up() -> void:
+	_collapsing = false
+	_fallen = 0.0
+
+
 ## Zittern in Grad (Brüllen, Stampfer), klingt über "seconds" aus.
 func shiver(seconds: float, degrees: float) -> void:
 	if Settings.extras:
@@ -82,7 +96,7 @@ func get_camera() -> Camera3D:
 
 
 func _update_kick(delta: float) -> void:
-	if _kick == Vector2.ZERO and _kick_speed == Vector2.ZERO and _fov_push == 0.0 and _shiver_left <= 0.0:
+	if _kick == Vector2.ZERO and _kick_speed == Vector2.ZERO and _fov_push == 0.0 and _shiver_left <= 0.0 and _fallen <= 0.0 and _camera.rotation == Vector3.ZERO:
 		return
 	# Feder: schnell raus, weich zurück. In kleinen Schritten, damit sie bei wenig FPS stabil bleibt.
 	var left := minf(delta, 0.1)
@@ -100,7 +114,8 @@ func _update_kick(delta: float) -> void:
 		var strength := _shiver_size * clampf(_shiver_left / _shiver_length, 0.0, 1.0)
 		var now := Time.get_ticks_msec() * 0.001
 		tremble = Vector2(sin(now * 71.0) + 0.6 * sin(now * 113.0), sin(now * 59.0 + 1.0)) * strength
-	_camera.rotation = Vector3(deg_to_rad(_kick.x + tremble.x), 0.0, deg_to_rad(_kick.y + tremble.y))
+	var drop := _fallen * _fallen * (3.0 - 2.0 * _fallen)
+	_camera.rotation = Vector3(deg_to_rad(_kick.x + tremble.x) + 0.2 * drop, 0.0, deg_to_rad(_kick.y + tremble.y) + 1.05 * drop)
 	_fov_push = move_toward(_fov_push, 0.0, delta * (8.0 + absf(_fov_push) * 6.0))
 	_camera.fov = Settings.fov + _fov_push
 
@@ -171,7 +186,7 @@ func get_aim_ray() -> Dictionary:
 func _snap_to_target() -> void:
 	if _target == null:
 		return
-	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * _eye_height
+	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * lerpf(_eye_height, 0.32, _fallen * _fallen)
 
 
 func _update_rotation() -> void:

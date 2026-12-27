@@ -226,7 +226,7 @@
   },
 
   "death": {
-    "restart_delay": 0.5
+    "fall_time": 1.7, "restart_delay": 0.5
   },
 
   "camera": {
@@ -258,14 +258,14 @@
     "crosshair_outline_color": "#000000a0",
     "bar_margin_px": 24.0,
     "bar_width_px": 320.0,
-    "hp_bar_height_px": 18.0,
+    "hp_bar_height_px": 20.0,
     "ult_bar_height_px": 10.0,
     "bar_spacing_px": 6.0,
     "hp_color": "#c0392b",
     "_ulti": "Ulti-Leiste unten links (Fabi 2026-12-09, vierte Runde, an der Stelle der alten Ausdauer-Leiste): füllt sich während der Abklingzeit (grau), bereit = gold mit Name und Taste.",
     "ult_ready_color": "#ffc21a",
     "ult_cooldown_color": "#6e6e6e",
-    "ult_font_size": 15,
+    "ult_font_size": 17,
     "ult_label_gap_px": 10.0,
     "bar_back_color": "#00000099",
     "favor": {
@@ -445,6 +445,16 @@
     "phase_by_wave": ["early", "early", "early", "mid", "mid", "mid", "late", "late"]
   },
 
+  "scars": {
+    "_hinweis": "Narben (KONZEPT §3 Hass und Narben): Jeder Tod ab Welle min_wave hinterlässt eine Narbe des Gegnertyps, der getötet hat. Pro Narbe damage_per_scar weniger Schaden von diesem Typ, höchstens max_per_type Narben pro Typ. Stellen am Körper in data/scars.csv, gespeichert in user://save.json.",
+    "damage_per_scar": 0.04, "max_per_type": 5, "min_wave": 3
+  },
+
+  "streak": {
+    "_hinweis": "Kill-Serie (Idee F-012: mehr Tempo). Jeder Kill hält die Serie window Sekunden am Leben (pro Stufe window_per_tier kürzer), ein Treffer kostet hit_penalty Sekunden. Ab diesen Kill-Zahlen (tiers) steigt die Stufe, pro Stufe tempo_per_tier schneller laufen und schlagen. Anzeige ab show_from Kills.",
+    "window": 3.6, "window_per_tier": 0.22, "hit_penalty": 0.5, "tiers": [8, 20, 40, 70, 120], "tempo_per_tier": 0.05, "show_from": 3
+  },
+
   "giant": {
     "_hinweis": "Der Riese des Königs (Endgegner nach der letzten Welle, scripts/enemies/giant_brain.gd). KONZEPT nennt 1500 HP bei 40-HP-Rekruten, hier an 100-HP-Rekruten angepasst. swing = goldener Keulenschwung (parierbar, betäubt ihn parry_stun Sekunden), stomp = roter Kreis um ihn, rock = Felswurf auf den Spieler ab min_distance Metern. Unter rage_below seines Lebens wird er wütend: rage_speed schneller, Pausen mal rage_pause, Ausholen von Stampfer und Wurf mal rage_windup, drei Felsen. adds = einzelne Rekruten während des Kampfs.",
     "hp": 6000.0, "radius": 1.15, "speed": 2.5, "turn_speed": 130.0, "stop_distance": 2.6, "pause": 0.75,
@@ -453,7 +463,7 @@
     "swing": { "windup": 1.0, "warn_time": 0.4, "recover": 0.9, "reach": 5.0, "arc_deg": 210.0, "damage": 24.0, "push": 4.0, "turn_speed": 80.0 },
     "stomp": { "windup": 1.25, "recover": 1.1, "radius": 5.2, "damage": 28.0, "push": 4.5, "chance": 0.38, "jump_height": 1.5 },
     "rock": { "windup": 1.1, "recover": 0.6, "flight": 0.85, "arc": 3.2, "radius": 2.3, "damage": 18.0, "push": 1.5, "min_distance": 8.0, "spread": 4.4 },
-    "adds_first": 9.0, "adds_interval": 2.6, "adds_max": 12
+    "victory_delay": 5.5, "adds_first": 9.0, "adds_interval": 2.6, "adds_max": 12
   },
 
   "xp": {
@@ -492,7 +502,7 @@
   "phases": {
     "_hinweis": "Test-Knöpfe im Pausenmenü (Fabi 2026-12-03): Wie fühlt sich das Spiel früh, in der Mitte und spät an? Die Phase folgt der Welle (waves.phase_by_wave), ein Klick auf eine Phase startet einen neuen Run bei der ersten Welle dieser Phase, mit start_level_ups Kartenwahlen (so viele Level-ups hätte man bis dahin ungefähr). Seit 2026-12-08 (Fabi) gibt die Phase keinen Spieler-Schaden mehr: Der Schaden wächst nur über die Karten. Den Gegner-Schaden pro Welle regelt waves.enemy_damage_by_wave. max_alive, spawn_interval, mage_chance und max_mages gelten nur für den alten endlosen Gegnerstrom (m1_stream). max_tokens = so viele Gegner dürfen gleichzeitig angreifen. Beim Spielstart gilt game_start (Fabi 2026-12-09: als Entwickler das Endgame testen, also late mit so vielen Kartenwahlen wie nach einem ganzen Run), die automatischen Checks starten mit default.",
     "default": "early",
-    "game_start": "late",
+    "game_start": "early",
     "order": ["early", "mid", "late"],
     "early": { "start_level_ups": 0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 5 },
     "mid": { "start_level_ups": 5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 6 },

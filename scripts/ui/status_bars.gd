@@ -93,6 +93,11 @@ func _draw() -> void:
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * Balance.get_float("hud.rage.danger_pulse_hz"))
 		hp_color = _hp_color.lerp(Balance.get_color("hud.rage.danger_color"), pulse)
 	_draw_bar(hp_rect, _health.current / _health.maximum, hp_color)
+	var hp_text := "%d / %d" % [ceili(_health.current), roundi(_health.maximum)]
+	var hp_width := ThemeDB.fallback_font.get_string_size(hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
+	var hp_pos := Vector2(hp_rect.end.x - hp_width - 8.0, hp_rect.end.y - 3.5)
+	draw_string_outline(ThemeDB.fallback_font, hp_pos, hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, 4, Color(0.0, 0.0, 0.0, 0.8))
+	draw_string(ThemeDB.fallback_font, hp_pos, hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 0.95, 0.88))
 	_draw_ult_bar(ult_rect)
 	if _rage == null:
 		return
@@ -186,5 +191,8 @@ func _danger() -> bool:
 
 
 func _draw_bar(rect: Rect2, fraction: float, color: Color) -> void:
+	draw_rect(rect.grow(2.0), Color(0.05, 0.03, 0.03, 0.8))
 	draw_rect(rect, _back_color)
-	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(fraction, 0.0, 1.0), rect.size.y)), color)
+	var filled := Rect2(rect.position, Vector2(rect.size.x * clampf(fraction, 0.0, 1.0), rect.size.y))
+	draw_rect(filled, color)
+	draw_rect(Rect2(filled.position, Vector2(filled.size.x, filled.size.y * 0.35)), Color(1.0, 1.0, 1.0, 0.16))

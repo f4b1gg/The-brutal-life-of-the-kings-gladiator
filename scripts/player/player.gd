@@ -23,6 +23,8 @@ extends CharacterBody3D
 @onready var favor: Favor = $Favor
 @onready var experience: Experience = $Experience
 @onready var upgrades: Upgrades = $Upgrades
+## Kill-Serie (Tempo-Bonus), per Code angehängt.
+var streak := Streak.new()
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 	_create_collision_shape()
 	camera_rig.follow(self)
+	add_child(streak)
 	_move_to_spawn()
 
 
@@ -62,6 +65,8 @@ func setup_combat(enemies: EnemyManager) -> void:
 	rage.upgrades = upgrades
 	favor.upgrades = upgrades
 	upgrades.setup(health)
+	streak.setup(enemies)
+	rage.streak = streak
 	sword.parried.connect(rage.on_parried)
 	sword.parried.connect(cooldowns.on_parried)
 
@@ -78,6 +83,8 @@ func reset_for_run() -> void:
 	health.reset()
 	cooldowns.reset()
 	rage.reset()
+	streak.reset()
+	camera_rig.stand_up()
 	curses.reset()
 	favor.reset()
 	sword.reset()
@@ -114,6 +121,13 @@ func knock_back(direction: Vector3, distance: float, stun := 0.0) -> void:
 	_knock_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_knock_left = distance
 	_stun_left = maxf(_stun_left, stun)
+
+
+## Tödlich getroffen: Der Blick kippt zur Seite, nichts reagiert mehr (bis zum nächsten Run).
+func collapse() -> void:
+	stop_dash()
+	_stun_left = 999.0
+	camera_rig.collapse()
 
 
 func is_stunned() -> bool:

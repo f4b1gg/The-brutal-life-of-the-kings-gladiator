@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://scripts/fx/combat_fx.gd" id="16_fx"]
 [ext_resource type="Script" path="res://scripts/audio/game_audio.gd" id="17_audio"]
 [ext_resource type="Script" path="res://scripts/enemies/boss_fight.gd" id="18_boss"]
+[ext_resource type="Script" path="res://scripts/run_stats.gd" id="19_stats"]
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="20_menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.36, 0.53, 0.78, 1)
@@ -90,10 +92,18 @@ script = ExtResource("16_fx")
 [node name="BossFight" type="Node" parent="."]
 script = ExtResource("18_boss")
 
+[node name="RunStats" type="Node" parent="."]
+script = ExtResource("19_stats")
+
 [node name="GameAudio" type="Node" parent="."]
 script = ExtResource("17_audio")
 
 [node name="HUD" parent="." instance=ExtResource("5_hud")]
+
+[node name="MainMenu" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 15
+script = ExtResource("20_menu")
 
 [node name="PauseMenu" parent="." instance=ExtResource("6_pause")]
 

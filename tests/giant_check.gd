@@ -124,6 +124,7 @@ func _check_body() -> void:
 
 func _check_death() -> void:
 	_brain.forced = -1
+	Settings.extras = true # der Siegesbildschirm kommt erst nach ein paar Sekunden
 	_manager.hit(PackedInt32Array([_index()]), _manager.get_boss_info()["health"] * _v("hp") - _v("hp") * 0.45, 0.0, PackedVector2Array([Vector2.ZERO]))
 	await _until(func() -> bool: return _brain.enraged, 5.0)
 	check("Unter der Hälfte wird er wütend", _brain.enraged and int(_events.get("enrage", 0)) == 1)

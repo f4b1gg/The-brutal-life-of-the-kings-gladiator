@@ -30,6 +30,8 @@ var state := State.READY
 var time_left := 0.0
 ## Für Tests und Anzeigen: so oft wurde Rage ausgelöst, so viel hat der letzte Rage geheilt.
 var activations := 0
+## Kill-Serie: gibt zusätzliches Tempo (setzt der Spieler).
+var streak: Streak
 var healed := 0.0
 ## So viele Sekunden haben Kills den laufenden (oder letzten) Rage verlängert (Karte Blood Frenzy).
 var extended := 0.0
@@ -69,7 +71,7 @@ func get_threshold() -> float:
 
 ## Schlag-Tempo als Faktor (1,3 = 30 % schneller). Zeiten werden durch diesen Wert geteilt.
 func attack_speed() -> float:
-	return Balance.get_float("rage.attack_speed") if is_active() else 1.0
+	return (Balance.get_float("rage.attack_speed") if is_active() else 1.0) * (streak.tempo() if streak != null else 1.0)
 
 
 ## So viel schneller laufen die Abklingzeiten im Rage (2 = doppelt so schnell).
@@ -106,7 +108,7 @@ func activate() -> bool:
 
 
 func move_factor() -> float:
-	return Balance.get_float("rage.move_factor") if is_active() else 1.0
+	return (Balance.get_float("rage.move_factor") if is_active() else 1.0) * (streak.tempo() if streak != null else 1.0)
 
 
 ## Das Schwert meldet jeden Treffer: "dealt" = tatsächlich abgezogene HP, "attack" = tap, cleave,
