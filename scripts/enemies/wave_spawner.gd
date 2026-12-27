@@ -76,6 +76,14 @@ func reset() -> void:
 	Settings.set_run_wave(0)
 
 
+## Endkampf: keine weiteren Wellen, die lebenden Gegner bleiben.
+func stop() -> void:
+	all_cleared = true
+	_jobs.clear()
+	if wave == 0:
+		wave = _wave_count
+
+
 func get_wave_count() -> int:
 	return _wave_count
 

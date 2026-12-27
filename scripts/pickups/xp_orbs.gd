@@ -18,6 +18,7 @@ const TYPE_KEYS := {
 	EnemyManager.Type.MAGE: "mage",
 	EnemyManager.Type.SHIELD: "shield",
 	EnemyManager.Type.SPEAR: "spear",
+	EnemyManager.Type.GIANT: "giant",
 }
 
 ## Für Tests: false = tote Gegner lassen keine Kugeln fallen (alte Checks ohne Level-ups).

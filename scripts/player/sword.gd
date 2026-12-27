@@ -536,8 +536,11 @@ func _try_counter() -> bool:
 	_start_swing(_anim("counter"), Balance.get_float("sword.counter.duration") / speed, Balance.get_float("sword.counter.hit_time") / speed, _hit_counter.bind(id))
 	_countering = true
 	var offset := _enemies.get_positions()[target] - _player_flat()
-	var contact := Balance.get_float("player.body_radius") + _enemies.get_radius() + Balance.get_float("steering.contact_gap")
-	var lunge := clampf(offset.length() - contact, 0.0, Balance.get_float("sword.counter.lunge_max"))
+	var contact := Balance.get_float("player.body_radius") + _enemies.get_radius(target) + Balance.get_float("steering.contact_gap")
+	var lunge_max := Balance.get_float("sword.counter.lunge_max")
+	if target == _enemies.get_boss_index():
+		lunge_max += EnemyManager.COUNTER_BONUS
+	var lunge := clampf(offset.length() - contact, 0.0, lunge_max)
 	if lunge > 0.05:
 		_player.start_dash(Vector3(offset.x, 0.0, offset.y), lunge, Balance.get_float("sword.counter.lunge_speed"))
 	return true

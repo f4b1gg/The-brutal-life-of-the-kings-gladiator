@@ -23,6 +23,9 @@ var _pitch := 0.0 # Neigung hoch/runter (Bogenmaß)
 var _kick := Vector2.ZERO # Kamerastoß in Grad: x = nicken, y = rollen
 var _kick_speed := Vector2.ZERO
 var _fov_push := 0.0
+var _shiver_left := 0.0
+var _shiver_length := 1.0
+var _shiver_size := 0.0
 
 
 func _ready() -> void:
@@ -66,12 +69,20 @@ func push_fov(degrees: float) -> void:
 		_fov_push = clampf(_fov_push + degrees * Settings.shake, -8.0, 12.0)
 
 
+## Zittern in Grad (Brüllen, Stampfer), klingt über "seconds" aus.
+func shiver(seconds: float, degrees: float) -> void:
+	if Settings.extras:
+		_shiver_left = maxf(_shiver_left, seconds)
+		_shiver_length = maxf(0.01, _shiver_left)
+		_shiver_size = degrees * Settings.shake * 0.45
+
+
 func get_camera() -> Camera3D:
 	return _camera
 
 
 func _update_kick(delta: float) -> void:
-	if _kick == Vector2.ZERO and _kick_speed == Vector2.ZERO and _fov_push == 0.0:
+	if _kick == Vector2.ZERO and _kick_speed == Vector2.ZERO and _fov_push == 0.0 and _shiver_left <= 0.0:
 		return
 	# Feder: schnell raus, weich zurück. In kleinen Schritten, damit sie bei wenig FPS stabil bleibt.
 	var left := minf(delta, 0.1)
@@ -83,7 +94,13 @@ func _update_kick(delta: float) -> void:
 	if _kick.length() < 0.001 and _kick_speed.length() < 0.001:
 		_kick = Vector2.ZERO
 		_kick_speed = Vector2.ZERO
-	_camera.rotation = Vector3(deg_to_rad(_kick.x), 0.0, deg_to_rad(_kick.y))
+	var tremble := Vector2.ZERO
+	if _shiver_left > 0.0:
+		_shiver_left -= delta
+		var strength := _shiver_size * clampf(_shiver_left / _shiver_length, 0.0, 1.0)
+		var now := Time.get_ticks_msec() * 0.001
+		tremble = Vector2(sin(now * 71.0) + 0.6 * sin(now * 113.0), sin(now * 59.0 + 1.0)) * strength
+	_camera.rotation = Vector3(deg_to_rad(_kick.x + tremble.x), 0.0, deg_to_rad(_kick.y + tremble.y))
 	_fov_push = move_toward(_fov_push, 0.0, delta * (8.0 + absf(_fov_push) * 6.0))
 	_camera.fov = Settings.fov + _fov_push
 

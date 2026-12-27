@@ -25,6 +25,9 @@ func _ready() -> void:
 	$XpOrbs.setup(_enemy_manager, _player)
 	$CrowdGifts.setup(_player, $Arena)
 	$EndlessSpawner.setup(_enemy_manager, $Arena)
+	$BossFight.setup(_enemy_manager, $WaveSpawner, $Arena)
+	$HUD/BossBar.setup(_enemy_manager)
+	$BossFight.started.connect(func() -> void: Sfx.play("horn_boss"))
 	_player.setup_combat(_enemy_manager)
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
@@ -65,6 +68,7 @@ func start_run() -> void:
 	_death_screen.close()
 	_enemy_manager.clear()
 	$WaveSpawner.reset()
+	$BossFight.reset()
 	$EndlessSpawner.reset()
 	$XpOrbs.clear()
 	$LevelUpScreen.reset()

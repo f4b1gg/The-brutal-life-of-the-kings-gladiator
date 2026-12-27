@@ -46,6 +46,8 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	add_child(_flash)
 	enemies.enemy_struck.connect(_on_struck)
 	enemies.attack_parried.connect(_on_parried)
+	enemies.boss_event.connect(_on_boss_event)
+	enemies.boss_died.connect(_on_boss_died)
 	enemies.player_hit.connect(_on_player_hit)
 	enemies.player_knocked.connect(func(_d: Vector3, _m: float, _s: float) -> void: player.camera_rig.kick(-4.0, 5.0))
 	player.sword.acted.connect(_on_acted)
@@ -118,6 +120,52 @@ func _on_player_hit(damage: float, _type: int, from: Vector3) -> void:
 	var side: float = _player.camera_rig.to_view_flat(from).normalized().x
 	_player.camera_rig.kick(-minf(3.0, 0.7 + damage * 0.1), side * minf(4.0, 1.0 + damage * 0.12))
 	_colosseum.cheer(-0.04)
+
+
+func _on_boss_event(kind: String, pos: Vector3) -> void:
+	var rig := _player.camera_rig
+	# Je näher er ist, desto mehr bebt es.
+	var near := clampf(1.0 - pos.distance_to(_player.global_position) / 26.0, 0.1, 1.0)
+	match kind:
+		"step":
+			rig.kick(-0.7 * near, randf_range(-0.4, 0.4) * near)
+			puff(pos, 5, 1.6)
+		"roar", "enrage":
+			rig.shiver(1.5, 1.3 * near)
+			ring_of_dust(pos, 5.0, 30)
+			_colosseum.cheer(0.6)
+			_colosseum.king.react(-0.6 if kind == "enrage" else 0.8)
+		"swing":
+			ring_of_dust(pos, 5.5, 18)
+		"stomp":
+			rig.kick(-6.0 * near, 2.0 * near)
+			rig.shiver(0.35, 1.0 * near)
+			ring_of_dust(pos, 9.0, 46)
+			ring_of_dust(pos, 5.0, 26)
+		"rock_hit":
+			rig.kick(-3.0 * near, randf_range(-1.5, 1.5) * near)
+			ring_of_dust(pos, 5.0, 26)
+			for k in 14:
+				var out := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+				_blood.emit_particle(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(2.0, 5.0)), pos + Vector3.UP * 0.3), out * 5.0 + Vector3.UP * randf_range(3.0, 7.0), Color(0.2, 0.17, 0.14), Color.WHITE, FLAGS)
+		"stagger":
+			sparks(pos + Vector3.UP * 2.6, (_player.global_position - pos).normalized(), 40, Color(1.0, 0.8, 0.4))
+			_colosseum.cheer(0.4)
+		"fall":
+			rig.kick(-7.0 * near, 3.0)
+			rig.shiver(0.6, 1.4 * near)
+			for k in 3:
+				ring_of_dust(pos + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-1.5, 1.5)), 6.0 + 2.0 * k, 34)
+
+
+## Der Riese fällt: eine halbe Sekunde Zeitlupe (KONZEPT Juice).
+func _on_boss_died(pos: Vector3) -> void:
+	_player.sword.hitstop(0.9, 0.18)
+	for k in 5:
+		blood(pos + Vector3.UP * (1.2 + 0.6 * k), Vector3(randf_range(-1.0, 1.0), 0.3, randf_range(-1.0, 1.0)), 40, 1.8)
+		stain(pos + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-1.5, 1.5)), 3.0)
+	_colosseum.cheer(1.0)
+	_colosseum.king.mood = King.Mood.BEATEN
 
 
 func _on_acted(kind: String) -> void:

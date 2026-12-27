@@ -74,7 +74,35 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 	gifts.landed.connect(func(pos: Vector3) -> void: Sfx.play_at("gift", pos, 0.0, 1.0, 0))
 	gifts.picked_up.connect(func() -> void: Sfx.play("gift", 0.0, 1.0, 1))
 	colosseum.gate_opened.connect(func(pos: Vector3) -> void: Sfx.play_at("gate", pos))
+	enemies.boss_event.connect(_on_boss_event)
+	enemies.boss_died.connect(func(pos: Vector3) -> void:
+		Sfx.play_at("giant_roar", pos + Vector3.UP * 3.0, 0.0, 0.8, 1)
+		Sfx.play("cheer_big"))
 	_last_position = player.global_position
+
+
+## Töne des Riesen. "started" heißt: Das Riesentor geht auf.
+func _on_boss_event(kind: String, pos: Vector3) -> void:
+	var head := pos + Vector3.UP * 3.5
+	match kind:
+		"step":
+			Sfx.play_at("giant_step", pos)
+		"roar", "enrage":
+			Sfx.play_at("giant_roar", head, 0.0, 1.0 if kind == "roar" else 1.08, 0)
+			Sfx.play("gasp")
+		"grunt":
+			Sfx.play_at("giant_grunt", head)
+		"swing", "throw":
+			Sfx.play_at("giant_swing", head)
+		"stomp":
+			Sfx.play_at("slam", pos, 6.0, 0.75)
+		"rock_hit":
+			Sfx.play_at("rock_hit", pos)
+		"stagger":
+			Sfx.play_at("giant_roar", head, -4.0, 1.1, 1)
+			_cheer(0.5)
+		"fall":
+			Sfx.play_at("giant_fall", pos)
 
 
 ## Neuer Run: Stimmung zurück auf Anfang.
@@ -114,7 +142,7 @@ func _update_music(delta: float, paused: bool) -> void:
 		if pos.distance_squared_to(here) < 64.0:
 			near += 1
 	_heat = move_toward(_heat, clampf(near / 6.0, 0.0, 1.0), delta * (0.5 if near > 0 else 0.12))
-	var boss: bool = _enemies.has_method("get_boss_index") and _enemies.call("get_boss_index") >= 0
+	var boss := _enemies.get_boss_index() >= 0
 	var goals := [0.9, 0.0 if paused else lerpf(0.0, 0.85, _heat), 0.0 if not boss else (0.35 if paused else 0.95)]
 	if boss:
 		goals[0] = 0.4

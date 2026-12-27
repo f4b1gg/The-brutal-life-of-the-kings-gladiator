@@ -407,7 +407,7 @@
     "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
     "spear_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 2.0, "thickness": 0.06,
       "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },
-    "pool_size": { "recruit": 150, "mage": 16, "shield": 40, "spear": 30 },
+    "pool_size": { "recruit": 170, "mage": 20, "shield": 48, "spear": 36, "giant": 1 },
     "_pool": "Mehr als max_alive, weil tote Gegner noch kurz umkippen, bevor ihr Modell zurück in den Pool geht.",
     "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 0.7, "sink_time": 0.5 },
     "knockback_speed": 12.0,
@@ -445,9 +445,20 @@
     "phase_by_wave": ["early", "early", "early", "mid", "mid", "mid", "late", "late"]
   },
 
+  "giant": {
+    "_hinweis": "Der Riese des Königs (Endgegner nach der letzten Welle, scripts/enemies/giant_brain.gd). KONZEPT nennt 1500 HP bei 40-HP-Rekruten, hier an 100-HP-Rekruten angepasst. swing = goldener Keulenschwung (parierbar, betäubt ihn parry_stun Sekunden), stomp = roter Kreis um ihn, rock = Felswurf auf den Spieler ab min_distance Metern. Unter rage_below seines Lebens wird er wütend: rage_speed schneller, Pausen mal rage_pause, Ausholen von Stampfer und Wurf mal rage_windup, drei Felsen. adds = einzelne Rekruten während des Kampfs.",
+    "hp": 6000.0, "radius": 1.15, "speed": 2.5, "turn_speed": 130.0, "stop_distance": 2.6, "pause": 0.75,
+    "enter_time": 3.4, "roar_time": 1.9, "gate_delay": 5.0, "parry_stun": 2.6,
+    "rage_below": 0.5, "rage_speed": 1.4, "rage_pause": 0.6, "rage_windup": 0.85,
+    "swing": { "windup": 1.0, "warn_time": 0.4, "recover": 0.9, "reach": 5.0, "arc_deg": 210.0, "damage": 24.0, "push": 4.0, "turn_speed": 80.0 },
+    "stomp": { "windup": 1.25, "recover": 1.1, "radius": 5.2, "damage": 28.0, "push": 4.5, "chance": 0.38, "jump_height": 1.5 },
+    "rock": { "windup": 1.1, "recover": 0.6, "flight": 0.85, "arc": 3.2, "radius": 2.3, "damage": 18.0, "push": 1.5, "min_distance": 8.0, "spread": 4.4 },
+    "adds_first": 9.0, "adds_interval": 2.6, "adds_max": 12
+  },
+
   "xp": {
     "_hinweis": "M5 (KONZEPT §3 Level-up): Tote Gegner lassen XP-Kugeln fallen (per_enemy). Kugeln im Sammelradius (pickup_radius, Karte \"Sammelradius\" +0,8 m pro Stufe) fliegen zum Spieler (fly_speed_start, beschleunigt mit fly_acceleration bis fly_speed_max) und zählen ab collect_distance. Ein Level-up kostet level_base + level_step × (Level − 1) XP. KONZEPT nennt 5 + 4 × (L − 1); mit 4 gäben alle 8 Wellen (588 XP) ca. 16 Level-ups, mit 6 sind es 13 (bis Welle 6: 10), passend zum Ziel 10–12 pro Run.",
-    "per_enemy": {"recruit": 1, "shield": 4, "spear": 3, "mage": 3},
+    "per_enemy": {"recruit": 1, "shield": 4, "spear": 3, "mage": 3, "giant": 0},
     "level_base": 5.0,
     "level_step": 8.0,
     "pickup_radius": 2.0,

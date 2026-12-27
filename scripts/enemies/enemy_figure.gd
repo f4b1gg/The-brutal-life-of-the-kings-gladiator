@@ -32,6 +32,11 @@ var _gold := 0.0
 var _hit_left := 0.0
 ## So weit hinter seinem Platz sieht man ihn noch (er läuft gerade aus dem Tor), nur Optik.
 var emerge := Vector3.ZERO
+## Tempo, bei dem die Schritte voll ausgreifen, und Schrittlänge (der Riese macht größere Schritte).
+var run_speed := 3.2
+## Wie stark der Körper beim goldenen Aufblitzen mitleuchtet (die Waffe leuchtet immer voll).
+var body_gold := 1.0
+var stride_factor := 1.0
 var _pose := Vector3.ZERO # Schulter, Ellbogen, Handgelenk (Bogenmaß)
 
 
@@ -112,8 +117,8 @@ func flash_hit() -> void:
 
 ## Jedes Bild: Schritte im Tempo des Gegners, Aufblitzen ausblenden.
 func animate(delta: float, speed: float) -> void:
-	_amount = move_toward(_amount, clampf(speed / 3.2, 0.0, 1.15), delta * 7.0)
-	_phase = fposmod(_phase + speed * STRIDE * delta / maxf(1.0, speed / 4.5), TAU)
+	_amount = move_toward(_amount, clampf(speed / run_speed, 0.0, 1.15), delta * 7.0)
+	_phase = fposmod(_phase + speed * STRIDE * stride_factor * delta / maxf(1.0, speed / 4.5), TAU)
 	_hit_left = maxf(0.0, _hit_left - delta)
 	_push()
 
@@ -131,7 +136,7 @@ func go_limp(progress: float, delta: float) -> void:
 func _push() -> void:
 	var white := _hit_left / HIT_FLASH_TIME
 	_body.set_instance_shader_parameter(&"gait", Vector4(_phase, _amount, _arms_up, _seed))
-	_body.set_instance_shader_parameter(&"look", Vector4(_gold, white, 0.0, 0.0))
+	_body.set_instance_shader_parameter(&"look", Vector4(_gold * body_gold, white, 0.0, 0.0))
 	if _arm != null:
 		_arm.rotation.x = _pose.x + sin(_phase + PI) * 0.22 * _amount
 		_weapon.set_instance_shader_parameter(&"look", Vector4(_gold, white, _pose.y, _pose.z))

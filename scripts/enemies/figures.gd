@@ -18,7 +18,7 @@ const BONE := "#d8cbb0"
 const ROYAL := "#6a3f78"
 const ROYAL_DARK := "#46305a"
 
-const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "mage": 2}
+const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "mage": 2, "giant": 1}
 const SHOULDER_HEIGHT := 1.36
 ## Punkt der Schulter, an der der Waffenarm hängt.
 const SHOULDER := Vector3(0.25, 1.36, 0.0)
@@ -43,6 +43,21 @@ static func body(kind: String, variant: int) -> ArrayMesh:
 ## Waffenarm: liegt ab der Schulter entlang -z, Ellbogen und Handgelenk beugt der Shader.
 static func weapon_arm(kind: String, variant: int) -> ArrayMesh:
 	return _cached("arm_%s_%d" % [kind, variant], func() -> ArrayMesh: return _build_arm(kind, variant))
+
+
+## Felsbrocken des Riesen (echte Größe in Metern).
+static func rock() -> ArrayMesh:
+	return _cached("rock", func() -> ArrayMesh:
+		var kit := MeshKit.new()
+		var stone := Color("#7d7468")
+		for lump: Array in [[Vector3.ZERO, Vector3(0.62, 0.55, 0.58)], [Vector3(0.22, 0.2, 0.1), Vector3(0.42, 0.38, 0.4)], [Vector3(-0.24, -0.12, -0.14), Vector3(0.4, 0.42, 0.36)]]:
+			kit.ball(lump[0], lump[1], stone, MeshKit.Part.BODY, 7, 4)
+			stone = stone.darkened(0.08)
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true
+		plain.roughness = 0.95
+		return kit.build(plain))
 
 
 ## Großer Schild des Schildträgers (eigenes Teil, die Checks fragen danach).
@@ -73,6 +88,8 @@ static func _build_body(kind: String, variant: int) -> ArrayMesh:
 			_spearman(kit, variant)
 		"mage":
 			_mage(kit, variant)
+		"giant":
+			_giant(kit)
 	return kit.build(material())
 
 
@@ -307,6 +324,64 @@ static func _mage(kit: MeshKit, variant: int) -> void:
 		kit.box(Vector3(0.0, 1.4, -0.19), Vector3(0.07, 0.07, 0.02), Color("#8fd0ff"), MeshKit.Part.GLOW, Basis(Vector3.BACK, PI * 0.25))
 
 
+## Der Riese (Maße wie ein Mensch, GiantFigure vergrößert ihn): massiger Körper, kleiner Kopf mit
+## eiserner Maske, Stachelschulter, gesprengte Ketten, Schurz in den Farben des Königs.
+static func _giant(kit: MeshKit) -> void:
+	var skin := Color("#a98468")
+	var iron := metal(DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		var part := MeshKit.Part.LEG_R if side > 0.0 else MeshKit.Part.LEG_L
+		var x := 0.17 * side
+		kit.limb(Vector3(x, 0.9, 0.0), Vector3(x * 1.1, 0.46, -0.01), 0.17, 0.12, skin.darkened(0.08), part, 8)
+		kit.limb(Vector3(x * 1.1, 0.46, -0.01), Vector3(x * 1.1, 0.07, 0.02), 0.125, 0.085, skin.darkened(0.12), part, 8)
+		kit.box(Vector3(x * 1.1, 0.045, -0.05), Vector3(0.18, 0.09, 0.33), Color(DARK_LEATHER), part)
+		kit.stack(Vector3(x * 1.1, 0.11, 0.015), [[0.0, 0.1, 0.105], [0.09, 0.105, 0.11]], 8, iron, part) # Fußfessel
+		for link in 3:
+			kit.box(Vector3(x * 1.1 + 0.12 * side, 0.12 - 0.035 * link, 0.05 + 0.03 * link), Vector3(0.022, 0.05, 0.035), iron, part)
+	# Rumpf: dicker Bauch, gewaltige Brust
+	kit.stack(Vector3.ZERO, [
+		[0.78, 0.22, 0.18], [0.92, 0.29, 0.25, -0.02], [1.06, 0.3, 0.27, -0.035], [1.2, 0.33, 0.25, -0.01], [1.36, 0.36, 0.22], [1.47, 0.25, 0.17], [1.53, 0.12, 0.11],
+	], 10, skin)
+	for side: float in [-1.0, 1.0]: # Brustmuskeln
+		kit.ball(Vector3(0.14 * side, 1.29, -0.17), Vector3(0.16, 0.1, 0.09), skin.lightened(0.05), MeshKit.Part.BODY, 8, 4)
+	for scar: Array in [[Vector3(-0.1, 1.12, -0.305), 0.6], [Vector3(0.13, 1.3, -0.262), -0.4], [Vector3(0.05, 1.0, -0.3), 1.1]]:
+		kit.box(scar[0], Vector3(0.018, 0.19, 0.02), Color("#7a4a40"), MeshKit.Part.BODY, Basis(Vector3.BACK, scar[1]))
+	# Gürtel, Fell und Schurz
+	kit.stack(Vector3.ZERO, [[0.82, 0.285, 0.245], [0.93, 0.3, 0.262, -0.01]], 10, Color(DARK_LEATHER))
+	kit.box(Vector3(0.0, 0.875, -0.265), Vector3(0.17, 0.15, 0.03), metal(BRONZE))
+	kit.box(Vector3(0.0, 0.875, -0.285), Vector3(0.07, 0.07, 0.02), Color(BONE), MeshKit.Part.BODY, Basis(Vector3.BACK, PI * 0.25))
+	kit.stack(Vector3.ZERO, [[0.56, 0.31, 0.27], [0.84, 0.27, 0.235]], 10, Color("#5a4a38"))
+	kit.box(Vector3(0.0, 0.62, -0.285), Vector3(0.2, 0.46, 0.018), Color(ROYAL), MeshKit.Part.CLOTH)
+	kit.box(Vector3(0.0, 0.62, 0.285), Vector3(0.24, 0.5, 0.018), Color(ROYAL_DARK), MeshKit.Part.CLOTH)
+	# Kette quer über die Brust
+	for link in 12:
+		var t := link / 11.0
+		var p := Vector3(lerpf(-0.3, 0.27, t), lerpf(1.44, 0.96, t), -0.19 - sin(t * PI) * 0.13)
+		kit.box(p, Vector3(0.05, 0.026, 0.03) if link % 2 == 0 else Vector3(0.05, 0.05, 0.018), iron.lightened(0.08), MeshKit.Part.BODY, Basis(Vector3.BACK, -0.7))
+	# Stachelschulter links, nackte Schulter rechts
+	kit.ball(Vector3(-0.4, 1.4, 0.0), Vector3(0.17, 0.15, 0.17), iron, MeshKit.Part.BODY, 9, 5)
+	for spike in 4:
+		var dir := Vector3(-0.75, 0.55, 0.0).rotated(Vector3.UP, -0.9 + 0.6 * spike).normalized()
+		kit.limb(Vector3(-0.4, 1.4, 0.0) + dir * 0.13, Vector3(-0.4, 1.4, 0.0) + dir * 0.32, 0.034, 0.003, metal(IRON), MeshKit.Part.BODY, 5)
+	kit.ball(Vector3(0.38, 1.38, 0.0), Vector3(0.145, 0.14, 0.15), skin, MeshKit.Part.BODY, 8, 5)
+	# Linker Arm
+	kit.limb(Vector3(-0.41, 1.36, 0.0), Vector3(-0.46, 1.05, 0.015), 0.115, 0.095, skin, MeshKit.Part.ARM_L, 8)
+	kit.limb(Vector3(-0.46, 1.05, 0.015), Vector3(-0.44, 0.76, -0.1), 0.1, 0.075, skin.darkened(0.05), MeshKit.Part.ARM_L, 8)
+	kit.stack(Vector3(-0.443, 0.78, -0.09), [[0.0, 0.09, 0.09], [0.08, 0.095, 0.095]], 8, iron, MeshKit.Part.ARM_L)
+	kit.ball(Vector3(-0.435, 0.69, -0.12), Vector3(0.085, 0.095, 0.09), skin, MeshKit.Part.ARM_L, 7, 5)
+	# Kopf: Eisenmaske mit Hörnern und glühenden Augen
+	kit.limb(Vector3(0.0, 1.45, 0.0), Vector3(0.0, 1.58, -0.02), 0.115, 0.1, skin.darkened(0.1), MeshKit.Part.BODY, 8)
+	kit.stack(Vector3(0.0, 1.66, -0.03), [[-0.13, 0.06, 0.07, -0.03], [-0.07, 0.1, 0.11, -0.012], [0.03, 0.112, 0.125], [0.1, 0.095, 0.11], [0.15, 0.04, 0.05]], 9, skin)
+	kit.stack(Vector3(0.0, 1.66, -0.035), [[-0.03, 0.12, 0.135], [0.06, 0.124, 0.138], [0.13, 0.09, 0.105], [0.17, 0.03, 0.04]], 9, iron)
+	kit.box(Vector3(0.0, 1.6, -0.155), Vector3(0.15, 0.14, 0.05), iron.darkened(0.2))
+	for bar in 4:
+		kit.box(Vector3(-0.048 + 0.032 * bar, 1.57, -0.183), Vector3(0.012, 0.07, 0.01), Color("#0e0b0a"))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.042 * side, 1.655, -0.18), Vector3(0.04, 0.018, 0.012), Color("#ff6a2a"), MeshKit.Part.GLOW)
+		kit.limb(Vector3(0.1 * side, 1.72, -0.03), Vector3(0.21 * side, 1.79, -0.04), 0.038, 0.028, Color(BONE), MeshKit.Part.BODY, 6)
+		kit.limb(Vector3(0.21 * side, 1.79, -0.04), Vector3(0.24 * side, 1.93, -0.07), 0.028, 0.004, Color(BONE).darkened(0.1), MeshKit.Part.BODY, 6)
+
+
 # --- Waffen ---
 
 static func _build_arm(kind: String, variant: int) -> ArrayMesh:
@@ -327,6 +402,8 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			skin = Color(SKIN[1 + variant])
 			upper = metal(DARK_IRON)
 			lower = Color(LEATHER)
+		"giant":
+			return _build_giant_arm(kit)
 	kit.limb(Vector3.ZERO, Vector3(0.0, 0.0, -0.3), 0.064, 0.052, upper, arm)
 	kit.limb(Vector3(0.0, 0.0, -0.302), Vector3(0.0, 0.0, -0.55), 0.056, 0.042, lower, arm)
 	kit.ball(Vector3(0.0, 0.0, -0.59), Vector3(0.045, 0.05, 0.05), skin, arm, 6, 4)
@@ -352,6 +429,28 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			kit.ball(Vector3(0.0, 0.0, -0.49), Vector3(0.032, 0.032, 0.032), metal(BRONZE), tool, 6, 4)
 			kit.box(Vector3(0.0, 0.0, -0.685), Vector3(0.035, 0.17, 0.035), metal(BRONZE), tool)
 			kit.blade(Vector3(0.0, 0.0, -0.69), Vector3(0.0, 0.0, -1.32), Vector3(0.0, 0.075, 0.0), 0.028, metal("#b9bec5"), tool)
+	return kit.build(material())
+
+
+## Rechter Arm des Riesen mit Baumstamm-Keule (Eisenringe und Stacheln).
+static func _build_giant_arm(kit: MeshKit) -> ArrayMesh:
+	var arm := MeshKit.Part.WEAPON_ARM
+	var tool := MeshKit.Part.WEAPON
+	var skin := Color("#a98468")
+	kit.limb(Vector3.ZERO, Vector3(0.0, 0.0, -0.3), 0.115, 0.1, skin, arm, 8)
+	kit.limb(Vector3(0.0, 0.0, -0.302), Vector3(0.0, 0.0, -0.56), 0.102, 0.08, skin.darkened(0.05), arm, 8)
+	kit.stack(Vector3(0.0, 0.0, -0.44), [[0.0, 0.1, 0.1], [0.09, 0.094, 0.094]], 8, metal(DARK_IRON), arm, Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP))
+	kit.ball(Vector3(0.0, 0.0, -0.61), Vector3(0.085, 0.085, 0.095), skin, arm, 7, 5)
+	kit.limb(Vector3(0.0, 0.0, -0.42), Vector3(0.0, 0.0, -1.0), 0.042, 0.06, Color("#5b4128"), tool, 8)
+	kit.limb(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, -1.72), 0.07, 0.15, Color("#6a4c2f"), tool, 9)
+	kit.limb(Vector3(0.0, 0.0, -1.72), Vector3(0.0, 0.0, -1.8), 0.15, 0.09, Color("#4c3521"), tool, 9)
+	for ring in 3:
+		var z := -1.12 - 0.23 * ring
+		var r := lerpf(0.07, 0.15, (-z - 1.0) / 0.72) + 0.012
+		kit.limb(Vector3(0.0, 0.0, z), Vector3(0.0, 0.0, z - 0.055), r, r, metal(DARK_IRON), tool, 9)
+		for s in 6:
+			var dir := Vector3(cos(TAU * s / 6.0 + ring), sin(TAU * s / 6.0 + ring), 0.0)
+			kit.limb(Vector3(0.0, 0.0, z - 0.03) + dir * r * 0.9, Vector3(0.0, 0.0, z - 0.03) + dir * (r + 0.1), 0.026, 0.002, metal(IRON), tool, 5)
 	return kit.build(material())
 
 

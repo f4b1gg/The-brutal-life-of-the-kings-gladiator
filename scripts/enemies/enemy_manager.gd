@@ -46,7 +46,7 @@ extends Node3D
 ## Rekrut. Bereite Speerkämpfer nah beieinander stürmen gemeinsam (Phalanx, gleiche Gruppe in _groups):
 ## Eine Parade stoppt alle, ein Treffer zählt nur einmal.
 
-enum Type { RECRUIT, MAGE, SHIELD, SPEAR }
+enum Type { RECRUIT, MAGE, SHIELD, SPEAR, GIANT }
 enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING }
 ## Segen der Magier auf Rekruten. NONE = kein Segen.
 ## SPRINT (Fabi 2026-12-09) gibt es nur aus der Ferne (Fernzauber), nicht als zufälligen Segen im Nahkampf.
@@ -73,6 +73,10 @@ signal player_knocked(direction: Vector3, distance: float, stun: float)
 signal enemy_struck(world_pos: Vector3, direction: Vector3, type: int, killed: bool, blocked: bool)
 ## Ein Gegner hat zugeschlagen, egal ob er trifft (für Töne).
 signal enemy_swung(world_pos: Vector3, type: int)
+## Der Riese tut etwas (für Effekte und Töne): "step", "roar", "enrage", "grunt", "swing", "stomp", "throw",
+## "rock_hit", "stagger", "fall".
+signal boss_event(kind: String, world_pos: Vector3)
+signal boss_died(world_pos: Vector3)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -242,6 +246,10 @@ var _ward_material: StandardMaterial3D
 var _bless_material: StandardMaterial3D
 var _curse_material: StandardMaterial3D
 var _ring_material: StandardMaterial3D
+## Gehirn des Riesen (Endgegner), wird beim ersten Mal gebaut.
+var _giant: GiantBrain
+const COUNTER_BONUS := 2.0 # so viele Meter weiter reicht der Konter (und sein Ausfallschritt) beim Riesen
+var _giant_extra := 0.0 # so viel dicker als ein normaler Gegner ist der Riese (Meter)
 
 
 func _ready() -> void:
@@ -268,6 +276,9 @@ func _ready() -> void:
 	_max_hp[Type.MAGE] = Balance.get_float("enemies.mage.hp")
 	_max_hp[Type.SHIELD] = Balance.get_float("enemies.shield.hp")
 	_max_hp[Type.SPEAR] = Balance.get_float("enemies.spear.hp")
+	_max_hp[Type.GIANT] = Balance.get_float("giant.hp")
+	_speeds[Type.GIANT] = Balance.get_float("giant.speed")
+	_giant_extra = Balance.get_float("giant.radius") - _radius
 	_knockback_speed = Balance.get_float("enemies.knockback_speed")
 	_hit_height = Balance.get_float("enemies.hit_height")
 	_damages[Type.RECRUIT] = Balance.get_float("enemies.recruit.damage")
@@ -371,6 +382,8 @@ func set_combat(p_defender: Object, p_view: CameraRig) -> void:
 func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector3.ZERO) -> int:
 	var free: Array = _pool[type]
 	if free.is_empty():
+		_recycle_dead(type)
+	if free.is_empty():
 		push_warning("Gegner-Pool leer für Typ %d. Pool-Größe in balance.json erhöhen." % type)
 		return 0
 	var visual: EnemyFigure = free.pop_back()
@@ -425,6 +438,10 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector
 	_wards.append(0.0)
 	_ward_hits.append(0)
 	_ward_nodes.append(visual.get_node_or_null("Ward"))
+	if type == Type.GIANT:
+		if _giant == null:
+			_giant = GiantBrain.new(self)
+		_giant.begin(_ids.size() - 1)
 	return _ids[_ids.size() - 1]
 
 
@@ -433,6 +450,8 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector
 ## diese Richtung um und sinkt in den Boden (siehe _update_dying).
 func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	var visual := _visuals[index]
+	if _types[index] == Type.GIANT:
+		_giant.end()
 	if fall_direction == Vector2.ZERO:
 		_return_to_pool(visual, _types[index])
 	else:
@@ -533,8 +552,51 @@ func get_types() -> PackedInt32Array:
 	return _types
 
 
-func get_radius() -> float:
-	return _radius
+func get_radius(index := -1) -> float:
+	return _radius + (_extra(index) if index >= 0 else 0.0)
+
+
+## So viel dicker als ein normaler Gegner ist dieser hier (nur der Riese).
+func _extra(i: int) -> float:
+	return _giant_extra if _types[i] == Type.GIANT else 0.0
+
+
+## Winkel zwischen Blick und Gegner. Ein breiter Körper zählt schon, wenn nur sein Rand im Bogen steht.
+func _angle_to(i: int, forward: Vector2, offset: Vector2) -> float:
+	var angle := absf(forward.angle_to(offset))
+	if _types[i] == Type.GIANT:
+		angle = maxf(0.0, angle - atan2(_giant_extra + _radius, maxf(0.1, offset.length())))
+	return angle
+
+
+## Index des Riesen, -1 = keiner da.
+func get_boss_index() -> int:
+	return _types.find(Type.GIANT)
+
+
+## {} = kein Riese da, sonst {"health": 0..1, "enraged": bool, "index": int}.
+func get_boss_info() -> Dictionary:
+	var index := get_boss_index()
+	if index < 0:
+		return {}
+	return {"health": maxf(0.0, _healths[index]) / float(_max_hp[Type.GIANT]), "enraged": _giant.enraged, "index": index}
+
+
+## Der Riese ist tot: Alle anderen geben auf und sinken zu Boden (zählen nicht als Kills).
+func rout() -> void:
+	for i in range(_positions.size() - 1, -1, -1):
+		if _types[i] != Type.GIANT:
+			despawn(i, Vector2.RIGHT.rotated(randf() * TAU))
+
+
+## Pool leer: das Modell des ältesten Toten dieser Art wieder benutzen.
+func _recycle_dead(type: int) -> void:
+	for k in _dying.size():
+		if _dying[k]["type"] == type:
+			var visual: EnemyFigure = _dying[k]["visual"]
+			_dying.remove_at(k)
+			_return_to_pool(visual, type)
+			return
 
 
 func get_healths() -> PackedFloat32Array:
@@ -588,6 +650,9 @@ func get_threats() -> Array[Dictionary]:
 			"parryable": true, # Rekruten, Schildträger und Speerkämpfer sind parierbar.
 			"time_left": time_left,
 		})
+	var boss := get_boss_index()
+	if boss >= 0 and not _giant.get_threat(boss).is_empty():
+		threats.append(_giant.get_threat(boss))
 	return threats
 
 
@@ -680,9 +745,10 @@ func find_best_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg
 	var best_angle := deg_to_rad(arc_deg) * 0.5
 	for i in _positions.size():
 		var offset := _positions[i] - center
-		if offset.length_squared() > reach * reach:
+		var far := reach + _extra(i)
+		if offset.length_squared() > far * far:
 			continue
-		var angle := absf(forward.angle_to(offset))
+		var angle := _angle_to(i, forward, offset)
 		if angle <= best_angle:
 			best_angle = angle
 			best = i
@@ -699,7 +765,10 @@ func find_stunned_in_front(center: Vector2, forward: Vector2, reach: float, arc_
 			continue
 		var offset := _positions[i] - center
 		var distance_sq := offset.length_squared()
-		if distance_sq <= best_sq and absf(forward.angle_to(offset)) <= half_arc:
+		if _types[i] == Type.GIANT:
+			# Seine Keule reicht weit, darum darf auch der Konter von weiter weg kommen.
+			distance_sq = pow(maxf(0.0, offset.length() - _giant_extra - COUNTER_BONUS), 2.0)
+		if distance_sq <= best_sq and _angle_to(i, forward, offset) <= half_arc:
 			best_sq = distance_sq
 			best = i
 	return best
@@ -711,7 +780,8 @@ func find_in_arc(center: Vector2, forward: Vector2, radius: float, arc_deg: floa
 	var half_arc := deg_to_rad(arc_deg) * 0.5
 	for i in _positions.size():
 		var offset := _positions[i] - center
-		if offset.length_squared() <= radius * radius and absf(forward.angle_to(offset)) <= half_arc:
+		var far := radius + _extra(i)
+		if offset.length_squared() <= far * far and _angle_to(i, forward, offset) <= half_arc:
 			found.append(i)
 	return found
 
@@ -721,7 +791,8 @@ func find_in_circle(center: Vector2, radius: float) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	var limit := radius + _radius
 	for i in _positions.size():
-		if _positions[i].distance_squared_to(center) <= limit * limit:
+		var far := limit + _extra(i)
+		if _positions[i].distance_squared_to(center) <= far * far:
 			found.append(i)
 	return found
 
@@ -732,7 +803,8 @@ func find_near_segment(a: Vector2, b: Vector2, width: float) -> PackedInt32Array
 	var limit := width + _radius
 	for i in _positions.size():
 		var closest := Geometry2D.get_closest_point_to_segment(_positions[i], a, b)
-		if _positions[i].distance_squared_to(closest) <= limit * limit:
+		var far := limit + _extra(i)
+		if _positions[i].distance_squared_to(closest) <= far * far:
 			found.append(i)
 	return found
 
@@ -750,7 +822,8 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 	for i in _positions.size():
 		var f := o - _positions[i]
 		var b := 2.0 * f.dot(d)
-		var c := f.length_squared() - _radius * _radius
+		var body := _radius + _extra(i)
+		var c := f.length_squared() - body * body
 		var discriminant := b * b - 4.0 * a * c
 		if discriminant < 0.0:
 			continue
@@ -758,7 +831,7 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 		if t < 0.0:
 			continue
 		var y := origin.y + direction.y * t
-		if t < best_distance and y >= 0.0 and y <= _hit_height:
+		if t < best_distance and y >= 0.0 and y <= (_hit_height if _types[i] != Type.GIANT else 4.8):
 			best_distance = t
 			best = i
 	if best < 0:
@@ -820,8 +893,12 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 	dead.sort()
 	for k in range(dead.size() - 1, -1, -1):
 		var i := dead[k]
-		enemy_killed.emit(_types[i], Vector3(_positions[i].x, 0.0, _positions[i].y))
+		var died_at := Vector3(_positions[i].x, 0.0, _positions[i].y)
+		var was_boss := _types[i] == Type.GIANT
+		enemy_killed.emit(_types[i], died_at)
 		despawn(i, fall_directions[i])
+		if was_boss:
+			boss_died.emit.call_deferred(died_at) # erst wenn dieser Treffer fertig gerechnet ist
 	return dead.size()
 
 
@@ -837,6 +914,8 @@ func is_shield_facing(index: int, from: Vector2) -> bool:
 
 ## Rückstoß auf den Schildträger wirkt nur zur Hälfte.
 func _push_factor(i: int) -> float:
+	if _types[i] == Type.GIANT:
+		return 0.0
 	return _shield_push_factor if _types[i] == Type.SHIELD else 1.0
 
 
@@ -872,7 +951,7 @@ func _start_dying(visual: EnemyFigure, type: int, fall_direction: Vector2) -> vo
 		"type": type,
 		"time": 0.0,
 		"from": visual.position,
-		"basis": Basis(Vector3.UP, visual.rotation.y),
+		"basis": Basis(Vector3.UP, visual.rotation.y).scaled(visual.scale),
 		"dir": dir,
 		# Um diese waagerechte Achse an den Füßen kippt er, sodass der Kopf in Richtung "dir" fällt.
 		"axis": Vector3.UP.cross(dir).normalized(),
@@ -887,8 +966,14 @@ func _update_dying(delta: float) -> void:
 		entry["time"] += delta
 		var time: float = entry["time"]
 		var visual: EnemyFigure = entry["visual"]
-		var fall := clampf(time / _death_fall, 0.0, 1.0)
-		var sink := clampf((time - _death_fall - _death_lie) / _death_sink, 0.0, 1.0)
+		var giant: bool = entry["type"] == Type.GIANT
+		var fall_time := _death_fall if not giant else 1.25
+		var fall := clampf(time / fall_time, 0.0, 1.0)
+		# Der Riese bleibt liegen, bis ein neuer Run beginnt.
+		var sink := clampf((time - _death_fall - _death_lie) / _death_sink, 0.0, 1.0) if not giant else 0.0
+		if giant and fall >= 1.0 and not entry.has("down"):
+			entry["down"] = true
+			boss_event.emit("fall", visual.position + entry["dir"] * 2.0)
 		# Er behält seine Blickrichtung und kippt dabei um.
 		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5) * (entry["basis"] as Basis)
 		visual.go_limp(fall, delta)
@@ -940,6 +1025,8 @@ func _update(delta: float) -> void:
 
 	var knockback_step := minf(1.0, _knockback_speed * delta)
 	for i in _positions.size():
+		if _types[i] == Type.GIANT:
+			continue # läuft und schlägt nach eigenen Regeln (GiantBrain)
 		if _knockbacks[i].length_squared() > 0.0001:
 			# Rückstoß: In jedem Takt einen Teil der restlichen Strecke fliegen. Solange taumelt er.
 			var step := _knockbacks[i] * knockback_step
@@ -960,10 +1047,18 @@ func _update(delta: float) -> void:
 	_update_spears(delta, player_pos)
 	_update_mages(delta, player_pos)
 	_update_buffs(delta)
+	var boss := get_boss_index()
+	if boss >= 0:
+		_giant.update(boss, delta, player_pos)
 
 	for _iteration in _push_iterations:
 		_resolve_enemy_overlaps()
 	for i in _positions.size():
+		if _types[i] == Type.GIANT:
+			_positions[i] = _resolve_giant(_positions[i])
+			continue
+		if boss >= 0:
+			_positions[i] = _push_out_of_circle(_positions[i], _positions[boss], _radius * 2.0 + _giant_extra)
 		_positions[i] = _resolve_static(_positions[i], player_pos)
 		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y) + _visuals[i].step_emerge(delta)
 		_update_pose(i, player_pos, delta)
@@ -977,6 +1072,8 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 	var candidates: Array[int] = []
 	var start_sq := _start_range * _start_range
 	for i in _positions.size():
+		if _types[i] == Type.GIANT and _attack_states[i] != AttackState.STUNNED:
+			continue
 		match _attack_states[i]:
 			AttackState.WINDUP:
 				tokens_used += 1
@@ -1102,7 +1199,7 @@ func _stun(i: int, seconds: float, player_pos: Vector2) -> void:
 ## Betäubt Gegner i für "seconds" (Schildansturm). Ein Ansturm des Speerkämpfers endet dabei, ein
 ## Zauber bricht ab. Er taumelt ein kleines Stück von "from" weg (wie nach einer Parade).
 func stun(i: int, seconds: float, from: Vector2) -> void:
-	if i < 0 or i >= _positions.size() or seconds <= 0.0:
+	if i < 0 or i >= _positions.size() or seconds <= 0.0 or _types[i] == Type.GIANT:
 		return
 	if _attack_states[i] == AttackState.CHARGING or _attack_states[i] == AttackState.CHARGE_WINDUP:
 		_finish_charge(i)
@@ -1114,7 +1211,7 @@ func stun(i: int, seconds: float, from: Vector2) -> void:
 ## Setzt Gegner i genau an "pos" (der Schild-Bulldozer schiebt ihn vor sich her): kein Rückstoß,
 ## kein eigenes Laufen in diesem Takt.
 func carry(i: int, pos: Vector2) -> void:
-	if i < 0 or i >= _positions.size():
+	if i < 0 or i >= _positions.size() or _types[i] == Type.GIANT:
 		return
 	_positions[i] = pos
 	_knockbacks[i] = Vector2.ZERO
@@ -1127,7 +1224,7 @@ func pull(center: Vector2, radius: float, step: float, min_distance: float) -> v
 	for i in _positions.size():
 		var offset := center - _positions[i]
 		var distance := offset.length()
-		if distance > radius or distance <= min_distance:
+		if distance > radius or distance <= min_distance or _types[i] == Type.GIANT:
 			continue
 		_positions[i] += offset / distance * minf(step, distance - min_distance)
 
@@ -1142,6 +1239,8 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> int:
 		if away.length_squared() > radius * radius:
 			continue
 		count += 1
+		if _types[i] == Type.GIANT:
+			continue # den Riesen beeindruckt kein Schrei
 		var still_stunned := _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0
 		var direction := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		_knockbacks[i] += direction * push * _push_factor(i)
@@ -1750,7 +1849,7 @@ func _resolve_enemy_overlaps() -> void:
 	var min_distance := _radius * 2.0
 	var min_sq := min_distance * min_distance
 	for i in _positions.size():
-		if _attack_states[i] == AttackState.CHARGING:
+		if _attack_states[i] == AttackState.CHARGING or _types[i] == Type.GIANT:
 			continue
 		var cell := _cell_of(_positions[i])
 		for dx in range(-1, 2):
@@ -1759,7 +1858,7 @@ func _resolve_enemy_overlaps() -> void:
 				if members == null:
 					continue
 				for j: int in members:
-					if j <= i or _attack_states[j] == AttackState.CHARGING:
+					if j <= i or _attack_states[j] == AttackState.CHARGING or _types[j] == Type.GIANT:
 						continue
 					var offset := _positions[i] - _positions[j]
 					var distance_sq := offset.length_squared()
@@ -1776,6 +1875,15 @@ func _resolve_enemy_overlaps() -> void:
 ## Spieler, Säulen und Mauer: Gegner werden aus ihnen herausgeschoben.
 func _resolve_static(pos: Vector2, player_pos: Vector2) -> Vector2:
 	return _resolve_walls(_push_out_of_circle(pos, player_pos, _player_radius + _radius))
+
+
+## Der Riese: Säulen und Mauer mit seinem dickeren Körper. Vom Spieler lässt er sich nicht schieben.
+func _resolve_giant(pos: Vector2) -> Vector2:
+	for k in _pillar_centers.size():
+		pos = _push_out_of_circle(pos, _pillar_centers[k], _pillar_radii[k] + _giant_extra)
+	var half := _wall_half_size - Vector2.ONE * _giant_extra
+	var ellipse := pow(pos.x / half.x, 2.0) + pow(pos.y / half.y, 2.0)
+	return pos / sqrt(ellipse) if ellipse > 1.0 else pos
 
 
 ## Säulen und Mauer (ohne Spieler).
@@ -1839,12 +1947,12 @@ func _create_pool() -> void:
 	ring_mesh.inner_radius = _radius + Balance.get_float("look.buff_ring_gap")
 	ring_mesh.outer_radius = ring_mesh.inner_radius + Balance.get_float("look.buff_ring_thickness")
 
-	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear"}
+	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear", Type.GIANT: "giant"}
 	for type: int in setup_per_type:
 		var kind: String = setup_per_type[type]
 		_pool[type] = []
 		for n in Balance.get_int("enemies.pool_size." + kind):
-			var root := EnemyFigure.new()
+			var root: EnemyFigure = GiantFigure.new() if type == Type.GIANT else EnemyFigure.new()
 			root.name = "%s%d" % [kind.capitalize(), n]
 			root.visible = false
 			add_child(root)
@@ -1886,6 +1994,8 @@ func _create_pool() -> void:
 			# Der Shader dreht und vergrößert die Leiste. Ohne Rand würde Godot sie am Bildrand zu früh ausblenden.
 			bar.extra_cull_margin = 3.0
 			bar.position.y = bar_height
+			if type == Type.GIANT:
+				bar.layers = 0 # seine Leiste steht oben am Bildschirm (BossBar)
 			bar.visible = false
 			root.add_child(bar)
 			_pool[type].append(root)

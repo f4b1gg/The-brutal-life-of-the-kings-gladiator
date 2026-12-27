@@ -24,6 +24,7 @@ func load_main(spawner_enabled: bool = true, invulnerable: bool = false, favor: 
 	add_child(main)
 	main.get_node("WaveSpawner").enabled = spawner_enabled
 	main.get_node("EndlessSpawner").enabled = false
+	main.get_node("BossFight").enabled = false # Endkampf nur in tests/giant_check.tscn
 	main.get_node("Player/Health").invulnerable = invulnerable
 	main.get_node("Player/Favor").enabled = favor
 	main.get_node("XpOrbs").enabled = leveling

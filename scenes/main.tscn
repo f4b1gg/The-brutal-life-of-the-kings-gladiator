@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scripts/arena/day_cycle.gd" id="15_day"]
 [ext_resource type="Script" path="res://scripts/fx/combat_fx.gd" id="16_fx"]
 [ext_resource type="Script" path="res://scripts/audio/game_audio.gd" id="17_audio"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_fight.gd" id="18_boss"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.36, 0.53, 0.78, 1)
@@ -85,6 +86,9 @@ script = ExtResource("14_gifts")
 
 [node name="CombatFx" type="Node3D" parent="."]
 script = ExtResource("16_fx")
+
+[node name="BossFight" type="Node" parent="."]
+script = ExtResource("18_boss")
 
 [node name="GameAudio" type="Node" parent="."]
 script = ExtResource("17_audio")

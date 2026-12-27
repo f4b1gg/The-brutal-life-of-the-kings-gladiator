@@ -278,7 +278,7 @@ func physics(delta: float) -> void:
 func _start_pull(index: int) -> void:
 	var enemies := _sword._enemies
 	var offset := enemies.get_positions()[index] - _sword._player_flat()
-	var contact := Balance.get_float("player.body_radius") + enemies.get_radius() + Balance.get_float("steering.contact_gap")
+	var contact := Balance.get_float("player.body_radius") + enemies.get_radius(index) + Balance.get_float("steering.contact_gap")
 	_pull_from = _sword._player_flat()
 	var distance := maxf(0.0, offset.length() - contact)
 	if distance > 0.05:
