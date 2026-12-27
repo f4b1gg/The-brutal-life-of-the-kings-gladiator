@@ -189,6 +189,7 @@
 | 2026-12-27 | (Experiment, T) **Landet es neben Mauer oder Säule, weicht es so wenig wie möglich zur Seite aus** | Es darf nie in der Mauer oder hinter einer Säule liegen. Dann kann es außerhalb des Bilds landen, dafür gibt es den Pfeil | Näher am Spieler landen (läge sofort unter den Füßen) |
 | 2026-12-27 | (Experiment, T) **Dünne grüne Lichtsäule und kleiner grüner Pfeil** für Geschenke | Mit bis zu 90 Gegnern und 8 s Zeit findet man es sonst nicht. Die Säule beginnt erst über dem Geschenk, damit sie kein goldenes Aufblitzen verdeckt. Grün wie die Wirkungs-Zeile, Gold und Rot bleiben für Angriffe | Dicke Lichtsäule (verdeckte Geschenk und Gegner) |
 | 2026-12-27 | (Experiment, T) **Höchstens 3 Geschenke gleichzeitig**, ein neues ersetzt das älteste. Ein aufgehobenes ersetzt die laufende Wirkung | Feste Anzahl Modelle, nichts wird im Kampf neu erzeugt (KONZEPT §9) | Wirkungen stapeln |
+| 2026-12-27 | (F) **Freie Hand für Claude auf dem Zweig `experiment/vollgas`:** Grafik, Ton, Riese, Menü, Kill-Serie und neue Werte ohne Rückfragen. Der alte Stand bleibt auf `experiment/rage-balance` | Fabi: „gib mal dein Bestes … du kannst implementieren, was du willst“. Danach wird entschieden, ob sich das Spiel lohnt | Schritt für Schritt nach KONZEPT.md |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
