@@ -69,6 +69,10 @@ signal player_cursed(kind: int, from_position: Vector3)
 signal spell_cast(blessing: bool, from_position: Vector3)
 ## Ein Speer-Ansturm hat den Spieler getroffen: Er fliegt "distance" Meter in "direction".
 signal player_knocked(direction: Vector3, distance: float, stun: float)
+## Ein Gegner wurde getroffen (für Blut, Funken, Töne). blocked = der Schild hat etwas abgefangen.
+signal enemy_struck(world_pos: Vector3, direction: Vector3, type: int, killed: bool, blocked: bool)
+## Ein Gegner hat zugeschlagen, egal ob er trifft (für Töne).
+signal enemy_swung(world_pos: Vector3, type: int)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -96,7 +100,7 @@ var forced_ranged_spell := ""
 var kill_threshold := 0.0
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
-var _visuals: Array[Node3D] = []
+var _visuals: Array[EnemyFigure] = []
 var _positions := PackedVector2Array() # x und z auf dem Boden
 var _velocities := PackedVector2Array()
 var _types := PackedInt32Array()
@@ -106,7 +110,6 @@ var _attack_states := PackedInt32Array() # AttackState
 var _attack_timers := PackedFloat32Array() # Restzeit im Zustand (IDLE: Wartezeit, negativ = wartet schon so lange)
 var _attack_lengths := PackedFloat32Array() # Gesamtdauer des Ausholens (außerhalb des Sichtfelds länger)
 var _flashing := PackedByteArray() # 1 = blitzt gerade golden
-var _arms: Array[Node3D] = [] # Schulter mit Waffe (nur Rekruten, sonst null)
 var _ids := PackedInt32Array()
 var _bars: Array[GeometryInstance3D] = [] # HP-Leiste über dem Kopf
 var _ghosts := PackedFloat32Array() # HP-Stand, bis zu dem der weiße Schadens-Streifen reicht
@@ -178,7 +181,6 @@ var _view_margin: float
 var _stun_time: float
 var _parry_knockback: float
 var _stun_lean: float
-var _arm_angles := {} # Type -> {"rest", "raised", "strike", "stunned", "charge"} in Bogenmaß
 var _shield_front_cos: float
 var _shield_tap_factor: float
 var _shield_push_factor: float
@@ -200,10 +202,6 @@ var _charge_miss_recover: float
 var _charge_cooldown: float
 var _charge_retry_wait: float
 var _phalanx_radius: float
-var _materials := {} # Type -> normales Material
-var _weapon_material: StandardMaterial3D
-var _flash_material: StandardMaterial3D
-var _shield_board_material: StandardMaterial3D
 var _ghost_hold: float
 var _ghost_shrink: float
 var _death_fall: float
@@ -291,13 +289,6 @@ func _ready() -> void:
 	_stun_time = Balance.get_float("parry.stun_time")
 	_parry_knockback = Balance.get_float("parry.knockback")
 	_stun_lean = deg_to_rad(Balance.get_float("look.stun_lean_deg"))
-	for type: int in [Type.RECRUIT, Type.SHIELD, Type.SPEAR]:
-		var weapon := "enemies.spear_weapon." if type == Type.SPEAR else "enemies.recruit_weapon."
-		var angles := {}
-		for pose in ["rest", "raised", "strike", "stunned"]:
-			angles[pose] = deg_to_rad(Balance.get_float(weapon + pose + "_deg"))
-		angles["charge"] = deg_to_rad(Balance.get_float("enemies.spear_weapon.charge_deg")) if type == Type.SPEAR else angles["rest"]
-		_arm_angles[type] = angles
 	_shield_front_cos = cos(deg_to_rad(Balance.get_float("enemies.shield.front_arc_deg")) * 0.5)
 	_shield_tap_factor = Balance.get_float("enemies.shield.front_lmb_factor")
 	_shield_push_factor = Balance.get_float("enemies.shield.knockback_factor")
@@ -381,13 +372,13 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	if free.is_empty():
 		push_warning("Gegner-Pool leer für Typ %d. Pool-Größe in balance.json erhöhen." % type)
 		return 0
-	var visual: Node3D = free.pop_back()
+	var visual: EnemyFigure = free.pop_back()
 	var pos := Vector2(world_pos.x, world_pos.z)
 	if not exact:
 		# Kleiner Zufallsversatz, damit zwei Gegner nie exakt auf demselben Punkt stehen.
 		pos += Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
 	visual.rotation = Vector3.ZERO
-	_reset_look(visual, type)
+	_reset_look(visual)
 	visual.position = Vector3(pos.x, 0.0, pos.y)
 	visual.visible = true
 	visual.reset_physics_interpolation()
@@ -401,7 +392,6 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 	_attack_timers.append(_first_attack_delay)
 	_attack_lengths.append(0.0)
 	_flashing.append(0)
-	_arms.append(visual.get_node_or_null("Arm"))
 	_ids.append(_next_id)
 	_next_id += 1
 	# HP-Leiste erst nach dem ersten Treffer zeigen.
@@ -457,7 +447,6 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_attack_timers[index] = _attack_timers[last]
 	_attack_lengths[index] = _attack_lengths[last]
 	_flashing[index] = _flashing[last]
-	_arms[index] = _arms[last]
 	_ids[index] = _ids[last]
 	_bars[index] = _bars[last]
 	_ghosts[index] = _ghosts[last]
@@ -509,7 +498,6 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_attack_timers.remove_at(last)
 	_attack_lengths.remove_at(last)
 	_flashing.remove_at(last)
-	_arms.remove_at(last)
 	_ids.remove_at(last)
 
 
@@ -603,7 +591,7 @@ func get_threats() -> Array[Dictionary]:
 
 ## Für Tests: Drehung der Waffe (Bogenmaß, + = nach oben gehoben). 0 bei Gegnern ohne Waffe.
 func get_weapon_angle(index: int) -> float:
-	return _arms[index].rotation.x if _arms[index] != null else 0.0
+	return _visuals[index].get_weapon_angle()
 
 
 ## Blickrichtung des Gegners auf dem Boden (Länge 1).
@@ -811,7 +799,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 				_ward_hits[i] -= 1
 				if _ward_hits[i] <= 0:
 					_break_ward(i)
-		if shield_applies and is_shield_facing(i, origin):
+		var blocked := shield_applies and is_shield_facing(i, origin)
+		if blocked:
 			taken *= _shield_tap_factor
 		last_damage_dealt += clampf(taken, 0.0, maxf(0.0, _healths[i]))
 		_healths[i] -= taken
@@ -820,6 +809,9 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 			fall_directions[i] = away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		else:
 			_show_damage(i)
+			_visuals[i].flash_hit()
+		var push := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT
+		enemy_struck.emit(Vector3(_positions[i].x, 0.0, _positions[i].y), Vector3(push.x, 0.0, push.y), _types[i], _healths[i] <= 0.0, blocked)
 	if not indices.is_empty():
 		enemies_hit.emit(indices.size())
 	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
@@ -854,36 +846,22 @@ func _physics_process(delta: float) -> void:
 	last_update_ms = (Time.get_ticks_usec() - start_usec) / 1000.0
 
 
-func _return_to_pool(visual: Node3D, type: int) -> void:
+func _return_to_pool(visual: EnemyFigure, type: int) -> void:
 	visual.visible = false
 	visual.rotation = Vector3.ZERO
-	_reset_look(visual, type)
+	_reset_look(visual)
 	_pool[type].append(visual)
 
 
-## Normales Material (kein goldenes Aufblitzen) und Waffe in Ruhehaltung.
-func _reset_look(visual: Node3D, type: int) -> void:
-	_set_flash_look(visual, type, false)
+## Kein Aufblitzen, keine Zauber-Zeichen, Waffe in Ruhehaltung.
+func _reset_look(visual: EnemyFigure) -> void:
+	visual.reset()
 	_hide_spell_look(visual)
-	var arm := visual.get_node_or_null("Arm") as Node3D
-	if arm != null:
-		arm.rotation = Vector3(_arm_angles[type]["rest"], 0.0, 0.0)
 
 
-func _set_flash_look(visual: Node3D, type: int, on: bool) -> void:
-	var body_material: Material = _flash_material if on else _materials[type]
-	(visual.get_node("Body") as GeometryInstance3D).material_override = body_material
-	(visual.get_node("Head") as GeometryInstance3D).material_override = body_material
-	var weapon := visual.get_node_or_null("Arm/Weapon") as GeometryInstance3D
-	if weapon != null:
-		weapon.material_override = _flash_material if on else _weapon_material
-	var shield := visual.get_node_or_null("Shield") as GeometryInstance3D
-	if shield != null:
-		shield.material_override = _flash_material if on else _shield_board_material
-
-
-func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
-	_set_flash_look(visual, type, false)
+func _start_dying(visual: EnemyFigure, type: int, fall_direction: Vector2) -> void:
+	visual.set_gold(false)
+	visual.flash_hit()
 	_hide_spell_look(visual)
 	(visual.get_node("HealthBar") as Node3D).visible = false
 	var dir := Vector3(fall_direction.x, 0.0, fall_direction.y).normalized()
@@ -892,6 +870,7 @@ func _start_dying(visual: Node3D, type: int, fall_direction: Vector2) -> void:
 		"type": type,
 		"time": 0.0,
 		"from": visual.position,
+		"basis": Basis(Vector3.UP, visual.rotation.y),
 		"dir": dir,
 		# Um diese waagerechte Achse an den Füßen kippt er, sodass der Kopf in Richtung "dir" fällt.
 		"axis": Vector3.UP.cross(dir).normalized(),
@@ -905,10 +884,12 @@ func _update_dying(delta: float) -> void:
 		var entry: Dictionary = _dying[k]
 		entry["time"] += delta
 		var time: float = entry["time"]
-		var visual: Node3D = entry["visual"]
+		var visual: EnemyFigure = entry["visual"]
 		var fall := clampf(time / _death_fall, 0.0, 1.0)
 		var sink := clampf((time - _death_fall - _death_lie) / _death_sink, 0.0, 1.0)
-		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5)
+		# Er behält seine Blickrichtung und kippt dabei um.
+		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5) * (entry["basis"] as Basis)
+		visual.go_limp(fall, delta)
 		visual.position = entry["from"] + entry["dir"] * (_death_slide * fall) + Vector3.DOWN * (_sink_depth * sink)
 		if sink >= 1.0:
 			_dying.remove_at(k)
@@ -1089,6 +1070,7 @@ func _fit_strike_time(wanted: float) -> float:
 ## ins Leere, ebenso während des Konters (unverwundbar). Sonst fragt der Manager den defender (Parade).
 ## Pariert: Angreifer betäubt und taumelt ein Stück zurück.
 func _strike(i: int, player_pos: Vector2) -> void:
+	enemy_swung.emit(Vector3(_positions[i].x, 0.0, _positions[i].y), _types[i])
 	if _positions[i].distance_squared_to(player_pos) > _hit_range * _hit_range:
 		return
 	if defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable():
@@ -1177,7 +1159,7 @@ func _set_flash(i: int, on: bool) -> void:
 	if _flashing[i] == value:
 		return
 	_flashing[i] = value
-	_set_flash_look(_visuals[i], _types[i], on)
+	_visuals[i].set_gold(on)
 
 
 ## Gegner schauen zum Spieler (der Schildträger dreht sich nur langsam, der stürmende Speerkämpfer
@@ -1197,27 +1179,48 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 			_facings[i] += clampf(turn, -_shield_turn_speed * delta, _shield_turn_speed * delta)
 	else:
 		_facings[i] = target
-	_visuals[i].rotation = Vector3(_stun_lean if state == AttackState.STUNNED else 0.0, _facings[i], 0.0)
-	var arm := _arms[i]
-	if arm == null:
+	# Vorbeugen beim Ansturm, zurück beim Ausholen, in den Schlag hinein, taumeln wenn betäubt.
+	var lean := 0.0
+	match state:
+		AttackState.STUNNED:
+			lean = _stun_lean
+		AttackState.WINDUP:
+			lean = 0.1
+		AttackState.RECOVER:
+			lean = -0.16
+		AttackState.CHARGING:
+			lean = -0.24
+	var sway := sin(_clock * 9.0 + _ids[i]) * 0.09 if state == AttackState.STUNNED else 0.0
+	_visuals[i].rotation = Vector3(move_toward(_visuals[i].rotation.x, lean, delta * 3.2), _facings[i], sway)
+	var figure := _visuals[i]
+	if _types[i] == Type.MAGE:
+		figure.set_arms_up(1.0 - _cast_left[i] / _cast_time if _cast_left[i] > 0.0 else 0.0)
 		return
-	var angles: Dictionary = _arm_angles[_types[i]]
-	var angle: float = angles["rest"]
 	var progress := 1.0 - _attack_timers[i] / _attack_lengths[i] if _attack_lengths[i] > 0.0 else 1.0
 	match state:
 		AttackState.WINDUP:
-			angle = lerpf(angles["rest"], angles["raised"], smoothstep(0.0, 0.7, progress))
+			figure.set_pose("rest", "raised", smoothstep(0.0, 0.7, progress))
 		AttackState.RECOVER:
-			angle = lerpf(angles["strike"], angles["rest"], smoothstep(0.3, 1.0, progress))
+			figure.set_pose("strike", "rest", smoothstep(0.45, 1.0, progress))
 		AttackState.STUNNED:
-			angle = angles["stunned"]
+			figure.set_pose("rest", "stunned", 1.0)
 		AttackState.CHARGE_WINDUP:
-			angle = lerpf(angles["rest"], angles["charge"], smoothstep(0.0, 0.6, progress))
+			figure.set_pose("rest", "charge", smoothstep(0.0, 0.6, progress))
 		AttackState.CHARGING:
-			angle = angles["charge"]
+			figure.set_pose("charge", "charge", 1.0)
 		AttackState.CHARGE_RECOVER:
-			angle = lerpf(angles["charge"], angles["rest"], smoothstep(0.2, 1.0, progress))
-	arm.rotation = Vector3(angle, 0.0, 0.0)
+			figure.set_pose("charge", "rest", smoothstep(0.2, 1.0, progress))
+		_:
+			figure.set_pose("rest", "rest", 1.0)
+
+
+## Jedes Bild (nicht nur jeden Physik-Takt): Schritte und Aufblitzen aller Figuren.
+func _process(delta: float) -> void:
+	for i in _visuals.size():
+		var speed := _velocities[i].length()
+		if _attack_states[i] == AttackState.CHARGING:
+			speed = _charge_speed
+		_visuals[i].animate(delta, speed)
 
 
 # --- Speerkämpfer: Ansturm ---
@@ -1619,7 +1622,7 @@ func _update_buffs(delta: float) -> void:
 			_rings[i].visible = false
 
 
-func _hide_spell_look(visual: Node3D) -> void:
+func _hide_spell_look(visual: EnemyFigure) -> void:
 	for node_name in ["Orb", "BuffRing", "Ward"]:
 		var node := visual.get_node_or_null(node_name) as Node3D
 		if node != null:
@@ -1808,41 +1811,15 @@ func _cell_of(pos: Vector2) -> Vector2i:
 	return Vector2i(floori(pos.x / _separation_distance), floori(pos.y / _separation_distance))
 
 
-## Erzeugt alle Gegner einmal beim Start (Graukasten: Kapsel-Körper + Kugel-Kopf, Rekruten mit Schwert,
-## Schildträger mit Schwert und Schild, Speerkämpfer mit langem Speer).
-## Alle Gegner eines Typs teilen sich Formen und Material, das spart Speicher. Zum goldenen
-## Aufblitzen bekommt ein Gegner kurz das gemeinsame Blitz-Material.
+## Erzeugt alle Gegner einmal beim Start (Formen: Figures, Bewegung: EnemyFigure).
+## Alle Gegner einer Variante teilen sich Form und Material, das spart Speicher.
 func _create_pool() -> void:
-	var body_height := Balance.get_float("enemy_size.body_height")
 	var head_radius := Balance.get_float("enemy_size.head_radius")
 	var head_height := Balance.get_float("enemy_size.head_center_height")
-	var capsule := CapsuleMesh.new()
-	capsule.radius = _radius
-	capsule.height = body_height
-	var sphere := SphereMesh.new()
-	sphere.radius = head_radius
-	sphere.height = head_radius * 2.0
 	var bar_mesh := QuadMesh.new()
 	bar_mesh.size = Vector2(Balance.get_float("enemy_bars.width"), Balance.get_float("enemy_bars.height"))
 	var bar_material := _health_bar_material()
 	var bar_height := head_height + head_radius + Balance.get_float("enemy_bars.above_head")
-	var weapon_length := Balance.get_float("enemies.recruit_weapon.length")
-	var weapon_thickness := Balance.get_float("enemies.recruit_weapon.thickness")
-	var weapon_mesh := BoxMesh.new()
-	weapon_mesh.size = Vector3(weapon_thickness, weapon_thickness, weapon_length)
-	var shoulder := Balance.get_vec3("enemies.recruit_weapon.shoulder")
-	var spear_length := Balance.get_float("enemies.spear_weapon.length")
-	var spear_thickness := Balance.get_float("enemies.spear_weapon.thickness")
-	var spear_mesh := BoxMesh.new()
-	spear_mesh.size = Vector3(spear_thickness, spear_thickness, spear_length)
-	var board_mesh := BoxMesh.new()
-	board_mesh.size = Balance.get_vec3("enemies.shield_board.size")
-	_shield_board_material = Greybox.material(Balance.get_color("look.shield_board_color"))
-	_weapon_material = Greybox.material(Balance.get_color("look.enemy_weapon_color"))
-	_flash_material = Greybox.material(Balance.get_color("look.attack_flash_color"))
-	_flash_material.emission_enabled = true
-	_flash_material.emission = Balance.get_color("look.attack_flash_color")
-	_flash_material.emission_energy_multiplier = Balance.get_float("look.attack_flash_energy")
 	_bless_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.orb_energy"))
 	_curse_material = _glow_material(Balance.get_color("look.curse_color"), Balance.get_float("look.orb_energy"))
 	_ring_material = _glow_material(Balance.get_color("look.bless_color"), Balance.get_float("look.buff_ring_energy"))
@@ -1860,54 +1837,16 @@ func _create_pool() -> void:
 	ring_mesh.inner_radius = _radius + Balance.get_float("look.buff_ring_gap")
 	ring_mesh.outer_radius = ring_mesh.inner_radius + Balance.get_float("look.buff_ring_thickness")
 
-	var setup_per_type := {
-		Type.RECRUIT: ["Recruit", "look.recruit_color", "enemies.pool_size.recruit"],
-		Type.MAGE: ["Mage", "look.mage_color", "enemies.pool_size.mage"],
-		Type.SHIELD: ["Shield", "look.shield_color", "enemies.pool_size.shield"],
-		Type.SPEAR: ["Spear", "look.spear_color", "enemies.pool_size.spear"],
-	}
+	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear"}
 	for type: int in setup_per_type:
-		var info: Array = setup_per_type[type]
-		var mat := Greybox.material(Balance.get_color(info[1]))
-		_materials[type] = mat
+		var kind: String = setup_per_type[type]
 		_pool[type] = []
-		for n in Balance.get_int(info[2]):
-			var root := Node3D.new()
-			root.name = "%s%d" % [info[0], n]
+		for n in Balance.get_int("enemies.pool_size." + kind):
+			var root := EnemyFigure.new()
+			root.name = "%s%d" % [kind.capitalize(), n]
 			root.visible = false
 			add_child(root)
-			var body := MeshInstance3D.new()
-			body.name = "Body"
-			body.mesh = capsule
-			body.material_override = mat
-			body.position.y = body_height * 0.5
-			root.add_child(body)
-			var head := MeshInstance3D.new()
-			head.name = "Head"
-			head.mesh = sphere
-			head.material_override = mat
-			head.position.y = head_height
-			root.add_child(head)
-			if type != Type.MAGE:
-				# Schulter (dreht sich beim Ausholen) mit Waffe, die in Blickrichtung (-z) zeigt.
-				var arm := Node3D.new()
-				arm.name = "Arm"
-				arm.position = Balance.get_vec3("enemies.spear_weapon.shoulder") if type == Type.SPEAR else shoulder
-				arm.rotation.x = _arm_angles[type]["rest"]
-				root.add_child(arm)
-				var weapon := MeshInstance3D.new()
-				weapon.name = "Weapon"
-				weapon.mesh = spear_mesh if type == Type.SPEAR else weapon_mesh
-				weapon.material_override = _weapon_material
-				weapon.position.z = -(spear_length if type == Type.SPEAR else weapon_length) * 0.5
-				arm.add_child(weapon)
-			if type == Type.SHIELD:
-				var board := MeshInstance3D.new()
-				board.name = "Shield"
-				board.mesh = board_mesh
-				board.material_override = _shield_board_material
-				board.position = Balance.get_vec3("enemies.shield_board.offset")
-				root.add_child(board)
+			root.build(kind, n % int(Figures.VARIANTS[kind]))
 			if type == Type.RECRUIT or type == Type.SPEAR:
 				# Blauer Ring um die Brust, solange ein Magier ihn gesegnet hat.
 				var ring := MeshInstance3D.new()
