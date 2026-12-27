@@ -38,6 +38,7 @@ var all_cleared := false
 var _manager: EnemyManager
 var _gates := {} # Name -> Spawn-Punkt vor dem Tor
 var _gate_names: Array = []
+var _arena: Node
 var _groups := {} # Welle -> Array[Dictionary] (Zeilen der CSV)
 var _wave_count := 0
 var _jobs: Array[Dictionary] = [] # Gruppen, die noch Gegner schicken
@@ -52,6 +53,7 @@ func _ready() -> void:
 
 func setup(manager: EnemyManager, arena: Node) -> void:
 	_manager = manager
+	_arena = arena
 	_gates = arena.get_spawn_points_by_name(Balance.get_float("waves.spawn_inset"))
 	_gate_names = _gates.keys()
 	for number: int in _groups:
@@ -201,7 +203,10 @@ func _spawn(job: Dictionary) -> void:
 	if gate == "all":
 		gate = _gate_names[_next_gate]
 		_next_gate = (_next_gate + 1) % _gate_names.size()
-	var id := _manager.spawn(job["type"], _gates[gate])
+	# Das Gitter geht hoch und der Gegner läuft aus dem dunklen Gang.
+	var spot: Vector3 = _gates[gate]
+	_arena.colosseum.open_gate(gate)
+	var id := _manager.spawn(job["type"], spot, false, spot.normalized() * 2.6)
 	if id != 0:
 		_wave_ids[job["wave"]].append(id)
 

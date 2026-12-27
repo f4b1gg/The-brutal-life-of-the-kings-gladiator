@@ -367,7 +367,8 @@ func set_combat(p_defender: Object, p_view: CameraRig) -> void:
 ## Holt einen Gegner aus dem Pool und stellt ihn an "world_pos".
 ## Gibt seine feste id zurück, oder 0, wenn der Pool leer ist.
 ## exact = true: ohne Zufallsversatz (für Tests).
-func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
+## emerge = so weit versetzt erscheint er zuerst (er läuft sichtbar aus dem Tor), nur Optik.
+func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector3.ZERO) -> int:
 	var free: Array = _pool[type]
 	if free.is_empty():
 		push_warning("Gegner-Pool leer für Typ %d. Pool-Größe in balance.json erhöhen." % type)
@@ -379,7 +380,8 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false) -> int:
 		pos += Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _spawn_jitter
 	visual.rotation = Vector3.ZERO
 	_reset_look(visual)
-	visual.position = Vector3(pos.x, 0.0, pos.y)
+	visual.emerge = emerge
+	visual.position = Vector3(pos.x, 0.0, pos.y) + emerge
 	visual.visible = true
 	visual.reset_physics_interpolation()
 	_visuals.append(visual)
@@ -963,7 +965,7 @@ func _update(delta: float) -> void:
 		_resolve_enemy_overlaps()
 	for i in _positions.size():
 		_positions[i] = _resolve_static(_positions[i], player_pos)
-		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y)
+		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y) + _visuals[i].step_emerge(delta)
 		_update_pose(i, player_pos, delta)
 
 

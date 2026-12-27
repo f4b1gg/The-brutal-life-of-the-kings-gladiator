@@ -529,15 +529,8 @@ func _ensure_mesh() -> void:
 	if _mesh != null:
 		return
 	_mesh = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.34
-	disc.bottom_radius = 0.34
-	disc.height = 0.06
-	_mesh.mesh = disc
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Balance.get_color("look.player_shield_color")
-	material.roughness = 0.7
-	_mesh.material_override = material
+	_mesh.mesh = WeaponModels.flying_shield()
+	_mesh.material_override = WeaponModels.world_material(0.15, 0.6)
 	_mesh.top_level = true
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_sword.add_child(_mesh)

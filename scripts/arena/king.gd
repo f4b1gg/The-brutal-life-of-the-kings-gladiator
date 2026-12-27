@@ -40,7 +40,7 @@ func build() -> void:
 		kit.ball(Vector3(0.24 * side, 0.82, -0.16), Vector3(0.045, 0.055, 0.05), skin, part, 6, 4)
 	_body = MeshInstance3D.new()
 	_body.mesh = kit.build(Figures.material())
-	_body.scale = Vector3.ONE * 1.15
+	_body.scale = Vector3.ONE * 1.5
 	_body.extra_cull_margin = 1.0
 	add_child(_body)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

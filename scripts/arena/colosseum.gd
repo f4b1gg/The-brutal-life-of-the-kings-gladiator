@@ -274,7 +274,7 @@ func _build_gates() -> void:
 		var iron_material := _plain()
 		iron_material.metallic = 0.6
 		iron_material.roughness = 0.55
-		_add(kit.build(iron_material), grate).position.z = 0.2
+		_add(kit.build(iron_material), grate).position.z = 0.2 if not boss else 0.55
 		var key := "giant" if boss else String(gate["name"]).trim_prefix("Gate").to_lower()
 		_grates[key] = {"node": grate, "open": 0.0, "height": height}
 		# Verdeckt das hochgezogene Gitter: Torsturz mit Wappenstein.
@@ -284,7 +284,7 @@ func _build_gates() -> void:
 		var stone_material := stone(Color("#8d8172"), 1, Vector2(1.0, 0.45))
 		var beam := _add(lintel_mesh, root)
 		beam.material_override = stone_material
-		beam.position = Vector3(0.0, height + lintel.y * 0.5, 0.3)
+		beam.position = Vector3(0.0, height + lintel.y * 0.5, 0.3 if not boss else 0.5)
 		for side: float in [-1.0, 1.0]:
 			_torch(root, Vector3(side * (width * 0.5 + 1.15), 2.5 if not boss else 3.4, 0.35), 1.0 if not boss else 1.9)
 		var light := OmniLight3D.new()
@@ -335,6 +335,7 @@ func _build_loge() -> void:
 		[Vector3(1.4, 9.0, 5.0), Vector3(-6.8, floor_y + 2.5, -5.0)],
 		[Vector3(1.4, 9.0, 5.0), Vector3(6.8, floor_y + 2.5, -5.0)],
 		[Vector3(4.6, 0.35, 3.2), Vector3(0.0, floor_y + 0.3, -3.6)], # Podest
+		[Vector3(6.6, 0.7, 1.6), Vector3(0.0, floor_y + 0.45, -0.2)], # Stufe des Königs
 	]
 	for block: Array in blocks:
 		var box := BoxMesh.new()
@@ -375,17 +376,18 @@ func _build_loge() -> void:
 	_add(kit.build(cloth), root)
 	# Großes Tuch an der Brüstung
 	var drape := _add(_cloth_mesh(Vector2(5.0, 1.5), false), root)
-	drape.position = Vector3(0.0, floor_y + 0.15, 1.15)
+	drape.position = Vector3(0.0, floor_y - 0.05, 1.15)
 	king = King.new()
 	root.add_child(king)
-	king.position = Vector3(0.0, floor_y + 0.15, -0.35)
+	king.position = Vector3(0.0, floor_y + 0.85, -0.2) # steht auf einer Stufe, damit man ihn von unten sieht
 	king.rotation.y = PI # schaut in die Arena
 	king.build()
 	for side: float in [-1.0, 1.0]:
 		var guard := EnemyFigure.new()
 		root.add_child(guard)
 		guard.build("spear", 1)
-		guard.position = Vector3(side * 2.6, floor_y + 0.15, -0.8)
+		guard.position = Vector3(side * 2.6, floor_y + 0.6, -0.4)
+		guard.scale = Vector3.ONE * 1.25
 		guard.rotation.y = PI
 
 

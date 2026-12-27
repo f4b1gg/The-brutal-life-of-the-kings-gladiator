@@ -144,7 +144,9 @@ func _build_gate(gate: Dictionary) -> void:
 	opening_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	opening_mat.albedo_color = Color("#0c0908")
 	var frame_height := height + post
-	Greybox.add_box(root, Vector3(width, height, depth * 0.25), Transform3D(Basis(), Vector3(0.0, height * 0.5, depth * 0.125)), opening_mat)
+	# Beim breiten Riesentor wölbt sich die Mauer etwas vor, darum steht die Öffnung weiter vorne.
+	var front := 0.25 if frame_height > wall_height else 0.0
+	Greybox.add_box(root, Vector3(width, height, depth * 0.25), Transform3D(Basis(), Vector3(0.0, height * 0.5, depth * 0.125 + front)), opening_mat)
 	Greybox.add_box(root, Vector3(post, frame_height, depth), Transform3D(Basis(), Vector3(-(width + post) * 0.5, frame_height * 0.5, depth * 0.5)), frame_mat)
 	Greybox.add_box(root, Vector3(post, frame_height, depth), Transform3D(Basis(), Vector3((width + post) * 0.5, frame_height * 0.5, depth * 0.5)), frame_mat)
 	Greybox.add_box(root, Vector3(width + post * 2.0, post, depth), Transform3D(Basis(), Vector3(0.0, height + post * 0.5, depth * 0.5)), frame_mat)

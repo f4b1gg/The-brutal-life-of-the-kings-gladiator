@@ -30,6 +30,8 @@ var _arms_up := 0.0
 var _seed := 0.0
 var _gold := 0.0
 var _hit_left := 0.0
+## So weit hinter seinem Platz sieht man ihn noch (er läuft gerade aus dem Tor), nur Optik.
+var emerge := Vector3.ZERO
 var _pose := Vector3.ZERO # Schulter, Ellbogen, Handgelenk (Bogenmaß)
 
 
@@ -65,6 +67,7 @@ func _add_mesh(node_name: String, mesh: Mesh, parent: Node3D) -> MeshInstance3D:
 
 
 func reset() -> void:
+	emerge = Vector3.ZERO
 	_phase = randf() * TAU
 	_amount = 0.0
 	_arms_up = 0.0
@@ -78,6 +81,12 @@ func reset() -> void:
 ## Winkel der Waffe zur Waagerechten (Bogenmaß, + = nach oben).
 func get_weapon_angle() -> float:
 	return _pose.x + _pose.y + _pose.z
+
+
+## Versatz beim Herauslaufen aus dem Tor, wird pro Physik-Takt kleiner.
+func step_emerge(delta: float) -> Vector3:
+	emerge = emerge.move_toward(Vector3.ZERO, delta * 4.2)
+	return emerge
 
 
 ## Haltung zwischen zwei Posen (progress 0 bis 1).

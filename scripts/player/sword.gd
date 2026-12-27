@@ -149,6 +149,7 @@ func _ready() -> void:
 	# Erst nach dem AnimationPlayer rechnen, damit die Unterarme in jedem Bild genau an den Händen hängen.
 	process_priority = 10
 	_glow_max = Balance.get_float("look.blade_glow_max_energy")
+	WeaponModels.dress(self)
 	_show_model()
 	_animation.play("rest")
 	_apply_viewmodel_fov()

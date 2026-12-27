@@ -715,23 +715,14 @@ func _ensure_meshes() -> void:
 	if _knife != null:
 		return
 	_knife = MeshInstance3D.new()
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.06, 0.02, 0.4)
-	_knife.mesh = blade
-	var knife_material := StandardMaterial3D.new()
-	knife_material.albedo_color = Balance.get_color("look.knife_color")
-	knife_material.metallic = 0.8
-	knife_material.roughness = 0.35
-	_knife.material_override = knife_material
+	_knife.mesh = WeaponModels.flying_knife()
+	_knife.material_override = WeaponModels.world_material(0.6, 0.35)
 	_knife.top_level = true
 	_chain = MeshInstance3D.new()
 	var link := BoxMesh.new()
 	link.size = Vector3(0.025, 0.025, 1.0)
 	_chain.mesh = link
-	var chain_material := StandardMaterial3D.new()
-	chain_material.albedo_color = Balance.get_color("look.chain_color")
-	chain_material.metallic = 0.6
-	_chain.material_override = chain_material
+	_chain.material_override = WeaponModels.chain_material()
 	_chain.top_level = true
 	_sword.add_child(_knife)
 	_sword.add_child(_chain)
