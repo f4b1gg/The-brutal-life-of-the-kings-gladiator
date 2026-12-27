@@ -95,3 +95,4 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-10 | **Schaden über die Masse lesbarer machen:** kleine rote Treffer-Zahlen oder ein Treffer-Zähler am HP-Balken, damit man sieht, wie viele gleichzeitig treffen | nach Fabis Test |
 | 2026-12-24 | **Würgekette stärker machen**, falls sie sich nutzlos anfühlt: Wirkt nur bei Zielen, die den Kettenzug überleben. Idee: Gefesselte bekommen mehr Schaden, oder der Zug fesselt auch die Gegner direkt daneben | nach Fabis Test |
 | 2026-12-24 | Blutspur: unregelmäßiger Rand, Spritzer und Tropfen statt eines geraden Streifens; Schockwelle mit Staub und dumpfem Aufprall; Ketten-Klirren beim Fesseln | Juice (M8) |
+| 2026-12-27 | **Töne zum Geschenk:** Jubelsturm beim Wurf, dumpfer Aufprall im Sand, kurzer Klang beim Aufheben; dazu Sandstaub bei der Landung | Juice (M8) |

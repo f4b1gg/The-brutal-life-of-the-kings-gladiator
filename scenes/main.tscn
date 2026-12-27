@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/pickups/xp_orbs.gd" id="11_orbs"]
 [ext_resource type="Script" path="res://scripts/ui/level_up_screen.gd" id="12_levelup"]
 [ext_resource type="Script" path="res://scripts/ui/weapon_select_screen.gd" id="13_weapons"]
+[ext_resource type="Script" path="res://scripts/pickups/crowd_gifts.gd" id="14_gifts"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
 sky_top_color = Color(0.36, 0.53, 0.78, 1)
@@ -54,6 +55,9 @@ script = ExtResource("7_spawner")
 
 [node name="XpOrbs" type="Node3D" parent="."]
 script = ExtResource("11_orbs")
+
+[node name="CrowdGifts" type="Node3D" parent="."]
+script = ExtResource("14_gifts")
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 

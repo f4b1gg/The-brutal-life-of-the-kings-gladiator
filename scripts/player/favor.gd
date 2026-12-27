@@ -7,12 +7,14 @@ extends Node
 ##  - Startet jeden Run bei 60 und sinkt ständig (2 pro Sekunde), solange Gegner leben.
 ##    Die ersten 5 s eines Runs und jeder neuen Welle sinkt sie nicht (Schonzeit, start_grace).
 ##  - Treffer füllen sie (pro getroffenem Gegner), Kills mehr, Paraden auch.
-##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, bekommt ein
-##    Geschenk des Publikums (12 s: Wein, Fleisch oder Trauben) und springt zurück auf 100.
+##  - Über 100 (Überladung bis 120) steigt sie nur halb so schnell. Wer 120 erreicht, springt zurück
+##    auf 100, und das Publikum wirft ein Geschenk (Wein, Fleisch oder Trauben) in die Arena
+##    (scripts/pickups/crowd_gifts.gd). Es wirkt 12 s ab dem Aufheben (receive).
 ##  - Bei 0 drückt der König den Knopf: Das Implantat schockt den Gladiator, der Run ist vorbei
 ##    (Story: docs/STORY.md, "Der Loop").
 ## Das Schwert fragt damage_factor() und parry_window_factor(), die Abklingzeiten cooldown_rate().
 ## Karte "Crowd Favorite" (Liebling der Massen, upgrades): Treffer, Kills und Paraden füllen mehr.
+## F3 (Debug, Aktion debug_gift) wirft sofort ein Geschenk.
 ## Zahlen in balance.json unter "favor" und "gifts".
 
 enum Gift { NONE = -1, WINE, MEAT, GRAPES }
@@ -20,7 +22,7 @@ const GIFT_KEYS: Array[String] = ["wine", "meat", "grapes"]
 
 ## Die Gunst ist auf 0 gefallen: Der König schockt den Gladiator.
 signal emptied
-## Volle Überladung erreicht: Jubel und ein Geschenk.
+## Volle Überladung erreicht: Jubel, das Publikum wirft dieses Geschenk (wirkt erst nach dem Aufheben).
 signal rewarded(gift: int)
 
 ## Für Tests: false = die Leiste tut nichts (sinkt nicht, füllt sich nicht, kein Schock).
@@ -28,10 +30,10 @@ var enabled := true
 ## Für Tests: nächstes Geschenk fest statt zufällig (-1 = zufällig).
 var forced_gift := -1
 var value := 0.0
-## Aktives Geschenk und seine Restzeit.
+## Aktives (aufgehobenes) Geschenk und seine Restzeit.
 var gift := Gift.NONE
 var gift_left := 0.0
-## Für Tests und Anzeigen: so viele Geschenke in diesem Run, Zeit seit dem letzten.
+## Für Tests und Anzeigen: so viele Geschenke flogen in diesem Run, Zeit seit dem letzten Wurf.
 var rewards := 0
 var since_reward := 1000.0
 
@@ -110,13 +112,27 @@ func parry_window_factor() -> float:
 	return Balance.get_float("gifts.grapes.parry_window_factor") if gift == Gift.GRAPES else 1.0
 
 
+## Geschenk aufgehoben (ruft CrowdGifts): Ab jetzt wirkt es. Ein neues ersetzt das alte.
+func receive(kind: int) -> void:
+	gift = kind as Gift
+	gift_left = Balance.get_float("gifts.duration")
+
+
 func _reward() -> void:
 	value = Balance.get_float("favor.full")
+	_throw_gift()
+
+
+func _throw_gift() -> void:
 	rewards += 1
 	since_reward = 0.0
-	gift = forced_gift if forced_gift >= 0 else randi_range(0, GIFT_KEYS.size() - 1)
-	gift_left = Balance.get_float("gifts.duration")
-	rewarded.emit(gift)
+	rewarded.emit(forced_gift if forced_gift >= 0 else randi_range(0, GIFT_KEYS.size() - 1))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("debug_gift") and enabled:
+		_throw_gift()
+		get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:

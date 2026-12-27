@@ -4,6 +4,7 @@ extends Control
 ##    (oben = vor dir, unten = hinter dir, rechts = rechts). Golden = parierbar: umdrehen und parieren.
 ##    Rot = nicht parierbar (ab M4, Magier). Er pulsiert, bis der Schlag kommt, und verschwindet,
 ##    sobald der Gegner im Bild ist (dann sieht man ihn golden aufblitzen).
+##  - Kleiner grüner Pfeil: Dort liegt ein Geschenk des Publikums außerhalb des Bilds.
 ##  - Roter Bogen: Von dort kam gerade ein Treffer. Verblasst in hit_show_time Sekunden.
 ## Den passenden Warnton spielt AttackWarningSounds (scripts/audio/attack_warning_sounds.gd).
 
@@ -11,6 +12,7 @@ const ARC_POINTS := 24
 
 var _manager: EnemyManager
 var _view: CameraRig
+var _gifts: CrowdGifts
 var _hits: Array[Dictionary] = [] # {"position": Vector3, "time": Restzeit in Sekunden}
 
 
@@ -18,9 +20,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func setup(manager: EnemyManager, view: CameraRig) -> void:
+func setup(manager: EnemyManager, view: CameraRig, gifts: CrowdGifts) -> void:
 	_manager = manager
 	_view = view
+	_gifts = gifts
 	_manager.player_hit.connect(_on_player_hit)
 
 
@@ -42,6 +45,17 @@ func get_spear_arrows() -> Array[Vector2]:
 		return arrows
 	for spear_pos in _manager.get_ready_spears():
 		arrows.append(_screen_direction(spear_pos))
+	return arrows
+
+
+## Für Tests: Bildschirm-Richtungen der grünen Pfeile zu Geschenken außerhalb des Bilds.
+func get_gift_arrows() -> Array[Vector2]:
+	var arrows: Array[Vector2] = []
+	if _gifts == null:
+		return arrows
+	for spot in _gifts.get_spots():
+		if not _view.is_in_view(spot):
+			arrows.append(_screen_direction(spot))
 	return arrows
 
 
@@ -75,9 +89,13 @@ func _draw() -> void:
 	var center := size * 0.5
 	for hit in _hits:
 		_draw_hit_arc(center, hit)
-	# Speerkämpfer, der außerhalb des Bilds auf seinen Ansturm wartet (er stürmt erst, wenn man hinschaut).
-	for spear_pos in _manager.get_ready_spears():
-		_draw_spear_arrow(center, spear_pos)
+	# Geschenke zuerst, damit die Warnpfeile darüber liegen.
+	for direction in get_gift_arrows():
+		_draw_still_arrow(center, direction, Balance.get_float("hud.threats.gift_arrow_length_px"), Balance.get_float("hud.threats.gift_arrow_width_px"), Balance.get_color("hud.favor.gift_color"))
+	# Speerkämpfer, der außerhalb des Bilds auf seinen Ansturm wartet (er stürmt erst, wenn man hinschaut):
+	# schmaler, heller Pfeil, "dreh dich hin".
+	for direction in get_spear_arrows():
+		_draw_still_arrow(center, direction, Balance.get_float("hud.threats.spear_arrow_length_px"), Balance.get_float("hud.threats.spear_arrow_width_px"), Balance.get_color("hud.threats.spear_color"))
 	for threat in _manager.get_threats():
 		if not _view.is_in_view(threat["position"]):
 			_draw_arrow(center, threat)
@@ -106,14 +124,13 @@ func _draw_arrow(center: Vector2, threat: Dictionary) -> void:
 	draw_polyline(points, Balance.get_color("hud.threats.outline_color"), 2.0, true)
 
 
-## Schmaler, heller Pfeil (ohne Pulsieren): "Von dort kommt gleich ein Speer-Ansturm, dreh dich hin."
-func _draw_spear_arrow(center: Vector2, spear_pos: Vector3) -> void:
-	var direction := _screen_direction(spear_pos)
+## Pfeil ohne Pulsieren (wartender Speerkämpfer, Geschenk).
+func _draw_still_arrow(center: Vector2, direction: Vector2, length: float, width: float, color: Color) -> void:
 	var tip := _edge_point(center, direction)
-	var base := tip - direction * Balance.get_float("hud.threats.spear_arrow_length_px")
-	var side := Vector2(-direction.y, direction.x) * Balance.get_float("hud.threats.spear_arrow_width_px") * 0.5
+	var base := tip - direction * length
+	var side := Vector2(-direction.y, direction.x) * width * 0.5
 	var points := PackedVector2Array([tip, base + side, base - side])
-	draw_colored_polygon(points, Balance.get_color("hud.threats.spear_color"))
+	draw_colored_polygon(points, color)
 	points.append(tip)
 	draw_polyline(points, Balance.get_color("hud.threats.outline_color"), 2.0, true)
 

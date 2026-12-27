@@ -170,11 +170,24 @@
   },
 
   "gifts": {
-    "_hinweis": "Belohnung bei voller Überladung der Gunst (KONZEPT §3 Geschenke, vereinfacht: wirkt sofort für duration Sekunden, Wurf in die Arena und Aufheben kommen später in M6). Zufällig eins: wine (Weinschlauch) = Abklingzeiten laufen ×cooldown_rate (vorher Ausdauer), meat (Fleischkeule) = Schaden ×damage_factor, grapes (Trauben) = Parierfenster ×parry_window_factor.",
+    "_hinweis": "Belohnung bei voller Überladung der Gunst (KONZEPT §3 Geschenke). Das Publikum wirft es in die Arena (throw), nach dem Aufheben wirkt es duration Sekunden. Zufällig eins: wine (Weinschlauch) = Abklingzeiten laufen ×cooldown_rate (vorher Ausdauer), meat (Fleischkeule) = Schaden ×damage_factor, grapes (Trauben) = Parierfenster ×parry_window_factor.",
     "duration": 12.0,
     "wine": { "cooldown_rate": 2.0 },
     "meat": { "damage_factor": 1.3 },
-    "grapes": { "parry_window_factor": 1.5 }
+    "grapes": { "parry_window_factor": 1.5 },
+    "throw": {
+      "_hinweis": "M6, seit 2026-12-27: Wurf von der Mauer im Bogen (fly_time, arc_height über der geraden Linie, Start start_above_wall Meter über der Mauer). Landet land_min bis land_max Meter vor dem Spieler, höchstens land_spread_deg Grad neben der Blickrichtung, mindestens wall_gap vor der Mauer und pillar_gap neben Säulen. Liegt lie_time Sekunden, die letzten blink_time blinkt es. Aufheben: näher als pickup_radius (= Ring am Boden). pool_size = so viele gleichzeitig, danach ersetzt ein neues das älteste.",
+      "land_min": 3.0, "land_max": 5.0, "land_spread_deg": 15.0, "wall_gap": 1.0, "pillar_gap": 0.3,
+      "fly_time": 1.1, "arc_height": 3.0, "start_above_wall": 0.5,
+      "lie_time": 8.0, "blink_time": 2.0, "blink_hz": 4.0,
+      "pickup_radius": 1.2, "collect_time": 0.15, "pool_size": 3
+    },
+    "look": {
+      "_hinweis": "Aussehen: schwebt auf float_height, wippt und dreht sich. Dünne Lichtsäule (beam_*, beginnt erst beam_start Meter über dem Boden, damit sie weder das Geschenk noch Gegner verdeckt) und Bodenring in der Farbe hud.favor.gift_color, damit man es in der Menge findet. model_scale = Größe der Modelle.",
+      "model_scale": 1.3, "float_height": 0.75, "bob_height": 0.06, "bob_hz": 0.6, "spin_hz": 0.35, "tumble_turns": 2.0,
+      "beam_start": 1.45, "beam_height": 4.0, "beam_radius": 0.05, "beam_alpha": 0.85, "ring_width": 0.08, "ring_alpha": 0.8,
+      "colors": { "wine_skin": "#7a4a26", "wine_band": "#3a2414", "cork": "#d8c090", "meat": "#8a4320", "bone": "#efe6d2", "grape": "#5b2a86", "stem": "#4d7a35" }
+    }
   },
 
   "parry": {
@@ -300,7 +313,9 @@
       "hit_arc_radius": 0.85, "hit_arc_span_deg": 46.0, "hit_arc_width_px": 14.0, "hit_show_time": 1.0,
       "hit_color": "#e8302af0",
       "_speer": "Fabi 2026-12-09 (dritte Runde): Schmaler Pfeil am Bildrand zu einem Speerkämpfer, der bereit zum Ansturm ist, aber außerhalb des Sichtfelds steht (er stürmt erst los, wenn du hinschaust). Dreh dich hin und pariere.",
-      "spear_arrow_length_px": 62.0, "spear_arrow_width_px": 18.0, "spear_color": "#ffe9a8d0"
+      "spear_arrow_length_px": 62.0, "spear_arrow_width_px": 18.0, "spear_color": "#ffe9a8d0",
+      "_geschenk": "2026-12-27: Kleiner grüner Pfeil zu einem Geschenk des Publikums, das außerhalb des Bilds liegt (Farbe hud.favor.gift_color).",
+      "gift_arrow_length_px": 44.0, "gift_arrow_width_px": 28.0
     },
     "wave": {
       "_hinweis": "Wellen-Anzeige (M4): oben links neben dem Kill-Zähler \"Wave 3/8\" und die Zeit bis zur nächsten Welle. right_edge_offset_px = so weit links von der Bildmitte endet der Text. Beim Start einer Welle steht ihr Name groß in der Bildmitte (banner_*), blendet nach banner_time Sekunden aus (die letzten banner_fade Sekunden).",

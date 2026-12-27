@@ -185,6 +185,10 @@
 | 2026-12-24 | (Experiment, T) **Blutspur: ein Takt trifft jeden Gegner nur einmal**, auch wenn mehrere Spuren übereinander liegen. Dunkles Blutrot ohne Leuchten | Der Stoß kann mit Karten ohne Abklingzeit laufen, sonst vervielfacht sich der Schaden. Helles Rot ist für nicht parierbare Angriffe reserviert | Schaden pro Spur addieren |
 | 2026-12-24 | (Experiment, T) **Schockwelle macht keinen Schaden** und verkürzt keine längere Betäubung. Das gilt jetzt auch für den Rage-Schrei | So bestätigt: „stößt weg und betäubt“. Der Schrei (0,6 s) hat bisher eine laufende 2-s-Betäubung verkürzt, das war ein Fehler | Eigener Schaden der Welle |
 | 2026-12-24 | (Experiment, T) **Karten in der Kartenwahl höher** (290 statt 230 px) | Bei Texten mit 3–4 Zeilen rutschte die Taste [1] unten aus der Karte | Kürzere Texte |
+| 2026-12-27 | (Experiment, T) **Geschenk wirkt erst nach dem Aufheben** (Wurf, 8 s am Boden, Drüberlaufen), die Gunst springt weiter auf 100 zurück, nicht auf 0 | Fabi: „Geschenk bauen“, Ablauf stand in KONZEPT §3. Bei der Pflicht-Leiste wäre ein Sprung auf 0 der Tod | Sofort wirken lassen wie seit 2026-12-05 |
+| 2026-12-27 | (Experiment, T) **Landet es neben Mauer oder Säule, weicht es so wenig wie möglich zur Seite aus** | Es darf nie in der Mauer oder hinter einer Säule liegen. Dann kann es außerhalb des Bilds landen, dafür gibt es den Pfeil | Näher am Spieler landen (läge sofort unter den Füßen) |
+| 2026-12-27 | (Experiment, T) **Dünne grüne Lichtsäule und kleiner grüner Pfeil** für Geschenke | Mit bis zu 90 Gegnern und 8 s Zeit findet man es sonst nicht. Die Säule beginnt erst über dem Geschenk, damit sie kein goldenes Aufblitzen verdeckt. Grün wie die Wirkungs-Zeile, Gold und Rot bleiben für Angriffe | Dicke Lichtsäule (verdeckte Geschenk und Gegner) |
+| 2026-12-27 | (Experiment, T) **Höchstens 3 Geschenke gleichzeitig**, ein neues ersetzt das älteste. Ein aufgehobenes ersetzt die laufende Wirkung | Feste Anzahl Modelle, nichts wird im Kampf neu erzeugt (KONZEPT §9) | Wirkungen stapeln |
 
 ## Assets und Herkunft
 | Asset | Quelle | Lizenz | KI-generiert? |
@@ -202,3 +206,4 @@
 | Rundschild (Holzscheibe, Rand, Metall-Buckel), Kettenmesser (Griff, Klinge, Ring) und Kette in der Hand, fliegender Schild und fliegendes Messer, Waffenwahl-Bildschirm, alle neuen Haltungen | aus Godot-Grundformen gebaut (`scenes/player/viewmodel.tscn`, Keyframes), per Code erzeugt (`scripts/player/weapons/`, `scripts/ui/weapon_select_screen.gd`) | – | nein |
 | Ulti-Leiste, Abklingzeit-Bogen am Fadenkreuz, Ringe von Klingensturm, Schildbeben und Wirbelstoß | per Code gezeichnet (`scripts/ui/status_bars.gd`, `scripts/ui/combat_indicator.gd`, `Sword.show_ring()`) | – | nein |
 | Blutspur am Boden, Kettenringe der Würgekette, Ring der Schockwelle | per Code erzeugt (`scripts/player/weapons/sword_trail.gd`, `knife_moves.gd`, `Sword.show_ring()`) | – | nein |
+| Weinschlauch, Fleischkeule, Trauben, Lichtsäule und Bodenring der Geschenke | per Code aus Grundformen erzeugt (`scripts/pickups/crowd_gifts.gd`) | – | nein |

@@ -9,6 +9,7 @@ extends Node3D
 ## bei jedem Level-up pausiert die Kartenwahl (LevelUpScreen) das Spiel.
 ## Waffenwahl (2026-12-08): Vor jedem Run (Spielstart, Neustart, neue Test-Phase) wählt man Schwert,
 ## Rundschild oder Kettenmesser (WeaponSelect). In Tests bleibt die Wahl zu, dort rüstet der Test selbst aus.
+## Geschenke des Publikums (M6): CrowdGifts wirft sie in die Arena, sobald die Gunst voll überladen ist.
 ## Verbindet die Teile beim Start, startet Runs neu und fängt die Maus ein,
 ## damit sie den Blick steuert (Esc gibt sie im Pausenmenü wieder frei).
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_enemy_manager.setup(_player, $Arena)
 	$WaveSpawner.setup(_enemy_manager, $Arena)
 	$XpOrbs.setup(_enemy_manager, _player)
+	$CrowdGifts.setup(_player, $Arena)
 	$EndlessSpawner.setup(_enemy_manager, $Arena)
 	_player.setup_combat(_enemy_manager)
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
@@ -38,7 +40,7 @@ func _ready() -> void:
 	_player.equip(Settings.weapon)
 	$HUD/CombatIndicator.setup(_player.sword)
 	$HUD/KillCounter.setup(_enemy_manager)
-	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig)
+	$HUD/ThreatIndicator.setup(_enemy_manager, _player.camera_rig, $CrowdGifts)
 	$AttackWarningSounds.setup(_enemy_manager)
 	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage, from_type))
 	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
@@ -63,6 +65,7 @@ func start_run() -> void:
 	$XpOrbs.clear()
 	$LevelUpScreen.reset()
 	_player.reset_for_run()
+	$CrowdGifts.clear() # nach dem Zurücksetzen, sonst zählt der Sprung zum Start als Weg zum Geschenk
 	$HUD/KillCounter.reset()
 	$HUD/WaveDisplay.reset()
 	$HUD/ThreatIndicator.clear()

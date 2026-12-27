@@ -26,7 +26,7 @@ curse_burn,Burning {seconds}s
 curse_slow,Slowed {seconds}s
 curse_exhaust,Exhausted {seconds}s
 favor_label,CROWD
-favor_cheer,The crowd cheers!
+favor_cheer,The crowd throws you a gift!
 death_favor_title,The crowd grew bored
 gift_wine,Wine: cooldowns x2 faster {seconds}s
 gift_meat,Meat: damage +30% {seconds}s

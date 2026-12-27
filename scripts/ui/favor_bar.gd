@@ -2,7 +2,7 @@ extends Control
 ## Gunst des Publikums oben in der Mitte, unter dem Kill-Zähler (Experiment, KONZEPT §12 #17).
 ## Die Leiste zeigt 0 bis 120. Ein Strich markiert 100, dahinter liegt die Überladung (weiß).
 ## Unter 25 blinkt sie rot: Das Publikum langweilt sich, bei 0 schockt der König.
-## Nach einem Geschenk steht kurz "The crowd cheers!" daneben. Zahlen in balance.json unter hud.favor.
+## Wirft das Publikum ein Geschenk, steht das kurz daneben. Zahlen in balance.json unter hud.favor.
 
 var _favor: Favor
 
