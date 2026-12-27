@@ -20,6 +20,7 @@ extends Node3D
 
 func _ready() -> void:
 	_enemy_manager.setup(_player, $Arena)
+	$DayCycle.setup($Sun, $WorldEnvironment.environment, $Arena.colosseum)
 	$WaveSpawner.setup(_enemy_manager, $Arena)
 	$XpOrbs.setup(_enemy_manager, _player)
 	$CrowdGifts.setup(_player, $Arena)
@@ -45,7 +46,7 @@ func _ready() -> void:
 	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage, from_type))
 	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
 	_enemy_manager.player_knocked.connect(_player.knock_back)
-	$WaveSpawner.wave_started.connect(func(_number: int) -> void: _player.favor.start_grace())
+	$WaveSpawner.wave_started.connect(_on_wave_started)
 	_player.health.died.connect(_death_screen.open)
 	_player.favor.emptied.connect(func() -> void: _death_screen.open(Texts.t("death_favor_title")))
 	_death_screen.restart_requested.connect(start_run)
@@ -77,6 +78,19 @@ func start_run() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		# Waffenwahl pausiert gleich wieder. Die Start-Kartenwahlen der Test-Phase warten, bis gewählt ist.
 		$WeaponSelect.open()
+
+
+## Neue Welle: Schonzeit für die Gunst, der Tag schreitet voran, der König wird unruhiger.
+func _on_wave_started(number: int) -> void:
+	_player.favor.start_grace()
+	var progress := float(number - 1) / maxf(1.0, $WaveSpawner.get_wave_count())
+	if number == $WaveSpawner.first_wave_of_phase(Settings.start_phase):
+		$DayCycle.jump_to(progress)
+	else:
+		$DayCycle.move_to(progress)
+	var king: King = $Arena.colosseum.king
+	king.mood = King.Mood.PLEASED if number <= 2 else (King.Mood.NERVOUS if number <= 6 else King.Mood.FURIOUS)
+	$Arena.colosseum.cheer(0.5)
 
 
 func _unhandled_input(event: InputEvent) -> void:

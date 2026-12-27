@@ -1,12 +1,14 @@
 extends Node3D
-## Baut die Graukasten-Arena aus den Werten in data/balance.json (KONZEPT §3 "Arena"):
-## ovaler Sandboden, geschlossener Mauerring, 4 normale Tore + 1 Riesentor, Säulen.
+## Baut die Arena aus den Werten in data/balance.json (KONZEPT §3 "Arena"):
+## ovaler Sandboden, geschlossener Mauerring, 4 normale Tore + 1 Riesentor, Säulen (alles mit Kollision).
+## Ränge, Publikum, Fackeln und Königsloge (nur Optik) baut colosseum.gd, erreichbar über "colosseum".
 ##
 ## Himmelsrichtungen: Norden = −Z (Blickrichtung beim Start), Osten = +X.
 ## Winkel auf der Ellipse: 0° = Osten, 90° = Süden, 180° = Westen, 270° = Norden.
 
 var _half_x: float # halbe Länge (Ost–West)
 var _half_z: float # halbe Breite (Nord–Süd)
+var colosseum: Colosseum
 
 
 func _ready() -> void:
@@ -18,6 +20,10 @@ func _ready() -> void:
 		_build_gate(gate)
 	for pillar in Balance.get_array("arena.pillars"):
 		_build_pillar(pillar)
+	colosseum = Colosseum.new()
+	colosseum.name = "Colosseum"
+	add_child(colosseum)
+	colosseum.build(self)
 
 
 ## Liegt der Punkt innerhalb der Mauer-Innenseite?
@@ -84,24 +90,12 @@ func _build_floor() -> void:
 	Greybox.add_box(body, size, Transform3D(Basis(), Vector3(0.0, -thickness * 0.5, 0.0)), _sand_material(), true)
 
 
-## Sand mit leichtem Rauschen, damit man beim Laufen die Bewegung am Boden sieht.
-func _sand_material() -> StandardMaterial3D:
-	var mat := Greybox.material(Balance.get_color("look.floor_color"))
-	var noise := FastNoiseLite.new()
-	noise.frequency = Balance.get_float("look.floor_noise_frequency")
-	var ramp := Gradient.new()
-	var dark := Balance.get_float("look.floor_noise_min_brightness")
-	ramp.set_color(0, Color(dark, dark, dark))
-	ramp.set_color(1, Color.WHITE)
-	var texture := NoiseTexture2D.new()
-	texture.noise = noise
-	texture.color_ramp = ramp
-	texture.seamless = true
-	texture.width = Balance.get_int("look.floor_noise_size_px")
-	texture.height = texture.width
-	mat.albedo_texture = texture
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * Balance.get_float("look.floor_texture_scale")
+## Sand mit Flecken, Körnung und Rillen (Shader), damit man beim Laufen die Bewegung am Boden sieht.
+func _sand_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/sand.gdshader")
+	mat.set_shader_parameter(&"sand", Balance.get_color("look.floor_color"))
+	mat.set_shader_parameter(&"half_size", Vector2(_half_x, _half_z))
 	return mat
 
 
@@ -110,7 +104,7 @@ func _build_wall() -> void:
 	var segments := Balance.get_int("arena.wall_segments")
 	var height := Balance.get_float("arena.wall_height")
 	var thickness := Balance.get_float("arena.wall_thickness")
-	var mat := Greybox.material(Balance.get_color("look.wall_color"))
+	var mat := Colosseum.stone(Balance.get_color("look.wall_color"), 0)
 	var body := StaticBody3D.new()
 	body.name = "Wall"
 	add_child(body)
@@ -144,8 +138,11 @@ func _build_gate(gate: Dictionary) -> void:
 	root.transform = Transform3D(Basis(along, Vector3.UP, inward), ellipse_point(angle))
 	add_child(root)
 
-	var frame_mat := Greybox.material(Balance.get_color("look.gate_frame_color"))
-	var opening_mat := Greybox.material(Balance.get_color("look.gate_opening_color"))
+	var frame_mat := Colosseum.stone(Balance.get_color("look.gate_frame_color"), 1, Vector2(0.6, 0.5))
+	# Dunkel und ohne Licht: Gegner tauchen daraus auf wie aus einem Gang.
+	var opening_mat := StandardMaterial3D.new()
+	opening_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	opening_mat.albedo_color = Color("#0c0908")
 	var frame_height := height + post
 	Greybox.add_box(root, Vector3(width, height, depth * 0.25), Transform3D(Basis(), Vector3(0.0, height * 0.5, depth * 0.125)), opening_mat)
 	Greybox.add_box(root, Vector3(post, frame_height, depth), Transform3D(Basis(), Vector3(-(width + post) * 0.5, frame_height * 0.5, depth * 0.5)), frame_mat)
@@ -156,7 +153,7 @@ func _build_gate(gate: Dictionary) -> void:
 		var tower_height := frame_height + Balance.get_float("arena.gate_tower_extra_height")
 		var tower_width := width + post * 2.0 + Balance.get_float("arena.gate_tower_margin") * 2.0
 		var tower_depth := wall_thickness * 1.5
-		var wall_mat := Greybox.material(Balance.get_color("look.wall_color"))
+		var wall_mat := Colosseum.stone(Balance.get_color("look.wall_color"), 1)
 		Greybox.add_box(root, Vector3(tower_width, tower_height, tower_depth), Transform3D(Basis(), Vector3(0.0, tower_height * 0.5, -tower_depth * 0.5)), wall_mat)
 
 
@@ -174,9 +171,12 @@ func _build_pillar(pillar: Dictionary) -> void:
 	cylinder.height = height
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = cylinder
-	mesh_instance.material_override = Greybox.material(Balance.get_color("look.pillar_color"))
+	mesh_instance.material_override = Colosseum.stone(Balance.get_color("look.pillar_color"), 2, Vector2(1.25, 0.9))
 	mesh_instance.position.y = height * 0.5
 	body.add_child(mesh_instance)
+	# Sockel und Kapitell (nur Optik)
+	for part: Array in [[Vector3(radius * 2.5, 0.35, radius * 2.5), 0.175], [Vector3(radius * 2.4, 0.4, radius * 2.4), height - 0.1], [Vector3(radius * 2.9, 0.25, radius * 2.9), height + 0.2]]:
+		Greybox.add_box(body, part[0], Transform3D(Basis(), Vector3(0.0, part[1], 0.0)), Colosseum.stone(Balance.get_color("look.pillar_color"), 1, Vector2(3.0, 3.0)))
 
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
