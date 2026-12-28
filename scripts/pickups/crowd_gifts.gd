@@ -6,8 +6,8 @@ extends Node3D
 ##    Spieler im Bild. Ist dort Mauer oder Säule, landet er so wenig wie möglich daneben.
 ##  - Das Geschenk liegt 8 s (Lichtsäule und Ring am Boden zeigen die Stelle), die letzten 2 s blinkt es.
 ##  - Aufheben durch Drüberlaufen: Erst dann wirkt es (Favor.receive). Der Bodenring ist genau die
-##    Aufheb-Reichweite. Geprüft wird der ganze Weg seit dem letzten Bild, damit auch der Kettenzug
-##    (140 m/s) nicht darüber hinwegspringt.
+##    Aufheb-Reichweite. Geprüft wird der ganze Weg seit dem letzten Bild, damit auch ein Dash
+##    nicht darüber hinwegspringt.
 ##  - Die Modelle entstehen einmal beim Start (pool_size Stück) und werden wiederverwendet.
 ## Liegt ein Geschenk außerhalb des Bilds, zeigt ein grüner Pfeil am Bildrand hin (ThreatIndicator).
 ## Zahlen in balance.json unter gifts.throw, Farben unter gifts.look.

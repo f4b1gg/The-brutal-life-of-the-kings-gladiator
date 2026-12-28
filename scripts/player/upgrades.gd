@@ -1,7 +1,7 @@
 class_name Upgrades
 extends Node
 ## Karten aus dem Level-up (M5, KONZEPT §3 "Level-up"). Die Karten stehen in data/upgrades.csv:
-##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage), waffe_tag (alle/schwert/schild/kette),
+##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage), waffe_tag (alle/schwert/schild/hammer),
 ##   wert_pro_stufe, max_stufe, gewicht (wie oft sie im Vergleich angeboten wird).
 ## Jede Karte hat eine Stufe (0 = nicht gewählt). bonus("id") = Stufe × wert_pro_stufe.
 ## Die Systeme fragen ihren Bonus selbst ab (Laufen, Angriffstempo, Abklingzeiten, Schaden pro

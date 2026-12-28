@@ -35,7 +35,7 @@ def middle(values):
 
 def main():
     args = sys.argv[1:]
-    weapons = ["schwert", "schild", "kette"] if not args or args[0] == "alle" else args[0].split(",")
+    weapons = ["schwert", "schild", "hammer"] if not args or args[0] == "alle" else args[0].split(",")
     skills = args[1].split(",") if len(args) > 1 else ["neu", "normal", "gut"]
     runs = int(args[2]) if len(args) > 2 else 3
     wave = int(args[3]) if len(args) > 3 else 0

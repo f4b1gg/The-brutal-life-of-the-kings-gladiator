@@ -6,7 +6,7 @@ extends Control
 const SHOW_TIME := 9.0
 const PAUSE := 25.0
 const SHOWS := 3
-const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "ult", "favor", "spear"]
+const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "ult", "favor", "spear", "archer"]
 
 var _player: Player
 var _enemies: EnemyManager
@@ -38,9 +38,9 @@ func setup(player: Player, enemies: EnemyManager, gifts: CrowdGifts, stats: RunS
 
 func _on_acted(kind: String) -> void:
 	match kind:
-		"swing", "throw":
+		"swing", "throw", "smash":
 			_done("attack", 6)
-		"dash":
+		"dash", "leap":
 			_done("rmb", 3)
 		"ult":
 			_done("ult", 1)
@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	if next == _current:
 		_shown_for += delta
 		# Reine Hinweise ohne Taste gelten nach ein paar Sekunden als gelesen.
-		if _current in ["favor", "spear"] and _shown_for > 7.0:
+		if _current in ["favor", "spear", "archer"] and _shown_for > 7.0:
 			Save.learn_hint(_current)
 		elif not _current.is_empty() and _shown_for > SHOW_TIME:
 			_shows[_current] = int(_shows.get(_current, 0)) + 1
@@ -111,6 +111,8 @@ func _fits(hint: String) -> bool:
 			return _gifts.has_landed()
 		"spear":
 			return _enemies.has_type(EnemyManager.Type.SPEAR)
+		"archer":
+			return _enemies.has_type(EnemyManager.Type.ARCHER)
 	return false
 
 

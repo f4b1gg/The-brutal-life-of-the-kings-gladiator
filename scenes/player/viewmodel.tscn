@@ -53,10 +53,14 @@ emission_enabled = true
 emission = Color(1, 0.7, 0.28, 1)
 emission_energy_multiplier = 0.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_knife"]
-albedo_color = Color(0.78, 0.8, 0.83, 1)
-metallic = 0.85
-roughness = 0.3
+[sub_resource type="StandardMaterial3D" id="Mat_hammer"]
+albedo_color = Color(0.5, 0.52, 0.56, 1)
+metallic = 0.7
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_runes"]
+albedo_color = Color(0.4, 0.3, 0.55, 1)
+roughness = 0.4
 emission_enabled = true
 emission = Color(1, 0.7, 0.28, 1)
 emission_energy_multiplier = 0.0
@@ -83,21 +87,6 @@ top_radius = 0.05
 bottom_radius = 0.065
 height = 0.06
 radial_segments = 16
-
-[sub_resource type="BoxMesh" id="Box_knife_grip"]
-size = Vector3(0.03, 0.12, 0.03)
-
-[sub_resource type="BoxMesh" id="Box_knife_guard"]
-size = Vector3(0.08, 0.02, 0.03)
-
-[sub_resource type="BoxMesh" id="Box_knife_blade"]
-size = Vector3(0.035, 0.26, 0.008)
-
-[sub_resource type="BoxMesh" id="Box_knife_ring"]
-size = Vector3(0.045, 0.045, 0.012)
-
-[sub_resource type="BoxMesh" id="Box_chain"]
-size = Vector3(0.018, 0.018, 1)
 
 [sub_resource type="Animation" id="Anim_rest"]
 resource_name = "rest"
@@ -138,162 +127,7 @@ tracks/2/keys = {
 "update": 0,
 "values": [Vector3(0, 0, 0)]
 }
-[sub_resource type="Animation" id="Anim_tap"]
-resource_name = "tap"
-length = 0.45
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.15, 0.45),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.18, -0.3, -0.62), Vector3(0.22, -0.25, -0.56), Vector3(0, -0.22, -0.7), Vector3(0.18, -0.3, -0.62)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.15, 0.45),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.3, 0.26, -0.24), Vector3(0.5, 0.22, -0.3), Vector3(-2.1, 0.3, 0.55), Vector3(0.3, 0.26, -0.24)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Pivot/Sword:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.15, 0.36, 0.45),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 1.5708, 0), Vector3(0, 1.5708, 0), Vector3(0, 1.5708, 0), Vector3(0, 0, 0)]
-}
-[sub_resource type="Animation" id="Anim_charge"]
-resource_name = "charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.18, -0.3, -0.62), Vector3(0.24, -0.24, -0.56)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.3, 0.26, -0.24), Vector3(0.5, 0.2, -0.42)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Pivot/Sword:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
-}
-[sub_resource type="Animation" id="Anim_cleave"]
-resource_name = "cleave"
-length = 0.5
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.16, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.24, -0.24, -0.56), Vector3(0.34, -0.18, -0.5), Vector3(-0.3, -0.18, -0.52), Vector3(0.18, -0.3, -0.62)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.16, 0.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.5, 0.2, -0.42), Vector3(-1.5, -1.15, 0), Vector3(-1.5, 1.3, 0), Vector3(0.3, 0.26, -0.24)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Pivot/Sword:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.5),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
-}
-[sub_resource type="Animation" id="Anim_thrust_charge"]
-resource_name = "thrust_charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.18, -0.3, -0.62), Vector3(0.24, -0.2, -0.42)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.3, 0.26, -0.24), Vector3(-1.45, 0.1, 0)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Pivot/Sword:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
-}
+
 [sub_resource type="Animation" id="Anim_thrust"]
 resource_name = "thrust"
 length = 0.42
@@ -372,45 +206,7 @@ tracks/2/keys = {
 "update": 0,
 "values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
 }
-[sub_resource type="Animation" id="Anim_counter"]
-resource_name = "counter"
-length = 0.4
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.14, 0.28, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.22, -0.2, -0.4), Vector3(0.25, -0.18, -0.34), Vector3(0.08, -0.24, -1.05), Vector3(0.08, -0.24, -1.0), Vector3(0.18, -0.3, -0.62)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.14, 0.28, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(-1.45, 0.1, 0), Vector3(-1.42, 0.12, 0), Vector3(-1.55, 0.06, 0), Vector3(-1.55, 0.06, 0), Vector3(0.3, 0.26, -0.24)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Pivot/Sword:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.4),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 0)]
-}
+
 [sub_resource type="Animation" id="Anim_shield_rest"]
 resource_name = "shield_rest"
 length = 0.05
@@ -495,34 +291,6 @@ tracks/1/keys = {
 "values": [Vector3(0.12, 0.6, 0.08), Vector3(0.12, 0.65, 0.1), Vector3(0, 0.1, 0), Vector3(0, 0.15, 0), Vector3(0.12, 0.6, 0.08)]
 }
 
-[sub_resource type="Animation" id="Anim_shield_charge"]
-resource_name = "shield_charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(-0.4, -0.4, -0.64), Vector3(0.28, -0.28, -0.42)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.12, 0.6, 0.08), Vector3(-1.4, 0, 0.2)]
-}
-
 [sub_resource type="Animation" id="Anim_shield_throw"]
 resource_name = "shield_throw"
 length = 0.3
@@ -549,34 +317,6 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
 "values": [Vector3(-1.4, 0, 0.2), Vector3(-1.45, 0, -0.1), Vector3(0.3, 0, 0)]
-}
-
-[sub_resource type="Animation" id="Anim_shield_thrust_charge"]
-resource_name = "shield_thrust_charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(-0.4, -0.4, -0.64), Vector3(-0.02, -0.42, -0.5)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.12, 0.6, 0.08), Vector3(0.05, 0, 0)]
 }
 
 [sub_resource type="Animation" id="Anim_shield_thrust"]
@@ -635,314 +375,17 @@ tracks/1/keys = {
 "values": [Vector3(0, 0.42, 0), Vector3(0, 0.42, 0)]
 }
 
-[sub_resource type="Animation" id="Anim_shield_counter"]
-resource_name = "shield_counter"
-length = 0.4
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.14, 0.3, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.3, -0.2, -0.6), Vector3(-0.3, -0.26, -0.48), Vector3(0, -0.26, -0.9), Vector3(0, -0.26, -0.9), Vector3(-0.4, -0.4, -0.64)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.14, 0.3, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0, 0.42, 0), Vector3(0.05, 0.4, 0.05), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0.12, 0.6, 0.08)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_rest"]
-resource_name = "knife_rest"
-length = 0.05
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(0.26, -0.32, -0.52)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_empty"]
-resource_name = "knife_empty"
-length = 0.05
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(0.24, -0.36, -0.5)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_tap"]
-resource_name = "knife_tap"
-length = 0.26
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.045, 0.13, 0.26),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.26, -0.32, -0.52), Vector3(0.3, -0.24, -0.44), Vector3(0.12, -0.18, -0.75), Vector3(0.12, -0.18, -0.75), Vector3(0.26, -0.32, -0.52)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.045, 0.13, 0.26),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15), Vector3(-0.3, 0.2, -0.3), Vector3(-1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(-0.9, 0.25, -0.15)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_charge"]
-resource_name = "knife_charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.26, -0.32, -0.52), Vector3(0.32, -0.1, -0.5)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15), Vector3(-0.3, 0.2, -0.3)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_throw"]
-resource_name = "knife_throw"
-length = 0.25
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.25),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector3(0.32, -0.1, -0.5), Vector3(0.12, -0.18, -0.75), Vector3(0.24, -0.36, -0.5)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.25),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.3, 0.2, -0.3), Vector3(-1.5, 0, 0), Vector3(-0.9, 0.25, -0.15)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_thrust_charge"]
-resource_name = "knife_thrust_charge"
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.26, -0.32, -0.52), Vector3(0.3, -0.36, -0.36)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15), Vector3(-0.5, 0.4, -0.5)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_thrust"]
-resource_name = "knife_thrust"
-length = 0.42
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.3, 0.42),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.3, -0.36, -0.36), Vector3(0.12, -0.18, -0.75), Vector3(0.12, -0.18, -0.75), Vector3(0.26, -0.32, -0.52)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.3, 0.42),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.5, 0.4, -0.5), Vector3(-1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(-0.9, 0.25, -0.15)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_parry"]
-resource_name = "knife_parry"
-length = 0.25
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0.05, -0.15, -0.5), Vector3(0.05, -0.15, -0.5)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector3(0, 0, 1.35), Vector3(0, 0, 1.35)]
-}
-
-[sub_resource type="Animation" id="Anim_knife_counter"]
-resource_name = "knife_counter"
-length = 0.4
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Pivot:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.14, 0.3, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.26, -0.32, -0.52), Vector3(0.27, -0.3, -0.45), Vector3(0.05, -0.18, -0.88), Vector3(0.05, -0.18, -0.88), Vector3(0.26, -0.32, -0.52)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Pivot:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.14, 0.3, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(-0.9, 0.25, -0.15), Vector3(-1.1, 0.2, -0.1), Vector3(-1.55, 0, 0), Vector3(-1.55, 0, 0), Vector3(-0.9, 0.25, -0.15)]
-}
-
 [sub_resource type="AnimationLibrary" id="AnimLib_sword"]
 _data = {
-&"charge": SubResource("Anim_charge"),
-&"cleave": SubResource("Anim_cleave"),
-&"counter": SubResource("Anim_counter"),
-&"knife_charge": SubResource("Anim_knife_charge"),
-&"knife_counter": SubResource("Anim_knife_counter"),
-&"knife_empty": SubResource("Anim_knife_empty"),
-&"knife_parry": SubResource("Anim_knife_parry"),
-&"knife_rest": SubResource("Anim_knife_rest"),
-&"knife_tap": SubResource("Anim_knife_tap"),
-&"knife_throw": SubResource("Anim_knife_throw"),
-&"knife_thrust": SubResource("Anim_knife_thrust"),
-&"knife_thrust_charge": SubResource("Anim_knife_thrust_charge"),
 &"parry": SubResource("Anim_parry"),
 &"rest": SubResource("Anim_rest"),
-&"shield_charge": SubResource("Anim_shield_charge"),
-&"shield_counter": SubResource("Anim_shield_counter"),
 &"shield_empty": SubResource("Anim_shield_empty"),
 &"shield_parry": SubResource("Anim_shield_parry"),
 &"shield_rest": SubResource("Anim_shield_rest"),
 &"shield_tap": SubResource("Anim_shield_tap"),
 &"shield_throw": SubResource("Anim_shield_throw"),
 &"shield_thrust": SubResource("Anim_shield_thrust"),
-&"shield_thrust_charge": SubResource("Anim_shield_thrust_charge"),
-&"tap": SubResource("Anim_tap"),
-&"thrust": SubResource("Anim_thrust"),
-&"thrust_charge": SubResource("Anim_thrust_charge")
+&"thrust": SubResource("Anim_thrust")
 }
 
 [node name="Viewmodel" type="Node3D"]
@@ -998,37 +441,23 @@ cast_shadow = 0
 mesh = SubResource("Cyl_boss")
 surface_material_override/0 = SubResource("Mat_shield_metal")
 
-[node name="Knife" type="Node3D" parent="Pivot"]
+[node name="Hammer" type="Node3D" parent="Pivot"]
 visible = false
 
-[node name="Grip" type="MeshInstance3D" parent="Pivot/Knife"]
+[node name="Shaft" type="MeshInstance3D" parent="Pivot/Hammer"]
 cast_shadow = 0
-mesh = SubResource("Box_knife_grip")
+mesh = SubResource("Box_grip")
 surface_material_override/0 = SubResource("Mat_grip")
 
-[node name="Guard" type="MeshInstance3D" parent="Pivot/Knife"]
-position = Vector3(0, 0.07, 0)
+[node name="Head" type="MeshInstance3D" parent="Pivot/Hammer"]
 cast_shadow = 0
-mesh = SubResource("Box_knife_guard")
-surface_material_override/0 = SubResource("Mat_metal")
+mesh = SubResource("Box_grip")
+surface_material_override/0 = SubResource("Mat_hammer")
 
-[node name="Blade" type="MeshInstance3D" parent="Pivot/Knife"]
-position = Vector3(0, 0.21, 0)
+[node name="Runes" type="MeshInstance3D" parent="Pivot/Hammer"]
 cast_shadow = 0
-mesh = SubResource("Box_knife_blade")
-surface_material_override/0 = SubResource("Mat_knife")
-
-[node name="Ring" type="MeshInstance3D" parent="Pivot/Knife"]
-position = Vector3(0, -0.08, 0)
-cast_shadow = 0
-mesh = SubResource("Box_knife_ring")
-surface_material_override/0 = SubResource("Mat_metal")
-
-[node name="Chain" type="MeshInstance3D" parent="Pivot"]
-visible = false
-cast_shadow = 0
-mesh = SubResource("Box_chain")
-surface_material_override/0 = SubResource("Mat_chain")
+mesh = SubResource("Box_grip")
+surface_material_override/0 = SubResource("Mat_runes")
 
 [node name="RightHand" type="MeshInstance3D" parent="Pivot"]
 position = Vector3(0, 0.07, 0)

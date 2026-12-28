@@ -3,49 +3,17 @@ extends "res://tests/check_base.gd"
 ## Hilft beim Bearbeiten der Keyframes in scenes/player/viewmodel.tscn.
 ## Start mit Fenster (im Projektordner):
 ##   <Godot>_console.exe --path . res://tests/viewmodel_poses.tscn -- <Zielordner> [Sichtfeld] [Waffe]
-## Waffe = schwert (Standard), schild oder kette. Ohne Zielordner landen die Bilder in user://poses/.
+## Waffe = schwert (Standard), schild oder hammer. Ohne Zielordner landen die Bilder in user://poses/.
 
-## [Animation, Zeitpunkt in Sekunden, Waffe sichtbar?]
-const SHOTS_SHIELD := [
-	["shield_rest", 0.0, true],
-	["shield_tap", 0.07, true],
-	["shield_tap", 0.12, true],
-	["shield_charge", 0.3, true],
-	["shield_throw", 0.12, true],
-	["shield_empty", 0.0, false],
-	["shield_thrust_charge", 0.3, true],
-	["shield_thrust", 0.2, true],
-	["shield_parry", 0.1, true],
-	["shield_counter", 0.14, true],
-]
-const SHOTS_KNIFE := [
-	["knife_rest", 0.0, true],
-	["knife_tap", 0.02, true],
-	["knife_tap", 0.045, true],
-	["knife_charge", 0.3, true],
-	["knife_throw", 0.06, true],
-	["knife_empty", 0.0, false],
-	["knife_thrust_charge", 0.3, true],
-	["knife_thrust", 0.2, true],
-	["knife_parry", 0.1, true],
-	["knife_counter", 0.14, true],
-]
-const SHOTS := [
-	["rest", 0.0, true],
-	["tap", 0.06, true],
-	["tap", 0.1, true],
-	["tap", 0.15, true],
-	["charge", 0.3, true],
-	["cleave", 0.05, true],
-	["cleave", 0.1, true],
-	["cleave", 0.16, true],
-	["thrust_charge", 0.3, true],
-	["thrust", 0.05, true],
-	["thrust", 0.28, true],
-	["parry", 0.1, true],
-	["counter", 0.08, true],
-	["counter", 0.14, true],
-]
+## Animation -> Zeitpunkte in Sekunden, die fotografiert werden.
+const SHOTS := {
+	"schwert": {"rest": [0.0], "cleave": [0.0, 0.045, 0.07, 0.09, 0.11, 0.13, 0.15, 0.19, 0.27, 0.34], "cleave2": [0.0, 0.045, 0.07, 0.09, 0.11, 0.13, 0.15, 0.19, 0.27, 0.34], "cleave3": [0.0, 0.045, 0.07, 0.09, 0.11, 0.13, 0.15, 0.19, 0.27, 0.34],
+		"thrust": [0.05, 0.28], "parry": [0.1], "parry_hit": [0.03, 0.12], "counter": [0.0, 0.06, 0.1, 0.12, 0.14, 0.16, 0.18, 0.22, 0.3], "leap": [0.1, 0.4, 0.65, 0.72]},
+	"schild": {"shield_rest": [0.0], "shield_throw": [0.12], "shield_empty": [0.0], "shield_thrust": [0.2], "shield_tap": [0.07, 0.12], "shield_parry": [0.1],
+		"shield_parry_hit": [0.03, 0.12], "shield_counter": [0.05, 0.12, 0.17, 0.3]},
+	"hammer": {"hammer_rest": [0.0], "hammer_smash": [0.1, 0.2, 0.22, 0.24, 0.27], "hammer_smash2": [0.1, 0.2, 0.22, 0.24, 0.27], "hammer_smash3": [0.1, 0.2, 0.22, 0.24, 0.27],
+		"hammer_leap": [0.1, 0.4, 0.65, 0.72], "hammer_parry": [0.1], "hammer_parry_hit": [0.03, 0.12], "hammer_counter": [0.05, 0.1, 0.12, 0.14, 0.16, 0.18, 0.3], "hammer_lift": [0.2, 0.7], "hammer_skyfall": [0.05, 0.12, 0.3]},
+}
 
 var _out_dir := "user://poses/"
 var _saved: Array[Image] = []
@@ -78,50 +46,26 @@ func _ready() -> void:
 	await wait(0.2)
 	var animation: AnimationPlayer = sword.get_node("AnimationPlayer")
 	var in_hand: Node3D = sword.get_node("Pivot/" + String(Sword.WEAPONS[weapon]["model"]))
-	var shots: Array = {"schwert": SHOTS, "schild": SHOTS_SHIELD, "kette": SHOTS_KNIFE}[weapon]
-	for shot in shots:
-		animation.play(shot[0])
-		animation.speed_scale = 1.0
-		animation.seek(shot[1], true)
-		animation.pause()
-		in_hand.visible = shot[2]
-		await frames(4)
-		await _save("%s_%03d.png" % [shot[0], int(shot[1] * 1000.0)])
-	in_hand.visible = true
-	animation.play(String(Sword.WEAPONS[weapon]["prefix"]) + "rest")
-	if weapon != "schwert":
-		_save_sheet("sheet.png")
-		get_tree().quit()
-		return
-	await wait(1.1) # weißer Schadens-Streifen ist geschrumpft
-	await _save("bars_after.png")
-	# Lade-Ring: kurz nach dem Start, bereit, voll.
-	Input.action_press("attack")
-	await wait(0.4)
-	await _save("ring_charging.png")
-	await wait(0.25)
-	await _save("ring_ready.png")
-	await wait(0.65)
-	await _save("ring_full.png")
-	Input.action_release("attack")
-	await wait(0.7)
-	# Stoß aufladen (Bogen rechts), dann zustoßen: Dash auf den Gegner vorne.
-	Input.action_press("thrust")
-	await wait(0.4)
-	await _save("thrust_charging.png")
-	await wait(0.5)
-	await _save("thrust_full.png")
-	Input.action_release("thrust")
-	await wait(0.6)
-	await _save("thrust_after.png")
+	for shot: String in SHOTS[weapon]:
+		if not animation.has_animation(shot):
+			print("FEHLT: ", shot)
+			continue
+		for time: float in SHOTS[weapon][shot]:
+			animation.play(shot)
+			animation.speed_scale = 1.0
+			animation.seek(minf(time, animation.current_animation_length), true)
+			animation.pause()
+			in_hand.visible = shot != "shield_empty"
+			await frames(4)
+			await _save("%s_%03d.png" % [shot, int(time * 1000.0)])
 	_save_sheet("sheet.png")
 	get_tree().quit()
 
 
-## Alle Bilder verkleinert auf einem Übersichtsbild (3 Spalten).
+## Alle Bilder verkleinert auf einem Übersichtsbild (5 Spalten).
 func _save_sheet(file_name: String) -> void:
-	const COLUMNS := 3
-	var cell := Vector2i(640, 360)
+	const COLUMNS := 5
+	var cell := Vector2i(480, 270)
 	var rows := ceili(_saved.size() / float(COLUMNS))
 	var sheet := Image.create(cell.x * COLUMNS, cell.y * rows, false, Image.FORMAT_RGB8)
 	for k in _saved.size():

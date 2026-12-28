@@ -18,7 +18,7 @@ const BONE := "#d8cbb0"
 const ROYAL := "#6a3f78"
 const ROYAL_DARK := "#46305a"
 
-const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "mage": 2, "giant": 1, "gladiator": 1}
+const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "archer": 2, "mage": 2, "giant": 1, "gladiator": 1}
 const SHOULDER_HEIGHT := 1.36
 ## Punkt der Schulter, an der der Waffenarm hängt.
 const SHOULDER := Vector3(0.25, 1.36, 0.0)
@@ -86,6 +86,8 @@ static func _build_body(kind: String, variant: int) -> ArrayMesh:
 			_shield_bearer(kit, variant)
 		"spear":
 			_spearman(kit, variant)
+		"archer":
+			_archer(kit, variant)
 		"mage":
 			_mage(kit, variant)
 		"giant":
@@ -299,6 +301,28 @@ static func _spearman(kit: MeshKit, variant: int) -> void:
 		kit.stack(Vector3(0.0, 0.0, 0.0), [[0.55, 0.24, 0.045, 0.21], [1.0, 0.21, 0.04, 0.17], [1.42, 0.15, 0.03, 0.12]], 6, Color(ROYAL_DARK), MeshKit.Part.CLOTH)
 
 
+## Bogenschütze: leicht gerüstet, Kapuze, Köcher mit hellen Federn auf dem Rücken.
+static func _archer(kit: MeshKit, variant: int) -> void:
+	var skin := Color(SKIN[(variant * 2 + 1) % SKIN.size()])
+	var cloth := Color("#5b5a45") if variant == 0 else Color("#4d4a58")
+	_legs(kit, Color("#4a4238"), Color(DARK_LEATHER))
+	_torso(kit, cloth, 0.98)
+	_skirt(kit, cloth.darkened(0.12), 0.58, 0.23)
+	_belt(kit, Color(LEATHER), metal(BRONZE))
+	kit.box(Vector3(0.0, 1.2, 0.0), Vector3(0.06, 0.66, 0.29), Color(LEATHER), MeshKit.Part.BODY, Basis(Vector3.BACK, -0.65))
+	_head(kit, skin)
+	kit.stack(Vector3(0.0, 1.62, 0.02), [[-0.2, 0.18, 0.15], [-0.09, 0.128, 0.118], [0.06, 0.13, 0.132], [0.15, 0.09, 0.1, 0.02], [0.22, 0.015, 0.02, 0.07]], 8, Color(ROYAL_DARK))
+	kit.box(Vector3(0.0, 1.585, -0.105), Vector3(0.15, 0.07, 0.06), Color(ROYAL)) # Tuch vor dem Mund
+	_left_arm(kit, cloth, Color(LEATHER), skin)
+	_right_shoulder(kit, cloth)
+	# Köcher schräg auf dem Rücken
+	var tilt := Basis(Vector3.BACK, -0.45)
+	kit.stack(Vector3(0.02, 1.12, 0.19), [[-0.25, 0.05, 0.045], [0.24, 0.07, 0.06], [0.27, 0.075, 0.065]], 7, Color(LEATHER), MeshKit.Part.BODY, tilt)
+	for k in 5:
+		var spot := tilt * Vector3(-0.036 + 0.018 * k, 0.36 + 0.02 * (k % 2), 0.02 * (k % 3) - 0.02)
+		kit.box(Vector3(0.02, 1.12, 0.19) + spot, Vector3(0.012, 0.16, 0.04), Color(BONE), MeshKit.Part.BODY, tilt)
+
+
 static func _mage(kit: MeshKit, variant: int) -> void:
 	var robe := Color("#3d5290") if variant == 0 else Color("#574088")
 	var trim := Color(BONE).darkened(0.15)
@@ -427,6 +451,10 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			skin = Color(SKIN[1 + variant])
 			upper = metal(DARK_IRON)
 			lower = Color(LEATHER)
+		"archer":
+			skin = Color(SKIN[(variant * 2 + 1) % SKIN.size()])
+			upper = Color("#5b5a45") if variant == 0 else Color("#4d4a58")
+			lower = Color(LEATHER)
 		"giant":
 			return _build_giant_arm(kit)
 		"gladiator":
@@ -434,6 +462,17 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 	kit.limb(Vector3.ZERO, Vector3(0.0, 0.0, -0.3), 0.064, 0.052, upper, arm)
 	kit.limb(Vector3(0.0, 0.0, -0.302), Vector3(0.0, 0.0, -0.55), 0.056, 0.042, lower, arm)
 	kit.ball(Vector3(0.0, 0.0, -0.59), Vector3(0.045, 0.05, 0.05), skin, arm, 6, 4)
+	if kind == "archer": # Bogen quer zum Arm, mit Sehne und eingelegtem Pfeil
+		var grip := Vector3(0.0, 0.0, -0.62)
+		for up: float in [-1.0, 1.0]:
+			var middle := Vector3(0.0, 0.36 * up, -0.66)
+			var tip := Vector3(0.0, 0.7 * up, -0.44)
+			kit.limb(grip, middle, 0.026, 0.021, Color(WOOD), tool, 5)
+			kit.limb(middle, tip, 0.021, 0.01, Color(WOOD).lightened(0.12), tool, 5)
+			kit.limb(tip, Vector3(0.0, 0.0, -0.2), 0.005, 0.005, Color(BONE), tool, 3)
+		kit.limb(Vector3(0.0, 0.0, -0.18), Vector3(0.0, 0.0, -0.95), 0.012, 0.012, Color(BONE), tool, 4)
+		kit.blade(Vector3(0.0, 0.0, -0.93), Vector3(0.0, 0.0, -1.06), Vector3(0.045, 0.0, 0.0), 0.02, metal(IRON), tool, 0.6)
+		return kit.build(material())
 	if kind == "spear":
 		kit.limb(Vector3(0.0, 0.0, 0.35), Vector3(0.0, 0.0, -1.75), 0.02, 0.018, Color(WOOD), tool, 5)
 		kit.blade(Vector3(0.0, 0.0, -1.72), Vector3(0.0, 0.0, -2.1), Vector3(0.11, 0.0, 0.0), 0.035, metal("#c2c7cd"), tool, 0.75)

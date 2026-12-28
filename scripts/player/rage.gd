@@ -3,16 +3,16 @@ extends Node
 ## Rage-Modus (Fabi 2026-12-03, Experiment auf dem Zweig experiment/rage-balance, ersetzt bei
 ## Übernahme Frustration und Berserker aus KONZEPT §3).
 ##
-## So läuft er:
-##  1. BEREIT: Liegt das Leben bei 20 % oder darunter, kann der Spieler Rage mit E auslösen
-##     (Fabi 2026-12-08, vorher brach sie von selbst aus). In der Bildmitte steht dann der Hinweis.
-##  2. AKTIV (8 s): Beim Ausbruch ein Schrei, der nahe Gegner zurückwirft und kurz betäubt.
+## So läuft er (Fabi 2026-12-28: eine normale Fähigkeit statt Rettung unter 20 % Leben):
+##  1. BEREIT: E löst den Rage aus, egal wie viel Leben man hat.
+##  2. AKTIV (8 s): Beim Ausbruch sofort burst_heal Leben zurück, dazu ein Schrei, der nahe Gegner
+##     zurückwirft und kurz betäubt.
 ##     Der Rechtsklick ist sofort bereit, alle Abklingzeiten laufen schneller (cooldown_rate, Fabi
 ##     2026-12-09 statt Ausdauer). Schneller schlagen, schneller laufen. Lebensraub: Jeder Treffer heilt einen Teil des verursachten Schadens
 ##     (Einzelziel-Angriffe mehr, der Cleave weniger pro Gegner). Das ist die einzige Heilung.
-##  3. ABKLINGEN (25 s): Kein Rage, keine Heilung. Wer jetzt wieder unter 20 % fällt, muss sich
-##     zurückziehen. Jede gelungene Parade verkürzt das Abklingen um 3 s.
-##  Danach wieder BEREIT: Unter 20 % geht E wieder.
+##  3. ABKLINGEN: Kein Rage, keine Heilung. Wer jetzt wenig Leben hat, hat ein Problem (so gewollt).
+##     Jede gelungene Parade verkürzt das Abklingen um 3 s.
+##  Danach wieder BEREIT.
 ## Karte "Blood Frenzy" (Blutrausch): Jeder Kill im Rage verlängert ihn, höchstens max_extra Sekunden
 ## pro Rage (transforms.blood_frenzy). Ohne Grenze würde er in der Menge nie enden.
 ## Das Schwert fragt attack_speed(), damage_factor() und meldet Schaden über on_damage_dealt(), die
@@ -64,9 +64,9 @@ func is_active() -> bool:
 	return state == State.ACTIVE
 
 
-## Ab diesem Anteil der HP (0..1) und darunter lässt sich Rage per E auslösen.
-func get_threshold() -> float:
-	return Balance.get_float("rage.hp_threshold")
+## Wenig Leben (rage.low_hp)? Nur für Anzeigen: Hinweis in der Bildmitte, Warnung der HP-Leiste.
+func is_low() -> bool:
+	return _health != null and _health.current > 0.0 and _health.current <= _health.maximum * Balance.get_float("rage.low_hp")
 
 
 ## Schlag-Tempo als Faktor (1,3 = 30 % schneller). Zeiten werden durch diesen Wert geteilt.
@@ -94,12 +94,12 @@ func get_cooldown() -> float:
 	return maxf(Balance.get_float("rage.cooldown_min"), Balance.get_float("rage.cooldown") - _bonus("rage_cooldown"))
 
 
-## Kann der Spieler Rage jetzt mit E auslösen? Bereit und Leben bei der Schwelle oder darunter.
+## Kann der Spieler Rage jetzt mit E auslösen? Immer, wenn er nicht läuft oder abklingt.
 func can_activate() -> bool:
-	return state == State.READY and _health != null and _health.current > 0.0 and _health.current <= _health.maximum * get_threshold()
+	return state == State.READY and _health != null and _health.current > 0.0
 
 
-## Taste E: löst Rage aus, wenn es geht. false = geht gerade nicht (Leben zu hoch, Abklingen).
+## Taste E: löst Rage aus, wenn es geht. false = geht gerade nicht (läuft schon, klingt ab).
 func activate() -> bool:
 	if not can_activate():
 		return false
@@ -161,6 +161,9 @@ func _start() -> void:
 	activations += 1
 	healed = 0.0
 	extended = 0.0
+	var before := _health.current
+	_health.heal(Balance.get_float("rage.burst_heal"))
+	healed += _health.current - before
 	if _cooldowns != null:
 		_cooldowns.finish("rmb") # Rechtsklick sofort bereit
 	if _enemies != null and _player != null:

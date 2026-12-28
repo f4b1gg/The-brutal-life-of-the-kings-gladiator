@@ -222,13 +222,56 @@ def catch(k):
     return finish(mix((unit(thump(0.2, 260, 120, 0.012, 0.04)), 1, 0), (unit(band(noise(0.1), 600, 2600) * env(0.1, 0.001, 0.015)), 0.5, 0), (unit(metal(0.3, 900, 7, 0.06)), 0.25, 0)), 0.7)
 
 
-def chain(k):
-    x = np.zeros(int(RATE * 0.45))
-    for i in range(15):
-        c = metal(0.08, rng.uniform(2300, 4300), 6, 0.018)
-        s = int((0.01 + i * 0.024 + rng.uniform(0, 0.01)) * RATE)
-        x[s:s + len(c)] += unit(c) * rng.uniform(0.3, 1) * (1 - i / 18)
-    return finish(mix((x, 1, 0), (unit(sweep_noise(0.3, [900, 2600, 1400], 700) * bell(0.3, 0.09, 0.05)), 0.7, 0)), 0.6)
+def counter(k):
+    """Konter: tiefer Schlag, Klinge singt, die goldene Welle rauscht davon."""
+    boom = thump(1.0, 170, 34, 0.045, 0.24)
+    crack = band(noise(0.2), 900, 7000) * env(0.2, 0.0008, 0.022)
+    ring = metal(1.2, 1450, 14, 0.3, 0.92)
+    wave_noise = sweep_noise(0.8, [2600, 1500, 700, 300], 700) * env(0.8, 0.05, 0.2)
+    return finish(room(mix((unit(boom), 1, 0), (unit(crack), 0.7, 0), (unit(ring), 0.35, 0), (unit(wave_noise), 0.6, 0.03)), 0.7, 0.2, 100, 5000), 0.97, 1.9)
+
+
+def smash(k):
+    """Hammer auf Sand und Stein."""
+    boom = thump(0.8, 150 - 12 * k, 36, 0.035, 0.17)
+    stone = np.zeros(int(RATE * 0.5))
+    for _ in range(14):
+        s = int(rng.uniform(0, 0.16) ** 1.2 * RATE)
+        c = band(noise(0.045), 500, 4200) * env(0.045, 0.0006, 0.008)
+        stone[s:s + len(c)] += c * rng.uniform(0.2, 1)
+    dirt = band(noise(0.6), 900, 6000) * env(0.6, 0.03, 0.12)
+    return finish(room(mix((unit(boom), 1, 0), (unit(stone), 0.6, 0.005), (unit(dirt), 0.28, 0.03)), 0.5, 0.15, 80, 2800), 0.96, 2.0)
+
+
+def lift(k):
+    """Himmelsfall: alles wird nach oben gerissen."""
+    up = sweep_noise(1.0, [120, 300, 800, 1900], 260) * np.interp(t(1.0), [0, 0.15, 0.85, 1.0], [0, 0.6, 1, 0])
+    hum = np.sin(2 * np.pi * np.cumsum(np.interp(t(1.0), [0, 1], [55, 165])) / RATE) * np.interp(t(1.0), [0, 0.1, 0.9, 1], [0, 0.7, 1, 0])
+    return finish(room(mix((unit(up), 0.8, 0), (hum, 0.7, 0), (thump(0.6, 120, 40, 0.04, 0.15), 0.8, 0)), 0.6, 0.2), 0.9, 1.5)
+
+
+def thunder(k):
+    crack = band(noise(0.25), 1200, 9000) * env(0.25, 0.0008, 0.03)
+    roll = band(noise(1.6), 40, 420) * (env(1.6, 0.02, 0.4) + 0.5 * bell(1.6, 0.55, 0.12))
+    return finish(room(mix((unit(crack), 0.9, 0), (unit(roll), 1, 0.01), (thump(0.9, 110, 30, 0.04, 0.22), 0.7, 0)), 1.2, 0.25, 60, 2500), 0.95, 1.8)
+
+
+def bow(k):
+    twang = np.sin(2 * np.pi * (165 + 20 * k) * t(0.3) + 2.2 * np.sin(2 * np.pi * 31 * t(0.3)) * np.exp(-t(0.3) / 0.05)) * env(0.3, 0.001, 0.05)
+    whistle = sweep_noise(0.45, [2400, 3300, 2600], 500) * bell(0.45, 0.13, 0.09)
+    return finish(mix((unit(twang), 0.9, 0), (unit(whistle), 0.55, 0.02), (unit(band(noise(0.05), 900, 5000) * env(0.05, 0.0005, 0.008)), 0.5, 0)), 0.85)
+
+
+def arrow_hit(k):
+    thud = thump(0.2, 240 - 20 * k, 90, 0.012, 0.035)
+    wood = band(noise(0.15), 500, 3500) * env(0.15, 0.0008, 0.016)
+    shiver = np.sin(2 * np.pi * 95 * t(0.3)) * np.exp(-t(0.3) / 0.07) * (0.5 + 0.5 * np.sin(2 * np.pi * 34 * t(0.3)))
+    return finish(mix((unit(thud), 1, 0), (unit(wood), 0.6, 0), (shiver, 0.3, 0.01)), 0.85, 1.4)
+
+
+def body_fall(k):
+    sand = band(noise(0.3), 500, 4000) * env(0.3, 0.004, 0.05)
+    return finish(mix((thump(0.3, 130 - 10 * k, 50, 0.02, 0.06), 1, 0), (unit(sand), 0.5, 0.005)), 0.8, 1.3)
 
 
 def dash(k):
@@ -661,7 +704,8 @@ def music_boss(k):
 
 ALL = {
     "swing": (swing, 3), "swing_heavy": (swing_heavy, 1), "enemy_swing": (enemy_swing, 3), "hit": (hit, 4), "kill": (kill, 4),
-    "block": (block, 3), "parry": (parry, 2), "parry_fail": (parry_fail, 1), "throw": (throw, 1), "catch": (catch, 1), "chain": (chain, 1),
+    "block": (block, 3), "parry": (parry, 2), "parry_fail": (parry_fail, 1), "throw": (throw, 1), "catch": (catch, 1), "counter": (counter, 1),
+    "smash": (smash, 2), "lift": (lift, 1), "thunder": (thunder, 2), "bow": (bow, 2), "arrow_hit": (arrow_hit, 2), "body_fall": (body_fall, 3),
     "dash": (dash, 1), "slam": (slam, 1), "hurt": (hurt, 3), "death_player": (death_player, 1), "enemy_die": (enemy_die, 6),
     "enemy_shout": (enemy_shout, 3), "roar": (roar, 1), "heartbeat": (heartbeat, 1), "horn": (horn, 1), "horn_boss": (horn_boss, 1),
     "fanfare": (fanfare, 1), "gong": (gong, 1), "gate": (gate, 1), "cheer": (cheer, 3), "cheer_big": (cheer_big, 1), "boo": (boo, 1),

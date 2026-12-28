@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Waffenwahl vor jedem Run (Fabi 2026-12-08, KONZEPT §12 #24): 3 Karten nebeneinander (Zweihandschwert,
-## Rundschild, Kettenmesser), das Spiel pausiert. Wählen per Klick oder Taste 1 / 2 / 3,
+## Rundschild, Kriegshammer), das Spiel pausiert. Wählen per Klick oder Taste 1 / 2 / 3,
 ## Enter nimmt die zuletzt gewählte Waffe (Settings.weapon, steht als "last pick" auf der Karte).
 ##  - main.gd öffnet die Wahl bei jedem neuen Run (Spielstart, Neustart nach dem Tod, neue Test-Phase).
 ##  - Die ersten weapons.select_input_delay Sekunden zählen Klicks und Tasten nicht (Doppelklick vom

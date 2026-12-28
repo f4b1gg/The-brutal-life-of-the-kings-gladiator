@@ -247,6 +247,18 @@ func _nearest_unhit(center: Vector2, radius: float) -> int:
 	return best
 
 
+## Parade, während der Schild fliegt: Er ist sofort wieder in der Hand (Fabi 2026-12-28, die Parade
+## muss immer gehen).
+func recall() -> void:
+	if flight == Flight.NONE or _storm_active:
+		return # beim Schildsturm geht die Parade auch ohne ihn
+	_sword.acted.emit("catch")
+	flight = Flight.NONE
+	if _mesh != null:
+		_mesh.visible = false
+	_sword._show_model()
+
+
 func _catch() -> void:
 	_sword.acted.emit("catch")
 	flight = Flight.NONE

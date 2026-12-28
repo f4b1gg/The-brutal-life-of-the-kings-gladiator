@@ -29,8 +29,8 @@ func _ready() -> void:
 	add_child(camera)
 
 	var row := 0
-	var kinds := ["recruit", "shield", "spear", "mage"]
-	var x := -5.0
+	var kinds := ["recruit", "shield", "spear", "mage", "archer"]
+	var x := -6.0
 	var line_up: Array[EnemyFigure] = []
 	for kind: String in kinds:
 		for v in int(Figures.VARIANTS[kind]):
@@ -45,7 +45,7 @@ func _ready() -> void:
 	await _shoot(folder + "/gallery_3_soldaten.png")
 	for figure in line_up:
 		figure.queue_free()
-	for kind: String in ["recruit", "shield", "spear"]:
+	for kind: String in ["recruit", "shield", "spear", "archer"]:
 		for p in POSES.size():
 			var figure := _figure(kind, 0, Vector3(-4.0 + p * 1.9, 0.0, row * 3.2))
 			figure.rotation.y = 0.7
@@ -55,7 +55,7 @@ func _ready() -> void:
 			figure._amount = 1.0 if p != 3 else 0.0
 			figure._push()
 		row += 1
-	camera.look_at_from_position(Vector3(0.0, 4.6, -9.0), Vector3(0.0, 0.7, 2.2))
+	camera.look_at_from_position(Vector3(0.0, 5.6, -9.0), Vector3(0.0, 0.7, 4.0))
 	await _shoot(folder + "/gallery_4_haltungen.png")
 	get_tree().quit()
 

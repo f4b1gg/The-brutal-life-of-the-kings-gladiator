@@ -17,6 +17,8 @@ var EXTRA := Balance.get_float("enemy_attacks.outside_view_extra")
 var TOKENS := 0 # Angriffs-Token der Phase Early, gesetzt in _ready() nach load_main() (vorher gilt noch die Spielstart-Phase)
 var COUNTER := Balance.get_float("sword.counter.damage")
 var TICK := 1.0 / Engine.physics_ticks_per_second
+## Ein Treffer zählt erst nach der Kulanz der Parade (seit 2026-12-28).
+var LATE := Balance.get_float("parry.late_grace")
 const CONTACT := 0.95 # Meter: so nah stehen die Test-Gegner, sie holen sofort aus
 
 var _main: Node
@@ -57,8 +59,8 @@ func _run() -> void:
 	var id := _spawn_polar(CONTACT, 0.0)
 	var timeline := await _watch_attack(id, 2.0)
 	check("Rekrut vorne holt aus (Waffe geht hoch)", timeline["max_weapon"] > 1.0, "%.0f°" % rad_to_deg(timeline["max_weapon"]))
-	check("Ausholen im Sichtfeld dauert %.1f s" % WINDUP, absf(timeline["hit"] - timeline["windup"] - WINDUP) < 0.04, "%.2f s" % (timeline["hit"] - timeline["windup"]))
-	check("Blitzt %.1f s vor dem Treffer golden" % WARN, timeline["flash"] >= 0.0 and absf(timeline["hit"] - timeline["flash"] - WARN) < 0.04, "%.2f s" % (timeline["hit"] - timeline["flash"]))
+	check("Ausholen im Sichtfeld dauert %.1f s" % WINDUP, absf(timeline["hit"] - timeline["windup"] - WINDUP - LATE) < 0.04, "%.2f s, davon %.2f s Kulanz" % [timeline["hit"] - timeline["windup"], LATE])
+	check("Blitzt %.1f s vor dem Treffer golden" % WARN, timeline["flash"] >= 0.0 and absf(timeline["hit"] - timeline["flash"] - WARN - LATE) < 0.04, "%.2f s" % (timeline["hit"] - timeline["flash"]))
 	check("Treffer: %.0f Schaden" % DAMAGE, is_equal_approx(_health.current, _health.maximum - DAMAGE), "%.0f HP" % _health.current)
 	check("Nach dem Schlag blitzt er nicht mehr", not _info(id)["flashing"])
 	check("Im Sichtfeld: kein Pfeil, kein Warnton", timeline["max_arrows"] == 0 and timeline["sounds"] == 0)
@@ -98,7 +100,7 @@ func _run() -> void:
 	await _reset_scene()
 	id = _spawn_polar(CONTACT, 180.0) # genau hinter dem Spieler
 	timeline = await _watch_attack(id, 2.0)
-	check("Von hinten: Ausholen %.1f s länger (%.1f s)" % [EXTRA, WINDUP + EXTRA], absf(timeline["hit"] - timeline["windup"] - WINDUP - EXTRA) < 0.04, "%.2f s" % (timeline["hit"] - timeline["windup"]))
+	check("Von hinten: Ausholen %.1f s länger (%.1f s)" % [EXTRA, WINDUP + EXTRA], absf(timeline["hit"] - timeline["windup"] - WINDUP - EXTRA - LATE) < 0.04, "%.2f s" % (timeline["hit"] - timeline["windup"]))
 	check("Pfeil zeigt nach unten (hinter dir), die ganze Zeit des Ausholens", timeline["arrow_frames"] >= int((WINDUP + EXTRA) / TICK) - 2 and timeline["arrow_dir"].y > 0.95, "%d Takte, Richtung %s" % [timeline["arrow_frames"], timeline["arrow_dir"]])
 	check("Warnton gespielt (einmal)", timeline["sounds"] == 1)
 	check("Treffer-Bogen unten (Treffer kam von hinten)", _threats.get_hit_arcs().size() == 1 and _threats.get_hit_arcs()[0].y > 0.95)
@@ -174,11 +176,12 @@ func _run() -> void:
 	check("Parade kostet nichts (Rechtsklick und Ulti bleiben bereit)", _cooldowns.is_ready("rmb") and _cooldowns.is_ready("ult"))
 	check("Konterfenster offen, goldener Ring am Fadenkreuz", _sword.get_counter_time() > 0.0 and _indicator.get_state()["counter_visible"])
 	await wait(0.4)
-	check("Betäubte taumeln nur ca. %.1f m zurück (bleiben für den Konter vorne)" % Balance.get_float("parry.knockback"), absf(_distance_to(trio[1]) - CONTACT - Balance.get_float("parry.knockback")) < 0.25, "%.2f m" % _distance_to(trio[1]))
+	var pushed := Balance.get_float("parry.knockback") + Balance.get_float("parry.pulse_push")
+	check("Betäubte taumeln nur ca. %.1f m zurück (bleiben für den Konter vorne)" % pushed, absf(_distance_to(trio[1]) - CONTACT - pushed) < 0.25, "%.2f m" % _distance_to(trio[1]))
 	await wait(Balance.get_float("parry.stun_time"))
 	check("Nach der Betäubung geht es weiter (nicht mehr betäubt)", not _manager.is_stunned(_manager.index_of_id(trio[1])))
 
-	print("--- Parierbogen 180°: seitlich ja, hinten nein ---")
+	print("--- Parierbogen: von überall (seit 2026-12-28) ---")
 	await _reset_scene()
 	id = _spawn_polar(CONTACT, 80.0) # links, außerhalb des Sichtfelds, aber im Parierbogen
 	await _wait_windup_left(id, 0.1)
@@ -191,7 +194,54 @@ func _run() -> void:
 	await _wait_windup_left(id, 0.1)
 	await _parry()
 	await wait(0.2)
-	check("Von hinten: nicht pariert, %.0f Schaden" % DAMAGE, is_equal_approx(_health.current, _health.maximum - DAMAGE), "%.0f HP" % _health.current)
+	check("Von hinten: auch pariert, kein Schaden", _manager.is_stunned(_manager.index_of_id(id)) and is_equal_approx(_health.current, _health.maximum), "%.0f HP" % _health.current)
+
+	print("--- Parade verzeiht Fehler (Fabi 2026-12-28) ---")
+	# Zu spät: Der Schlag ist schon angekommen, die Taste rettet trotzdem noch.
+	await _reset_scene()
+	id = _spawn_polar(CONTACT, 0.0)
+	for frame in int(3.0 / TICK):
+		await get_tree().physics_frame
+		if _info(id)["state"] == EnemyManager.AttackState.RECOVER:
+			break
+	await wait(LATE * 0.35)
+	check("Schlag ist angekommen, der Schaden wartet noch", is_equal_approx(_health.current, _health.maximum))
+	parries_before = _sword.parries
+	await _parry()
+	await wait(0.2)
+	check("Knapp zu spät gedrückt: trotzdem pariert, kein Schaden", _sword.parries == parries_before + 1 and is_equal_approx(_health.current, _health.maximum) and _manager.is_stunned(_manager.index_of_id(id)))
+	# Zu früh: gleich beim Aufblitzen.
+	await _reset_scene()
+	id = _spawn_polar(CONTACT, 0.0)
+	await _wait_flashing(id)
+	parries_before = _sword.parries
+	await _parry()
+	await wait(WARN + 0.1)
+	check("Sofort beim goldenen Blitz gedrückt: pariert", _sword.parries == parries_before + 1 and is_equal_approx(_health.current, _health.maximum))
+	# Mitten im eigenen Schlag: Der Hieb sitzt noch, dann pariert er sofort (Schlag von hinten).
+	await _reset_scene()
+	id = _spawn_polar(CONTACT, 180.0)
+	await _wait_windup_left(id, 0.2)
+	var victim := _spawn_polar(2.0, 0.0)
+	press_action("attack")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check("(Vorbereitung) Das Schwert schwingt", _sword.get_state() == Sword.State.SWINGING)
+	parries_before = _sword.parries
+	press_action("parry")
+	await wait(0.4)
+	check("Leertaste mitten im Schlag: pariert, und der eigene Hieb zählt trotzdem", _sword.parries == parries_before + 1 and is_equal_approx(_health.current, _health.maximum) and _info(id)["state"] != EnemyManager.AttackState.RECOVER and _manager.get_healths()[_manager.index_of_id(victim)] < RECRUIT_HP, "%d pariert, %.0f HP" % [_sword.parries - parries_before, _health.current])
+	# i-frames: Direkt nach der Parade trifft nichts, auch kein roter Schlag.
+	await _reset_scene()
+	id = _spawn_polar(CONTACT, 0.0)
+	var third := _spawn_polar(CONTACT, 150.0)
+	await _wait_windup_left(id, 0.05)
+	await _parry()
+	await wait(0.1)
+	check("Druckwelle: Wer daneben steht, ist auch betäubt", _manager.is_stunned(_manager.index_of_id(third)))
+	check("Direkt danach unverwundbar", _sword.is_invulnerable())
+	await wait(Balance.get_float("parry.iframes") + 0.05)
+	check("Nach %.1f s wieder verwundbar" % Balance.get_float("parry.iframes"), not _sword.is_invulnerable())
 
 	print("--- Konter ---")
 	await _reset_scene()
@@ -204,6 +254,25 @@ func _run() -> void:
 	await wait(0.3)
 	check("LMB im Konterfenster: Konter (%.0f Schaden) tötet den Rekruten (%.0f HP) mit einem Schlag" % [COUNTER, RECRUIT_HP], _sword.counters == counters_before + 1 and _manager.index_of_id(id) < 0)
 	check("Konterfenster danach zu", _sword.get_counter_time() <= 0.0)
+	# Die goldene Welle räumt die Reihen dahinter (Fabi 2026-12-28: Flächenschaden auf die hinteren Gegner).
+	await _reset_scene()
+	id = _spawn_polar(CONTACT, 0.0)
+	var rows: Array[int] = []
+	for distance in [3.0, 5.0, 7.5]:
+		for angle in [-30.0, 0.0, 30.0]:
+			rows.append(_spawn_polar(distance, angle))
+	var behind := _spawn_polar(3.5, 180.0)
+	var kills: Array[int] = []
+	_sword.countered.connect(func(count: int) -> void: kills.append(count))
+	await _wait_windup_left(id, 0.1)
+	await _parry()
+	await wait(0.1)
+	await _click()
+	await wait(0.9)
+	var fallen := rows.filter(func(r: int) -> bool: return _manager.index_of_id(r) < 0).size()
+	check("Konter: Die Welle tötet alle 9 in den Reihen dahinter", fallen == 9, "%d von 9" % fallen)
+	check("Wer im Rücken steht, bleibt verschont", _manager.index_of_id(behind) >= 0)
+	check("Der Konter meldet 10 Kills (für den großen Ruf im Bild)", kills == [10], str(kills))
 	await _reset_scene()
 	id = _spawn_polar(CONTACT, 0.0)
 	await _wait_windup_left(id, 0.1)
@@ -224,9 +293,10 @@ func _run() -> void:
 	var slow := _flat_speed()
 	await wait(Balance.get_float("parry.fail_recover"))
 	var normal := _flat_speed()
+	var slow_factor := Balance.get_float("parry.fail_move_factor")
 	Input.action_release("move_forward")
 	var walk := Balance.get_float("player.walk_speed")
-	check("Während der Erholung halbes Tempo (%.1f m/s)" % (walk * 0.5), absf(slow - walk * 0.5) < 0.3, "%.2f m/s" % slow)
+	check("Während der Erholung langsamer (%.1f m/s)" % (walk * slow_factor), absf(slow - walk * slow_factor) < 0.3, "%.2f m/s" % slow)
 	check("Danach wieder volles Tempo (%.1f m/s)" % walk, absf(normal - walk) < 0.3, "%.2f m/s" % normal)
 	await _reset_scene()
 	await _parry()

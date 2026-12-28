@@ -18,8 +18,18 @@
 [ext_resource type="Script" path="res://scripts/ui/boss_bar.gd" id="15_boss"]
 [ext_resource type="Script" path="res://scripts/ui/streak_display.gd" id="16_streak"]
 [ext_resource type="Script" path="res://scripts/ui/hints.gd" id="17_hints"]
+[ext_resource type="Script" path="res://scripts/ui/impact_overlay.gd" id="18_impact"]
 
 [node name="HUD" type="CanvasLayer"]
+
+[node name="ImpactOverlay" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("18_impact")
 
 [node name="HurtVignette" type="ColorRect" parent="."]
 anchors_preset = 15

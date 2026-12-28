@@ -4,7 +4,7 @@ extends Node
 ## 4 normalen Toren. Gleiche Zusammensetzung in jedem Run, damit man die Muster lernen kann.
 ##
 ## Jede Zeile der CSV ist eine Gruppe: In Welle "welle", "zeit_s" Sekunden nach ihrem Start, kommen
-## "anzahl" Gegner vom Typ "gegner_typ" (recruit, shield, spear, mage) aus Tor "tor" (east, southeast,
+## "anzahl" Gegner vom Typ "gegner_typ" (recruit, shield, spear, mage, archer) aus Tor "tor" (east, southeast,
 ## southwest, west oder all = reihum aus allen 4), alle "intervall_s" Sekunden einer
 ## (0 = alle auf einmal, z. B. eine Phalanx Speerkämpfer).
 ## Die nächste Welle startet ohne Pause, sobald höchstens 10 % der aktuellen Welle leben (und alle
@@ -24,6 +24,7 @@ const TYPE_NAMES := {
 	"shield": EnemyManager.Type.SHIELD,
 	"spear": EnemyManager.Type.SPEAR,
 	"mage": EnemyManager.Type.MAGE,
+	"archer": EnemyManager.Type.ARCHER,
 }
 
 ## Tests schalten die Wellen ab, um Gegner selbst zu platzieren.

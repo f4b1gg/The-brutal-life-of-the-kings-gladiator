@@ -31,7 +31,7 @@ func _ready() -> void:
 	await wait(0.1)
 	check("Kill zu hören", Sfx.counts.get("kill", 0) >= 1)
 	press_action("parry")
-	await wait(0.5)
+	await wait(Balance.get_float("parry.window") + 0.2)
 	check("Fehlparade zu hören", Sfx.counts.get("parry_fail", 0) == 1)
 	Sfx.stop_all()
 	finish("Ton-Check")

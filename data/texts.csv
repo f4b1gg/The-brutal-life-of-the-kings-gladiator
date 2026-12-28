@@ -9,7 +9,7 @@ pause_shake,Camera Shake
 pause_quit,Quit Game
 death_title,You died
 death_hint,Press any key to fight again
-debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, shields {shields}, spears {spears}, mages {mages})   |   Physics {physics} ms"
+debug_stats,"FPS {fps}   |   Enemies {enemies} (recruits {recruits}, shields {shields}, spears {spears}, mages {mages}, archers {archers})   |   Physics {physics} ms"
 kill_counter,Kills {kills}
 kill_burst,+{count}
 pause_phase,Test phase
@@ -17,8 +17,7 @@ pause_phase_hint,Starts a new run at the first wave of that part, with the level
 phase_early,Early
 phase_mid,Mid
 phase_late,Late
-rage_ready,RAGE ready at {percent}% HP
-rage_available,RAGE! Press {key}
+rage_ready,RAGE ready [{key}]
 rage_prompt,Press {key} to unleash RAGE
 rage_active,RAGE
 rage_cooldown,RAGE in {seconds}s
@@ -75,22 +74,34 @@ card_shield_charge_distance,Shield Charge Distance
 card_shield_charge_distance_desc,Shield charge goes {percent}% further
 card_shield_charge_stun,Shield Charge Stun
 card_shield_charge_stun_desc,Shield charge stuns {value} s longer
-card_knife_throw_damage,Knife Throw Damage
-card_knife_throw_damage_desc,+{percent}% knife throw damage
-card_chain_range,Chain Range
-card_chain_range_desc,+{value} m chain pull range
-card_chain_damage,Chain Pull Damage
-card_chain_damage_desc,+{percent}% chain pull damage
+card_hammer_damage,Smash Damage
+card_hammer_damage_desc,+{percent}% ground smash damage
+card_hammer_radius,Smash Radius
+card_hammer_radius_desc,Ground smash hits {value} m wider
+card_leap_damage,Leap Damage
+card_leap_damage_desc,+{percent}% hammer leap damage
+card_leap_range,Leap Range
+card_leap_range_desc,Hammer leap reaches {value} m further
+card_leap_cooldown,Leap Cooldown
+card_leap_cooldown_desc,-{percent}% hammer leap cooldown (max level: no cooldown)
+card_hammer_ult_damage,Skyfall Damage
+card_hammer_ult_damage_desc,+{percent}% Skyfall damage
+card_hammer_ult_radius,Skyfall Radius
+card_hammer_ult_radius_desc,Skyfall reaches {value} m further
+card_hammer_fissure,Earthsplitter
+card_hammer_fissure_desc,Every ground smash splits the earth in front of you (not just every third)
+card_hammer_gravity,Gravity Well
+card_hammer_gravity_desc,Your leap drags everyone within {radius} m to the spot where you land
+card_hammer_tremor,Tremor
+card_hammer_tremor_desc,The ground keeps shaking {pulses} more times where your leap lands
+card_hammer_storm,Thunderstorm
+card_hammer_storm_desc,After Skyfall {bolts} lightning bolts strike enemies ({damage} damage each)
 card_shield_ricochet,Ricochet Shield
 card_shield_ricochet_desc,Shield throw bounces from enemy to enemy (up to {targets} targets)
 card_shield_bulldozer,Bulldozer
 card_shield_bulldozer_desc,"Shield charge carries enemies along, hurls them away and stuns them ({end_stun} s)"
 card_sword_leap,Leap Strike
 card_sword_leap_desc,"Every cleave becomes a leap to the crosshair (max {max_distance} m), shockwave on landing ({damage} damage)"
-card_knife_fan,Fan of Knives
-card_knife_fan_desc,Knife throw throws {knives} knives in a fan
-card_knife_chain,Chain Reaction
-card_knife_chain_desc,"Chain pull kill: the chain jumps to the next enemy (up to {jumps} times, free)"
 card_cooldown,Cooldown Reduction
 card_cooldown_desc,-{percent}% cooldown on right-click and ultimate
 card_attack_speed,Attack Speed
@@ -107,24 +118,16 @@ card_shield_ult_damage,Quake Damage
 card_shield_ult_damage_desc,+{percent}% Shield Quake damage
 card_shield_ult_radius,Quake Radius
 card_shield_ult_radius_desc,Shield Quake reaches {value} m further
-card_chain_cooldown,Chain Pull Cooldown
-card_chain_cooldown_desc,-{percent}% chain pull cooldown (max level: no cooldown)
-card_knife_ult_damage,Death Dance Damage
-card_knife_ult_damage_desc,+{percent}% Death Dance damage
-card_knife_ult_targets,Death Dance Targets
-card_knife_ult_targets_desc,Death Dance marks {value} more enemies
 card_shield_aftershock,Aftershock
 card_shield_aftershock_desc,Shield Quake shakes {aftershocks} more times (every {interval} s)
 card_sword_whirl,Whirling Thrust
 card_sword_whirl_desc,At the end of the thrust you spin and hit everyone around you ({radius} m)
 card_sword_vortex,Vortex
 card_sword_vortex_desc,Bladestorm pulls enemies within {radius} m towards you
-card_knife_endless,Endless Dance
-card_knife_endless_desc,Every Death Dance kill marks the next enemy (up to {max_total} targets)
 card_blood_frenzy,Blood Frenzy
 card_blood_frenzy_desc,Every kill during RAGE makes it last {value} s longer (max {max_extra} s)
 card_counter_art,Art of the Counter
-card_counter_art_desc,Your counter also hits everyone around you ({radius} m)
+card_counter_art_desc,The golden wave of your counter runs in all directions
 card_retribution,Retribution
 card_retribution_desc,Every parried attack cuts your right-click cooldown by {value} s
 card_crowd_favorite,Crowd Favorite
@@ -133,11 +136,9 @@ card_sword_bloodtrail,Blood Trail
 card_sword_bloodtrail_desc,Your thrust leaves a trail that damages enemies for {duration} s ({damage} damage every {tick} s)
 card_shield_shockwave,Shockwave
 card_shield_shockwave_desc,The end of your shield charge hurls away and stuns everyone within {radius} m ({stun} s)
-card_knife_strangle,Strangling Chain
-card_knife_strangle_desc,An enemy that survives your chain pull is chained up for {duration} s
 ult_schwert,Bladestorm
 ult_schild,Shield Quake
-ult_kette,Death Dance
+ult_hammer,Skyfall
 ult_ready,{key}  {name}
 ult_cooldown,{name} {seconds}s
 status_stunned,Stunned {seconds}s
@@ -147,8 +148,8 @@ weapon_schwert,Two-Handed Sword
 weapon_schwert_role,Area damage
 weapon_schild,Round Shield
 weapon_schild_role,Control and defense
-weapon_kette,Chain Knife
-weapon_kette_role,Single target and mobility
+weapon_hammer,War Hammer
+weapon_hammer_role,Slow - but the arena shakes
 weapon_last,last pick (Enter)
 weapon_schwert_line1,LMB: cleave in a wide arc (hold to keep swinging)
 weapon_schwert_line2,RMB: thrust dash through the whole crowd
@@ -157,10 +158,10 @@ weapon_schild_line1,LMB: throw the shield - it comes back fast
 weapon_schild_line2,RMB: shield charge stuns everyone in the way
 weapon_schild_line3,Q: Shield Quake - stun all around you
 weapon_schild_line4,Parry window 40% longer
-weapon_kette_line1,LMB: knife throw pierces the whole line
-weapon_kette_line2,RMB: chain pull - almost a teleport
-weapon_kette_line3,Q: Death Dance - chain from enemy to enemy
-weapon_kette_line4,Kill with the pull = pull ready again
+weapon_hammer_line1,LMB: ground smash - every third one splits the earth
+weapon_hammer_line2,RMB: leap to the crosshair and crash down
+weapon_hammer_line3,Q: Skyfall - lift them all, then slam them down
+weapon_hammer_line4,Untouchable while in the air
 boss_name,THE KING'S GIANT
 menu_title_small,THE BRUTAL LIFE OF
 menu_title_big,"THE KING'S
@@ -182,25 +183,27 @@ Run {run}, wave {wave}"
 scar_recruit,Scar of the Blade
 scar_shield,Scar of the Shield
 scar_spear,Scar of the Spear
+scar_archer,Scar of the Arrow
 scar_mage,Burn of the Mage
 scar_giant,Scar of the Giant
 enemy_recruit,Recruits
 enemy_shield,Shield Bearers
 enemy_spear,Spearmen
+enemy_archer,Archers
 enemy_mage,Court Mages
 enemy_giant,The Giant
 controls_key1,W A S D
 controls_text1,Move. The mouse turns your view.
 controls_key2,Left Mouse
-controls_text2,Attack (hold it to keep attacking). Right after a parry it becomes a deadly counter.
+controls_text2,"Attack (hold it to keep attacking). Right after a parry it becomes a huge counter with a golden wave."
 controls_key3,Right Mouse
-controls_text3,"Your weapon's special move: thrust dash, shield charge or chain pull. Dodges red attacks."
+controls_text3,"Your weapon's special move: thrust dash, shield charge or hammer leap. Dodges red attacks."
 controls_key4,Space
-controls_text4,Parry. Press it when an enemy flashes GOLD. RED attacks cannot be parried.
+controls_text4,"Parry. Press it when an enemy flashes GOLD, from any side. Then counter. RED attacks cannot be parried."
 controls_key5,Q
 controls_text5,Ultimate. Strong and long cooldown.
 controls_key6,E
-controls_text6,"RAGE, only below 20% health. Faster, stronger, and every hit heals you."
+controls_text6,"RAGE, any time. Heals you at once, then every hit heals. Faster and stronger. Long cooldown."
 controls_key7,Crowd
 controls_text7,"Keep the favor bar up by hitting, killing and parrying. Empty = the King executes you. Overfull = a gift (green arrow)."
 controls_key8,Streak
@@ -210,6 +213,7 @@ victory_title,THE GIANT HAS FALLEN
 end_cause_recruit,Cut down by a recruit
 end_cause_shield,Crushed by a shield bearer
 end_cause_spear,Run through by a spearman
+end_cause_archer,Shot down by an archer
 end_cause_mage,Burned by a court mage
 end_cause_giant,Flattened by the King's Giant
 end_cause_favor,The King grants a bored crowd one last show: your execution
@@ -241,17 +245,22 @@ hint_attack,Attack. Hold it to keep attacking.
 hint_parry_key,SPACE
 hint_parry,Parry when an enemy flashes gold.
 hint_counter_key,LEFT MOUSE
-hint_counter,"Now! Counter the stunned enemy."
+hint_counter,"Now! Your counter wipes out the whole row."
 hint_rmb_key,RIGHT MOUSE
 hint_rmb,Special move
 hint_rmb_schwert,Thrust through the crowd. Also a dodge.
+callout_counter,COUNTER!
+callout_counter_kills,COUNTER  x{kills}
+callout_reflect,RETURN TO SENDER
+hint_rmb_hammer,Leap to the crosshair and crash down. Also a dodge.
 hint_rmb_schild,Shield charge. Also a dodge.
-hint_rmb_kette,Pull yourself to an enemy. Also a dodge.
 hint_ult_key,Q
 hint_ult,Unleash your ultimate on the crowd.
 hint_favor_key,
 hint_favor,The crowd is getting bored. Hit, kill and parry to keep your favor up!
 hint_gift_key,
 hint_gift,The crowd threw you a gift. Follow the green arrow and walk over it.
+hint_archer_key,
+hint_archer,Archers! Parry an arrow to send it back - or dash in and end them.
 hint_spear_key,
 hint_spear,Spearman! His charge hunts you. Parry it or dodge with the right mouse button.

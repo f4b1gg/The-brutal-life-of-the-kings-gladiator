@@ -1,14 +1,16 @@
 extends "res://tests/check_base.gd"
 ## Automatischer Check für die Waffenwahl (Fabi 2026-12-08, KONZEPT §12 #24, Experiment-Zweig):
-## Zweihandschwert, Rundschild und Kettenmesser. Seit Fabi 2026-12-09, vierte Runde: kein Tap, kein Aufladen, keine
+## Zweihandschwert, Rundschild und Kriegshammer (seit 2026-12-28 statt Kettenmesser). Seit Fabi 2026-12-09, vierte Runde: kein Tap, kein Aufladen, keine
 ## Ausdauer. LMB geht sofort los (halten = Dauerangriff), RMB hat eine Abklingzeit, Q = Ulti.
 ##  - Ausrüsten: Modell, Hände, Animationen und Karten wechseln mit der Waffe
 ##  - Rundschild: Schildwurf sofort und schnell (Hin- und Rückweg treffen, kommt zum Spieler zurück,
 ##    solange er fliegt keine Parade, Klicks werden gemerkt), Schildansturm (hält nicht an, schiebt zur
 ##    Seite, betäubt, Abklingzeit), Schildbeben (Q: Beben betäubt, dann fliegt der Schild von Gegner zu
 ##    Gegner), längeres Parierfenster
-##  - Kettenmesser: Wurf durchbohrt alle auf der Linie, Kettenzug fast sofort (Kill = sofort wieder
-##    bereit, Fehlwurf = kurze Abklingzeit), Todesreigen (Q: markieren, dann von Ziel zu Ziel ziehen)
+##  - Schwert: Dreier-Kombo, jeder Schlag hat seine eigene Bewegung und startet sie neu
+##  - Kriegshammer: Bodenschlag (Fläche, Rückstoß, Betäubung, jeder dritte reißt den Erdspalt auf),
+##    Hammersprung (Punkt unter dem Fadenkreuz, in der Luft unverwundbar, Abklingzeit), Himmelsfall
+##    (Q: alle in die Luft, dann zu Boden)
 ##  - Level-up-Karten passen zur Waffe
 ##  - Waffenwahl-Bildschirm: pausiert, kurze Sperre, Tasten 1/2/3, Enter = letzte Waffe, Klick
 ##
@@ -16,7 +18,7 @@ extends "res://tests/check_base.gd"
 ##   nur Logik, ohne Fenster:  <Godot>_console.exe --headless --path . res://tests/weapons_check.tscn
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/weapons_check.tscn
 
-const SHOT_PREFIX := "2026-12-09_r4_"
+const SHOT_PREFIX := "2026-12-28_"
 
 var _main: Node
 var _manager: EnemyManager
@@ -43,9 +45,10 @@ func _ready() -> void:
 	await _check_shield_charge()
 	await _check_shield_ult()
 	await _check_shield_parry()
-	await _check_knife_throw()
-	await _check_chain_pull()
-	await _check_knife_ult()
+	await _check_sword_combo()
+	await _check_smash()
+	await _check_leap()
+	await _check_skyfall()
 	_check_cards()
 	await _check_select_screen()
 	if is_windowed():
@@ -60,26 +63,30 @@ func _check_equip() -> void:
 	print("--- Ausrüsten ---")
 	check("Ohne Wahl: Zweihandschwert", _sword.weapon == "schwert" and Settings.weapon == "schwert")
 	check("Waffenwahl ist in Tests zu", not _select.is_open() and not get_tree().paused)
-	for id: String in ["schild", "kette", "schwert"]:
+	for id: String in ["schild", "hammer", "schwert"]:
 		_player.equip(id)
 		await frames(2)
 		var model: String = Sword.WEAPONS[id]["model"]
 		var shown := true
-		for other in ["Sword", "Shield", "Knife"]:
+		for other in ["Sword", "Shield", "Hammer"]:
 			shown = shown and (_sword.get_node("Pivot/" + other) as Node3D).visible == (other == model)
 		var animation := _sword.get_node("AnimationPlayer") as AnimationPlayer
 		var expected := String(Sword.WEAPONS[id]["prefix"]) + "rest"
 		check("%s: nur das eigene Modell sichtbar, Ruhehaltung \"%s\", Karten der Waffe" % [Texts.t("weapon_" + id), expected],
 			shown and animation.current_animation == expected and _cards.weapon == id and _sword.weapon == id,
 			"Animation " + animation.current_animation)
-		check("%s: Kette nur beim Kettenmesser" % Texts.t("weapon_" + id), (_sword.get_node("Pivot/Chain") as Node3D).visible == (id == "kette"))
 	var missing := PackedStringArray()
 	var animation := _sword.get_node("AnimationPlayer") as AnimationPlayer
-	for prefix in ["shield_", "knife_"]:
-		for base in ["rest", "empty", "tap", "charge", "throw", "thrust", "parry", "counter"]:
+	var needed := {
+		"": ["rest", "cleave", "cleave2", "cleave3", "thrust", "parry", "parry_hit", "counter"],
+		"shield_": ["rest", "empty", "throw", "thrust", "parry", "parry_hit", "counter"],
+		"hammer_": ["rest", "smash", "smash2", "smash3", "leap", "lift", "skyfall", "parry", "parry_hit", "counter"],
+	}
+	for prefix: String in needed:
+		for base: String in needed[prefix]:
 			if not animation.has_animation(prefix + base):
 				missing.append(prefix + base)
-	check("Alle Haltungen für Schild und Messer vorhanden", missing.is_empty(), ", ".join(missing))
+	check("Alle Bewegungen der drei Waffen vorhanden", missing.is_empty(), ", ".join(missing))
 
 
 # --- Rundschild ---
@@ -95,15 +102,20 @@ func _check_shield_throw() -> void:
 	await _click()
 	await wait(Balance.get_float("shield.throw.release_time") + 0.03)
 	check("Ein Klick: Schild fliegt sofort (Hand leer)", _sword.is_weapon_away() and not (_sword.get_node("Pivot/Shield") as Node3D).visible)
-	press_action("parry")
-	await frames(3)
-	check("Schild in der Luft: keine Parade", _sword.get_state() != Sword.State.PARRYING, str(_sword.get_state()))
 	await _wait_until(func() -> bool: return moves.flight == ShieldMoves.Flight.BACK, 2.0)
 	check("Hinweg trifft beide Gegner auf der Linie (je %.0f Schaden)" % damage, moves.hits_out == 2 and is_equal_approx(_hp_of(near), 100.0 - damage) and is_equal_approx(_hp_of(far), 100.0 - damage), "%d Treffer, %.0f / %.0f HP" % [moves.hits_out, _hp_of(near), _hp_of(far)])
 	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 3.0)
 	var flight := (Time.get_ticks_msec() - start) / 1000.0
 	check("Rückweg trifft noch einmal", moves.hits_back >= 1, "%d Treffer" % moves.hits_back)
 	check("Schnell wieder in der Hand (%.2f s für 2 × %.0f m)" % [flight, Balance.get_float("shield.throw.range")], not _sword.is_weapon_away() and flight < 1.0, "%.2f s" % flight)
+	# Parade während des Flugs (Fabi 2026-12-28: muss immer gehen): Er ist sofort wieder in der Hand.
+	await _reset_scene("schild")
+	await _click()
+	await wait(Balance.get_float("shield.throw.release_time") + 0.1)
+	var in_air := _sword.is_weapon_away()
+	press_action("parry")
+	await frames(3)
+	check("Leertaste mit dem Schild in der Luft: sofort zurück in der Hand und Parade", in_air and _sword.get_state() == Sword.State.PARRYING and not _sword.is_weapon_away() and (_sword.get_node("Pivot/Shield") as Node3D).visible, str(_sword.get_state()))
 	# Klick während des Flugs wird gemerkt: Der nächste Wurf geht los, sobald der Schild zurück ist.
 	await _reset_scene("schild")
 	moves = _sword.get_moves() as ShieldMoves
@@ -221,114 +233,128 @@ func _check_shield_parry() -> void:
 	check("Parierfenster mit Schild ×%.1f (Schwert %.2f s, Schild %.2f s)" % [factor, sword_window, shield_window], absf(shield_window / sword_window - factor) < 0.15)
 
 
-# --- Kettenmesser ---
+# --- Schwert ---
 
-func _check_knife_throw() -> void:
-	print("--- Kettenmesser: Messerwurf ---")
-	await _reset_scene("kette")
-	var moves := _sword.get_moves() as KnifeMoves
-	var ids: Array[int] = []
+func _check_sword_combo() -> void:
+	print("--- Schwert: jeder Schlag ist zu sehen (Fabi 2026-12-28) ---")
+	Settings.extras = true
+	await _reset_scene("schwert")
+	var animation := _sword.get_node("AnimationPlayer") as AnimationPlayer
+	var pivot := _sword.get_node("Pivot") as Node3D
+	var seen := PackedStringArray()
+	var travelled := PackedFloat32Array()
 	for k in 4:
-		ids.append(_spawn_polar(3.0 + 3.0 * k, 0.0))
-	var damage := Balance.get_float("knife.throw.damage")
+		press_action("attack")
+		await _settle()
+		seen.append(animation.current_animation)
+		# Wie weit schwingt die Klinge wirklich? (Drehung des Schwerts zwischen zwei Bildern, aufsummiert)
+		var turned := 0.0
+		var last := pivot.quaternion
+		var end := Time.get_ticks_msec() + int(Balance.get_float("sword.cleave.interval") * 1000.0)
+		while Time.get_ticks_msec() < end:
+			await get_tree().process_frame
+			turned += rad_to_deg(last.angle_to(pivot.quaternion))
+			last = pivot.quaternion
+		travelled.append(turned)
+		await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 1.0)
+	check("Vier Schläge hintereinander: Kombo 1, 2, 3 und wieder 1", seen == PackedStringArray(["cleave", "cleave2", "cleave3", "cleave"]), ", ".join(seen))
+	var smallest := travelled[0]
+	for value in travelled:
+		smallest = minf(smallest, value)
+	check("Bei jedem Schlag schwingt die Klinge weit (kein Luftschlag)", smallest > 120.0, str(travelled))
+	await wait(Balance.get_float("sword.combo_reset") + 0.1)
+	press_action("attack")
+	await _settle()
+	check("Nach einer Pause beginnt die Kombo von vorne", animation.current_animation == "cleave", animation.current_animation)
+	Settings.extras = false
+
+
+# --- Kriegshammer ---
+
+func _check_smash() -> void:
+	print("--- Kriegshammer: Bodenschlag ---")
+	Settings.extras = true # die Dreier-Kombo gehört zu den Extras
+	await _reset_scene("hammer")
+	var moves := _sword.get_moves() as HammerMoves
+	var damage := Balance.get_float("hammer.smash.damage")
+	var front := _spawn_polar(2.0, 0.0)
+	var side := _spawn_polar(2.6, 45.0)
+	var row := _spawn_polar(9.0, 0.0) # erst der Erdspalt kommt so weit
+	var away := _spawn_polar(3.0, 180.0)
 	await _click()
-	await wait(0.3)
-	var hit := PackedInt32Array()
-	for id in ids:
-		hit.append(1 if is_equal_approx(_hp_of(id), 100.0 - damage) else 0)
-	check("Ein Klick: Wurf durchbohrt alle 4 Gegner auf der Linie (je %.0f Schaden)" % damage, hit == PackedInt32Array([1, 1, 1, 1]) and moves.throw_hits == 4, str(hit))
-	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 2.0)
-	check("Kette holt das Messer zurück", not _sword.is_weapon_away() and (_sword.get_node("Pivot/Knife") as Node3D).visible)
-	await _reset_scene("kette")
-	var close := _spawn_polar(1.2, 0.0)
-	await _click()
-	await wait(0.3)
-	check("Trifft auch direkt vor der Brust (1,2 m)", _hp_of(close) < 100.0, "%.1f HP" % _hp_of(close))
-	# LMB halten: ein Wurf nach dem anderen.
-	await _reset_scene("kette")
-	moves = _sword.get_moves() as KnifeMoves
-	_spawn_polar(8.0, 0.0)
+	await wait(Balance.get_float("hammer.smash.hit_time") + 0.08)
+	check("Bodenschlag trifft alle im Kreis davor (je %.0f Schaden) und betäubt sie" % damage, moves.smash_hits == 2 and is_equal_approx(_hp_of(front), 100.0 - damage) and is_equal_approx(_hp_of(side), 100.0 - damage) and _manager.is_stunned(_manager.index_of_id(front)), "%d Treffer" % moves.smash_hits)
+	check("Dahinter und weit vorne passiert nichts", is_equal_approx(_hp_of(row), 100.0) and is_equal_approx(_hp_of(away), 100.0))
 	Input.action_press("attack")
-	await wait(1.5)
+	await _wait_until(func() -> bool: return moves.smashes >= 3, 4.0)
 	Input.action_release("attack")
-	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 2.0)
-	check("LMB 1,5 s halten auf 8 m: mindestens 3 Würfe", moves.throw_hits >= 3, "%d" % moves.throw_hits)
+	await wait(0.7)
+	check("Der dritte Schlag reißt den Erdspalt auf, er läuft bis zu den hinteren", moves.fissures == 1 and _hp_of(row) < 100.0, "%d Spalte, %.0f HP" % [moves.fissures, _hp_of(row)])
+	Settings.extras = false
 
 
-func _check_chain_pull() -> void:
-	print("--- Kettenmesser: Kettenzug ---")
-	await _reset_scene("kette")
-	var moves := _sword.get_moves() as KnifeMoves
-	var forward := _flat_forward()
-	var start := Vector2(_player.global_position.x, _player.global_position.z)
-	var target := _spawn_polar(9.0, 0.0)
-	var line_pos := start + forward * 4.5 + forward.orthogonal() * 0.15
-	var on_line := _manager.spawn(EnemyManager.Type.RECRUIT, Vector3(line_pos.x, 0.0, line_pos.y), true)
-	# Ziel vorher anschlagen, damit der Zug es tötet.
-	var pull := moves.pull_damage()
-	_manager.hit(PackedInt32Array([_manager.index_of_id(target)]), 100.0 - pull + 5.0, 0.0, PackedVector2Array([start]))
-	var target_pos := _manager.get_positions()[_manager.index_of_id(target)]
-	await wait(0.2)
-	check("Ziel = Gegner am Fadenkreuz", moves.find_pull_target() == _manager.index_of_id(target))
+func _check_leap() -> void:
+	print("--- Kriegshammer: Hammersprung ---")
+	await _reset_scene("hammer")
+	var moves := _sword.get_moves() as HammerMoves
+	var start := _player.global_position
+	var damage := moves.leap_damage()
+	_rig.set_pitch(0.0) # waagerecht: volle Reichweite
+	var distance := moves.leap_range()
+	var under := _spawn_polar(distance, 5.0)
+	var beside := _spawn_polar(distance + 2.0, -10.0)
+	var passed := _spawn_polar(3.0, 0.0)
+	var highest := 0.0
 	await _press_thrust()
-	await wait(0.2)
-	var reached := Vector2(_player.global_position.x, _player.global_position.z).distance_to(target_pos)
-	check("Fast sofort: nach 0,2 s steht der Gladiator am Ziel (9 m)", reached < 1.6, "%.2f m vor dem Ziel" % reached)
-	await _wait_until(func() -> bool: return not moves.is_pulling(), 2.0)
-	check("Gegner auf dem Weg bekommt Schaden", _hp_of(on_line) > 0.0 and _hp_of(on_line) < 100.0, "%.1f HP" % _hp_of(on_line))
-	check("Ziel stirbt am Ende des Zugs (%.0f Schaden)" % pull, _hp_of(target) < 0.0 and moves.pull_kills == 1)
-	check("Kill mit dem Zug: Kettenzug sofort wieder bereit", moves.refunds == 1 and _cooldowns.is_ready("rmb"), "%.1f s" % _cooldowns.time_left("rmb"))
-	# Ohne Kill: volle Abklingzeit.
-	await _reset_scene("kette")
-	moves = _sword.get_moves() as KnifeMoves
-	var tough := _spawn_polar(6.0, 0.0)
+	check("In der Luft unverwundbar", _sword.is_invulnerable() and moves.is_airborne())
+	var began := Time.get_ticks_msec()
+	while moves.is_airborne() and Time.get_ticks_msec() - began < 3000:
+		highest = maxf(highest, _player.global_position.y - start.y)
+		await get_tree().physics_frame
+	var way := Vector2(_player.global_position.x - start.x, _player.global_position.z - start.z).length()
+	check("Springt bis zum Zielpunkt (%.0f m weit, %.1f m hoch)" % [distance, highest], absf(way - distance) < 0.8 and highest > 1.2, "%.1f m" % way)
+	check("Einschlag: beide am Landeplatz getroffen (%.0f Schaden)" % damage, moves.leap_hits == 2 and is_equal_approx(_hp_of(under), 100.0 - damage) and is_equal_approx(_hp_of(beside), 100.0 - damage), "%d Treffer" % moves.leap_hits)
+	check("Übersprungene Gegner bleiben heil", is_equal_approx(_hp_of(passed), 100.0))
+	var cooldown := Balance.get_float("hammer.leap.cooldown")
+	check("Abklingzeit läuft (%.1f s)" % cooldown, _cooldowns.time_left("rmb") > cooldown - 1.2 and _cooldowns.time_left("rmb") <= cooldown, "%.1f s" % _cooldowns.time_left("rmb"))
+	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 2.0)
+	await wait(0.4)
+	check("Danach wieder am Boden und verwundbar", absf(_player.global_position.y - start.y) < 0.05 and not _sword.is_invulnerable(), "%.2f m" % (_player.global_position.y - start.y))
+	# Blick nach unten: kurzer Sprung genau dorthin.
+	await _reset_scene("hammer")
+	start = _player.global_position
+	_rig.set_pitch(-0.45)
+	var goal := _sword.get_leap_target(moves.leap_range())
 	await _press_thrust()
-	await _wait_until(func() -> bool: return not moves.is_pulling(), 2.0)
-	check("Ohne Kill: %.0f Schaden, Abklingzeit %.1f s" % [pull, Balance.get_float("knife.pull.cooldown")], is_equal_approx(_hp_of(tough), 100.0 - pull) and _cooldowns.time_left("rmb") > Balance.get_float("knife.pull.cooldown") - 0.6, "%.1f s" % _cooldowns.time_left("rmb"))
-	# Kein Ziel in Reichweite: Messer fliegt ins Leere, kurze Abklingzeit, der Gladiator bleibt stehen.
-	await _reset_scene("kette")
-	moves = _sword.get_moves() as KnifeMoves
-	_spawn_polar(moves.pull_range() + 4.0, 0.0)
-	var here := _player.global_position
-	await _press_thrust()
-	check("Fehlwurf: nur %.1f s Abklingzeit" % Balance.get_float("knife.pull.miss_cooldown"), _cooldowns.time_left("rmb") <= Balance.get_float("knife.pull.miss_cooldown") and not _cooldowns.is_ready("rmb"), "%.2f s" % _cooldowns.time_left("rmb"))
-	await _wait_until(func() -> bool: return not moves.is_pulling(), 3.0)
-	check("Ohne Ziel: Fehlwurf, kein Zug", moves.last_pull_target == -1 and _player.global_position.distance_to(here) < 0.3, "%.2f m bewegt" % _player.global_position.distance_to(here))
+	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 3.0)
+	way = Vector2(_player.global_position.x - goal.x, _player.global_position.z - goal.z).length()
+	check("Blick nach unten: landet unter dem Fadenkreuz", way < 0.6 and Vector2(goal.x - start.x, goal.z - start.z).length() < 6.0, "%.2f m daneben" % way)
 
 
-func _check_knife_ult() -> void:
-	print("--- Kettenmesser: Todesreigen (Q) ---")
-	await _reset_scene("kette")
-	var moves := _sword.get_moves() as KnifeMoves
+func _check_skyfall() -> void:
+	print("--- Kriegshammer: Himmelsfall (Q) ---")
+	await _reset_scene("hammer")
+	var moves := _sword.get_moves() as HammerMoves
+	var ids: Array[int] = [_spawn_polar(3.0, 0.0), _spawn_polar(6.0, 120.0), _spawn_polar(8.0, -100.0)]
+	var far := _spawn_polar(moves.ult_radius() + 2.0, 40.0)
 	press_action("ultimate")
-	await frames(3)
-	check("Kein Gegner vorne: Q macht nichts, keine Abklingzeit", _sword.get_state() == Sword.State.READY and _cooldowns.is_ready("ult"))
-	var marked: Array[int] = [_spawn_polar(5.0, -20.0), _spawn_polar(9.0, 15.0), _spawn_polar(13.0, -5.0)]
-	var behind := _spawn_polar(4.0, 180.0)
-	var start := Time.get_ticks_msec()
-	press_action("ultimate")
-	await frames(3)
-	var all_marked := true
-	for id in marked:
-		all_marked = all_marked and _manager.is_stunned(_manager.index_of_id(id))
-	check("Q: die 3 Gegner vorne sind markiert (betäubt), unverwundbar", _sword.get_state() == Sword.State.ULTING and all_marked and _sword.is_invulnerable())
-	check("Hinter dem Gladiator: nicht markiert", not _manager.is_stunned(_manager.index_of_id(behind)))
+	await wait(Balance.get_float("hammer.ult.lift_time") * 0.6)
+	var flying := ids.filter(func(id: int) -> bool: return _manager.is_lifted(_manager.index_of_id(id))).size()
+	check("Alle im Umkreis schweben, der Gladiator ist unverwundbar", flying == 3 and _sword.is_invulnerable() and not _manager.is_lifted(_manager.index_of_id(far)), "%d in der Luft" % flying)
 	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 4.0)
-	var time := (Time.get_ticks_msec() - start) / 1000.0
-	var all_dead := true
-	for id in marked:
-		all_dead = all_dead and _hp_of(id) < 0.0
-	check("Die Kette zieht von Ziel zu Ziel: alle 3 tot (%.0f Schaden pro Ziel)" % moves.ult_damage(), all_dead and moves.dance_kills == 3, "%d Kills" % moves.dance_kills)
-	check("Schnell: nach %.2f s vorbei (unter 1,5 s), danach verwundbar" % time, time < 1.5 and not _sword.is_invulnerable(), "%.2f s" % time)
-	check("Hinter dem Gladiator: unverletzt", is_equal_approx(_hp_of(behind), 100.0))
-	check("Abklingzeit der Ulti läuft (%.0f s)" % Balance.get_float("knife.ult.cooldown"), _cooldowns.time_left("ult") > Balance.get_float("knife.ult.cooldown") - 3.0, "%.1f s" % _cooldowns.time_left("ult"))
+	var dead := ids.filter(func(id: int) -> bool: return _hp_of(id) < 0.0).size()
+	check("Der Hammer schmettert sie zu Boden: alle 3 tot (%.0f Schaden)" % moves.ult_damage(), dead == 3 and is_equal_approx(_hp_of(far), 100.0), "%d tot" % dead)
+	check("Danach verwundbar, Abklingzeit der Ulti läuft", not _sword.is_invulnerable() and _cooldowns.time_left("ult") > Balance.get_float("hammer.ult.cooldown") - 3.0, "%.1f s" % _cooldowns.time_left("ult"))
+	var shield_man := _spawn_polar(2.0, 0.0)
+	await wait(0.2)
+	check("Neue Gegner stehen am Boden", not _manager.is_lifted(_manager.index_of_id(shield_man)))
 
 
 # --- Karten und Waffenwahl ---
 
 func _check_cards() -> void:
 	print("--- Level-up-Karten pro Waffe ---")
-	for id: String in ["schwert", "schild", "kette"]:
+	for id: String in ["schwert", "schild", "hammer"]:
 		_player.equip(id)
 		_cards.reset()
 		var seen := {}
@@ -357,7 +383,7 @@ func _check_select_screen() -> void:
 	_select.open()
 	await frames(2)
 	check("Öffnet und pausiert das Spiel", _select.is_open() and get_tree().paused)
-	check("Drei Waffen in fester Reihenfolge", _select.get_ids() == PackedStringArray(["schwert", "schild", "kette"]))
+	check("Drei Waffen in fester Reihenfolge", _select.get_ids() == PackedStringArray(["schwert", "schild", "hammer"]))
 	check("Gleich nach dem Öffnen zählt kein Klick (Sperre)", not _select.choose(1) and _select.is_open())
 	await wait(Balance.get_float("weapons.select_input_delay") + 0.1)
 	_press_key(KEY_2)
@@ -378,7 +404,7 @@ func _check_select_screen() -> void:
 	var buttons := _find_buttons(_select)
 	buttons[2].pressed.emit()
 	await frames(3)
-	check("Klick auf die dritte Karte = Kettenmesser", Settings.weapon == "kette" and _sword.weapon == "kette" and not get_tree().paused)
+	check("Klick auf die dritte Karte = Kriegshammer", Settings.weapon == "hammer" and _sword.weapon == "hammer" and not get_tree().paused)
 	check("Esc öffnet während der Wahl kein Pausenmenü", await _escape_blocked())
 	_player.equip("schwert")
 	Settings.weapon = "schwert"
@@ -419,23 +445,22 @@ func _screenshots() -> void:
 	await wait(0.45)
 	await save_screenshot(SHOT_PREFIX + "schildbeben.png")
 	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 4.0)
-	await _reset_scene("kette")
+	await _reset_scene("hammer")
 	_manager.frozen = true
-	_spawn_polar(9.0, 0.0)
-	for k in 4:
-		_spawn_polar(7.0 + k * 0.8, -30.0 + k * 15.0)
+	for k in 6:
+		_spawn_polar(4.0 + (k % 3), -30.0 + k * 12.0)
 	await wait(0.3)
-	await save_screenshot(SHOT_PREFIX + "kettenmesser_in_der_hand.png")
+	await save_screenshot(SHOT_PREFIX + "hammer_in_der_hand.png")
 	press_action("thrust")
-	await wait(0.06)
-	await save_screenshot(SHOT_PREFIX + "kettenzug.png")
-	await _wait_until(func() -> bool: return not (_sword.get_moves() as KnifeMoves).is_pulling(), 3.0)
-	await _reset_scene("kette")
-	for k in 4:
-		_spawn_polar(6.0 + k * 2.0, -30.0 + k * 20.0)
+	await wait(0.3)
+	await save_screenshot(SHOT_PREFIX + "hammersprung.png")
+	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 3.0)
+	await _reset_scene("hammer")
+	for k in 6:
+		_spawn_polar(4.0 + (k % 3) * 1.5, -40.0 + k * 16.0)
 	press_action("ultimate")
-	await wait(0.15)
-	await save_screenshot(SHOT_PREFIX + "todesreigen.png")
+	await wait(0.7)
+	await save_screenshot(SHOT_PREFIX + "himmelsfall.png")
 	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 4.0)
 
 

@@ -6,6 +6,10 @@ extends Node3D
 ## jede Wolke kostet hier nur ein paar Aufrufe.
 
 const STAINS := 260
+const NORMAL_SLASH := Color(0.85, 0.92, 1.0)
+## Neigung der Klingenspur pro Schwung der Dreier-Serie (passt zu WeaponAnimations.SWINGS).
+const HAMMER_GLOW := Color(0.72, 0.5, 1.0) # Runen des Kriegshammers
+const SLASH_TILT: Array[float] = [-6.0, 34.0, -30.0]
 const FLAGS := GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_ROTATION_SCALE | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR
 
 var _blood: GPUParticles3D
@@ -23,6 +27,9 @@ var _clock := 0.0
 var _last_stop := -10.0
 var _kills_in_frame := 0
 var _hits_in_frame := 0
+var _last_crunch := -10.0
+## Druckwellen, Erdspalt, Risse und Blitze am Boden.
+var ground := GroundFx.new()
 
 var _player: Player
 var _enemies: EnemyManager
@@ -44,6 +51,10 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	_flash.light_energy = 0.0
 	_flash.shadow_enabled = false
 	add_child(_flash)
+	add_child(ground)
+	ground.setup(self)
+	player.sword.waves.launched.connect(_on_wave)
+	enemies.enemy_dropped.connect(func(pos: Vector3, force: float) -> void: puff(pos, 2 + int(force * 3.0), 1.0 + force * 0.5))
 	enemies.enemy_struck.connect(_on_struck)
 	enemies.attack_parried.connect(_on_parried)
 	enemies.boss_event.connect(_on_boss_event)
@@ -51,9 +62,16 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	enemies.player_hit.connect(_on_player_hit)
 	enemies.player_knocked.connect(func(_d: Vector3, _m: float, _s: float) -> void: player.camera_rig.kick(-4.0, 5.0))
 	player.sword.acted.connect(_on_acted)
+	player.sword.lightning.connect(func(pos: Vector3) -> void:
+		ground.bolt(pos)
+		puff(pos, 4, 1.2)
+		sparks(pos + Vector3.UP * 0.3, Vector3.UP, 10, Color(0.8, 0.75, 1.0)))
+	player.sword.tremor.connect(_on_tremor)
 	player.rage.started.connect(func() -> void:
 		player.camera_rig.kick(2.5, 0.0)
 		player.camera_rig.push_fov(9.0)
+		player.camera_rig.shiver(0.45, 0.9)
+		ground.ring(player.global_position, Balance.get_float("rage.roar_radius") + 1.5, 0.28, Color(1.0, 0.16, 0.08))
 		ring_of_dust(player.global_position, 3.5, 26))
 
 
@@ -61,6 +79,7 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 func clear() -> void:
 	for k in STAINS:
 		_stains.set_instance_custom_data(k, Color(0.0, -1000.0, 0.0, 0.0))
+	ground.clear()
 
 
 func _process(delta: float) -> void:
@@ -77,6 +96,10 @@ func _process(delta: float) -> void:
 	# Viele Kills im selben Moment: winzige Zeitlupe und Kamerastoß, aber nicht dauernd.
 	if _hits_in_frame > 0:
 		_player.camera_rig.kick(-0.25 - 0.08 * minf(_hits_in_frame, 8.0), 0.0)
+		# Jeder Treffer der Klinge bleibt einen Wimpernschlag lang "stecken" (nicht in den Bot-Runs).
+		if _player.sword.weapon == "schwert" and not Settings.autotest and _clock - _last_crunch > 0.3:
+			_last_crunch = _clock
+			_player.sword.hitstop(0.035, 0.12)
 		if _kills_in_frame >= 3 and _clock - _last_stop > 0.7:
 			_last_stop = _clock
 			_player.sword.hitstop(0.05, 0.12)
@@ -108,7 +131,9 @@ func _on_parried(pos: Vector3) -> void:
 	var here := _player.global_position
 	var to := (pos - here).normalized()
 	var spot := here + to * 0.75 + Vector3.UP * 1.55
-	sparks(spot, -to, 26, Color(1.0, 0.8, 0.4))
+	sparks(spot, -to, 34, Color(1.0, 0.8, 0.4))
+	ground.ring(here, Balance.get_float("parry.pulse_radius") + 0.6, 0.2, Color(1.0, 0.72, 0.3))
+	_player.camera_rig.push_fov(-4.0)
 	_flash.global_position = spot
 	_flash.light_color = Color(1.0, 0.8, 0.45)
 	_flash.light_energy = 5.0
@@ -170,29 +195,124 @@ func _on_boss_died(pos: Vector3) -> void:
 
 func _on_acted(kind: String) -> void:
 	var rig := _player.camera_rig
-	var ground := _player.global_position
+	var here := _player.global_position
+	var ahead := here + rig.get_view_forward() * Balance.get_float("hammer.smash.offset")
+	ahead.y = 0.0
 	match kind:
 		"swing":
-			_start_slash(0.24 / _player.sword.attack_speed(), false)
-			rig.kick(0.0, 0.7)
+			var step := _player.sword.combo_step
+			_start_slash([0.24, 0.24, 0.3][step] / _player.sword.attack_speed(), SLASH_TILT[step], [1.0, 1.0, 1.25][step], NORMAL_SLASH)
+			rig.kick([0.0, -0.7, 0.5][step], [0.8, 0.9, 1.5][step]) # der Blick geht mit der Klinge mit
 		"counter":
-			rig.kick(-1.2, 0.0)
-			rig.push_fov(-5.0)
+			_start_slash(0.34, -4.0, 1.5, Color(1.0, 0.7, 0.25))
+			rig.kick(0.6, 1.8)
+			rig.push_fov(-6.0)
+		"counter_hit":
+			rig.kick(-2.0, 1.2)
+			rig.push_fov(11.0)
+			rig.shiver(0.22, 0.8)
+			_player.sword.dip(0.05)
+			_player.sword.hitstop(0.08, 0.08)
+			puff(here + rig.get_view_forward() * 1.5, 8, 1.6)
+			_colosseum.cheer(0.12)
 		"dash":
 			rig.push_fov(8.0)
-			puff(ground, 9, 1.5)
+			puff(here, 9, 1.5)
 		"land":
 			rig.kick(-2.6, 0.0)
-			ring_of_dust(ground, 3.0, 20)
+			_player.sword.dip(0.08)
+			ring_of_dust(here, 3.0, 20)
+			ground.crack(here, 4.5)
 		"slam":
-			_start_slash(0.3, true)
+			_start_slash(0.3, 82.0, 1.2, NORMAL_SLASH)
 			rig.kick(-3.6, 1.5)
-			ring_of_dust(ground, 4.5, 34)
+			ring_of_dust(here, 4.5, 34)
+			ground.crack(here, 6.0)
 		"throw":
 			rig.kick(-0.5, -0.4)
+		"smash", "smash_heavy":
+			var heavy := kind == "smash_heavy"
+			rig.kick(-3.0 if heavy else -2.0, randf_range(-0.6, 0.6))
+			rig.shiver(0.2 if heavy else 0.13, 0.8 if heavy else 0.5)
+			_player.sword.dip(0.07 if heavy else 0.045)
+			ring_of_dust(ahead, 3.6 if heavy else 2.8, 22 if heavy else 15)
+			ground.crack(ahead, 6.0 if heavy else 4.6, 1.0 if heavy else 0.45)
+			ground.ring(ahead, Balance.get_float("hammer.smash.radius") + (0.8 if heavy else 0.0), 0.16, HAMMER_GLOW)
+			dirt(ahead + rig.get_view_forward() * 0.6, 34 if heavy else 20, 1.3 if heavy else 1.0)
+			_rocks_in_front(ahead, Balance.get_float("hammer.smash.radius") * 0.85, 9 if heavy else 6, 0.55 if heavy else 0.38)
+			if not Settings.autotest:
+				_player.sword.hitstop(0.06 if heavy else 0.04, 0.08)
+		"leap":
+			rig.push_fov(9.0)
+			rig.kick(2.0, 0.0)
+			ring_of_dust(here, 2.6, 16)
+		"crash":
+			rig.kick(-4.2, 1.0)
+			rig.shiver(0.3, 1.1)
+			rig.push_fov(-5.0)
+			_player.sword.dip(0.12)
+			ring_of_dust(here, 5.5, 40)
+			ring_of_dust(here, 3.0, 18)
+			ground.crack(here, 9.0, 1.0)
+			ground.ring(here, Balance.get_float("hammer.leap.radius") + 1.2, 0.24, HAMMER_GLOW)
+			dirt(here + rig.get_view_forward() * 2.2, 46, 1.5)
+			_rocks_in_front(here, Balance.get_float("hammer.leap.radius") * 0.8, 13, 0.85)
+			_player.sword.hitstop(0.07, 0.08)
+		"lift":
+			rig.kick(2.5, 0.0)
+			rig.shiver(0.9, 0.45)
+			rig.push_fov(7.0)
+			ground.ring(here, 10.0, 0.5, Color(0.7, 0.5, 1.0))
+			ring_of_dust(here, 7.0, 40)
+		"skyfall":
+			rig.kick(-5.5, 1.0)
+			rig.shiver(0.5, 1.3)
+			_player.sword.dip(0.12)
+			ground.crack(here, 11.0, 1.0)
+			ground.ring(here, 11.0, 0.35, Color(0.8, 0.65, 1.0))
+			ring_of_dust(here, 9.0, 50)
+			_player.sword.hitstop(0.14, 0.06)
+			_colosseum.cheer(0.4)
+
+
+## Nachbeben (Karte Tremor): Je näher man steht, desto mehr wackelt es.
+func _on_tremor(pos: Vector3, radius: float) -> void:
+	ground.ring(pos, radius, 0.25, HAMMER_GLOW)
+	dirt(pos, 18, 1.0)
+	ring_of_dust(pos, radius, 24)
+	for k in 4:
+		var out := Vector2.from_angle(randf() * TAU) * randf_range(0.6, radius * 0.7)
+		ground.rock(pos + Vector3(out.x, 0.0, out.y), randf_range(0.3, 0.6))
+	var near := clampf(1.0 - pos.distance_to(_player.global_position) / 12.0, 0.0, 1.0)
+	_player.camera_rig.shiver(0.16, 0.6 * near)
+
+
+## Eine Druckwelle läuft los (Konter, Erdspalt): Das Bild folgt der echten Front.
+func _on_wave(wave: Dictionary) -> void:
+	ground.show_wave(wave)
+
+
+## Felszacken im Bogen vor dem Einschlag, damit man sie aus der Ich-Sicht auch sieht.
+func _rocks_in_front(center: Vector3, radius: float, count: int, size: float) -> void:
+	var forward := _player.camera_rig.get_view_forward()
+	var middle := atan2(forward.z, forward.x)
+	for k in count:
+		var angle := middle + deg_to_rad(lerpf(-85.0, 85.0, (k + randf_range(0.2, 0.8)) / count))
+		var out := Vector3(cos(angle), 0.0, sin(angle)) * radius * randf_range(0.85, 1.1)
+		ground.rock(center + out, size * randf_range(0.7, 1.3))
 
 
 # --- Effekte ---
+
+## Erdbrocken fliegen hoch und fallen wieder herunter.
+func dirt(pos: Vector3, count: int, power: float) -> void:
+	for k in count:
+		var out := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
+		var shade := randf_range(0.55, 1.0)
+		var velocity := (out * 3.2 + Vector3.UP * randf_range(3.0, 7.5)) * power
+		_blood.emit_particle(Transform3D(Basis.from_scale(Vector3(2.6, 1.0, 2.6) * randf_range(0.7, 1.9)), pos + out * 0.8), velocity, Color(0.46 * shade, 0.34 * shade, 0.2 * shade), Color.WHITE, FLAGS)
+	puff(pos, count / 4, 2.2 * power)
+
 
 func blood(pos: Vector3, direction: Vector3, count: int, power: float) -> void:
 	for k in count:
@@ -229,14 +349,18 @@ func stain(pos: Vector3, size: float) -> void:
 	_next_stain = (_next_stain + 1) % STAINS
 
 
-## tilt = der Bogen kommt von oben (Abschluss-Schlag), sonst quer von rechts nach links.
-func _start_slash(length: float, from_above: bool) -> void:
-	if _player.sword.weapon != "schwert":
+## Spur der Klinge, immer von rechts nach links. tilt_deg = Neigung: + = rechts oben nach links unten,
+## 82 = senkrecht von oben, − = rechts unten nach links oben. Der Schildwurf zieht keine Spur.
+func _start_slash(length: float, tilt_deg: float, size: float, tint: Color) -> void:
+	if _player.sword.weapon == "schild" and tint == NORMAL_SLASH:
 		return
 	_slash_length = length
 	_slash_time = 0.0
-	_slash.rotation = Vector3(deg_to_rad(randf_range(-6.0, 4.0)), 0.0, deg_to_rad(-82.0 if from_above else randf_range(-20.0, -8.0)))
-	_slash_material.set_shader_parameter(&"tint", Color(1.0, 0.45, 0.25) if _player.rage.is_active() else Color(0.85, 0.92, 1.0))
+	_slash.rotation = Vector3(deg_to_rad(randf_range(-3.0, 3.0)), 0.0, deg_to_rad(tilt_deg + randf_range(-3.0, 3.0)))
+	_slash.scale = Vector3.ONE * size
+	if tint == NORMAL_SLASH and _player.rage.is_active():
+		tint = Color(1.0, 0.4, 0.2)
+	_slash_material.set_shader_parameter(&"tint", tint)
 	_slash_material.set_shader_parameter(&"progress", 0.0)
 	_slash.visible = true
 

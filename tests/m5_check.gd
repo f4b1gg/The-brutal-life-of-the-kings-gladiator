@@ -73,14 +73,14 @@ func _ready() -> void:
 func _check_table() -> void:
 	print("--- Karten aus upgrades.csv ---")
 	var ids := _cards.get_ids()
-	check("44 Karten geladen (Stand 2026-12-24: 37 aus der vierten Runde und die 7 letzten M6-Karten)", ids.size() == 44, ", ".join(ids))
+	check("45 Karten geladen (Stand 2026-12-28: Kriegshammer statt Kettenmesser)", ids.size() == 45, ", ".join(ids))
 	var counts := {}
 	var texts_ok := true
 	for id in ids:
 		var card := _cards.get_card(id)
 		counts[card["category"]] = int(counts.get(card["category"], 0)) + 1
 		texts_ok = texts_ok and _cards.get_title(id) != card["name"] and not _cards.get_description(id).contains("{")
-	check("Kategorien: 5 Werte, 20 Fähigkeiten (Schwert 7, Schild 7, Kette 6), 3 Rage, 16 Verhalten", counts == {"werte": 5, "waffe": 20, "rage": 3, "verhalten": 16}, str(counts))
+	check("Kategorien: 5 Werte, 21 Fähigkeiten (7 pro Waffe), 3 Rage, 16 Verhalten", counts == {"werte": 5, "waffe": 21, "rage": 3, "verhalten": 16}, str(counts))
 	check("Mit dem Schwert: 23 Karten im Angebot", _cards.get_available_ids().size() == 23, str(_cards.get_available_ids().size()))
 	var thrust_per := float(_cards.get_card("thrust_damage")["per_level"])
 	var cleave_per := float(_cards.get_card("cleave_damage")["per_level"])

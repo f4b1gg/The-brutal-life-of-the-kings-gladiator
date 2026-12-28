@@ -22,17 +22,17 @@ Settings="*res://scripts/autoload/settings.gd"
 Save="*res://scripts/autoload/save_data.gd"
 Sfx="*res://scripts/audio/sfx.gd"
 
-[gui]
-
-theme/custom="res://ui/theme.tres"
-theme/custom_font="res://ui/font.tres"
-
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://ui/theme.tres"
+theme/custom_font="res://ui/font.tres"
 
 [input]
 

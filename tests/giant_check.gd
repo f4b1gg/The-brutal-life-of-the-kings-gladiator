@@ -47,6 +47,7 @@ func _check_swing() -> void:
 	var health := _player.health
 	health.reset()
 	await _attack(GiantBrain.Act.SWING, 4.2)
+	await wait(Balance.get_float("parry.late_grace") + 0.05) # Kulanz der Parade
 	check("Keulenschwung trifft", is_equal_approx(health.maximum - health.current, _v("swing.damage")), "%.0f Schaden" % (health.maximum - health.current))
 	# Parieren kurz vor dem Einschlag
 	health.reset()

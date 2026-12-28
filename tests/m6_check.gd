@@ -2,11 +2,10 @@ extends "res://tests/check_base.gd"
 ## Automatischer Check für M6 (Experiment-Zweig, Fabi 2026-12-09, Umbau vierte Runde 2026-12-09):
 ##  - Verwandlungs-Karten (KONZEPT §12 #27), seit der vierten Runde (2026-12-09) drei pro Waffe (LMB, RMB, Ulti):
 ##    Schwert: Sprungschlag, Wirbelstoß, Vortex. Schild: Ricochet Shield, Bulldozer (am Ende betäubt),
-##    Nachbeben. Kettenmesser: Fan of Knives, Chain Reaction, Endloser Reigen.
+##    Nachbeben. Kriegshammer (seit 2026-12-28 statt Kettenmesser): Earthsplitter, Gravity Well, Thunderstorm.
 ##  - die 7 letzten M6-Karten (Fabi 2026-12-24): Blutrausch, Konterkunst, Vergeltung und Liebling der
-##    Massen für alle Waffen, dazu je eine zweite RMB-Karte: Blutspur, Schockwelle, Würgekette
+##    Massen für alle Waffen, dazu je eine zweite RMB-Karte: Blutspur, Schockwelle, Tremor
 ##  - Abklingzeit-Karten für den Rechtsklick: auf Höchststufe keine Abklingzeit mehr
-##  - HP-Leisten: andere Farbe, wenn ein Kettenzug den Gegner tötet (nur Kettenmesser)
 ##  - Hofmagier aus der Ferne: Schutzschild auf einen anderen Magier, Sprint-Segen für Rekruten,
 ##    Segen für Speerkämpfer
 ##  - Speer-Ansturm betäubt den Spieler (nicht laufen, nicht angreifen, nicht parieren)
@@ -17,12 +16,12 @@ extends "res://tests/check_base.gd"
 ##   mit Fenster und Bildern:  <Godot>_console.exe --path . res://tests/m6_check.tscn
 ##   nur die neuen Bilder:     <Godot>_console.exe --path . res://tests/m6_check.tscn -- nur_bilder
 
-const SHOT_PREFIX := "2026-12-09_r4_"
-const SHOT_PREFIX_NEW := "2026-12-24_"
+const SHOT_PREFIX := "2026-12-28_"
+const SHOT_PREFIX_NEW := "2026-12-28_"
 const TRANSFORMS := {
 	"sword_leap": "schwert", "sword_whirl": "schwert", "sword_vortex": "schwert", "sword_bloodtrail": "schwert",
 	"shield_ricochet": "schild", "shield_bulldozer": "schild", "shield_aftershock": "schild", "shield_shockwave": "schild",
-	"knife_fan": "kette", "knife_chain": "kette", "knife_endless": "kette", "knife_strangle": "kette",
+	"hammer_fissure": "hammer", "hammer_gravity": "hammer", "hammer_storm": "hammer", "hammer_tremor": "hammer",
 }
 ## Verhaltens-Karten für jede Waffe und ihre Höchststufe.
 const FOR_ALL := {"blood_frenzy": 3, "counter_art": 1, "retribution": 2, "crowd_favorite": 3}
@@ -57,18 +56,17 @@ func _ready() -> void:
 	await _check_ricochet()
 	await _check_bulldozer()
 	await _check_aftershock()
-	await _check_fan()
-	await _check_chain_reaction()
-	await _check_endless()
+	await _check_fissure()
+	await _check_gravity()
+	await _check_storm()
 	await _check_blood_trail()
 	await _check_shockwave()
-	await _check_strangle()
+	await _check_tremor()
 	await _check_blood_frenzy()
 	await _check_counter_art()
 	await _check_retribution()
 	await _check_crowd_favorite()
 	await _check_cooldown_cards()
-	await _check_kill_color()
 	await _check_ward()
 	await _check_sprint()
 	await _check_spear_stun()
@@ -110,15 +108,15 @@ func _check_cards() -> void:
 	var ricochet := _cards.get_description("shield_ricochet")
 	var leap := _cards.get_description("sword_leap")
 	var vortex := _cards.get_description("sword_vortex")
-	var endless := _cards.get_description("knife_endless")
-	check("Kartentexte holen ihre Zahlen aus balance.json", ricochet.contains("5") and leap.contains("6 m") and leap.contains("40") and vortex.contains("9 m") and endless.contains("20"), ricochet + " | " + leap + " | " + vortex + " | " + endless)
-	_cards.weapon = "kette"
+	var storm := _cards.get_description("hammer_storm")
+	check("Kartentexte holen ihre Zahlen aus balance.json", ricochet.contains("5") and leap.contains("6 m") and leap.contains("40") and vortex.contains("9 m") and storm.contains("10") and storm.contains("60"), ricochet + " | " + leap + " | " + vortex + " | " + storm)
+	_cards.weapon = "hammer"
 	var foreign := 0
 	for roll in 40:
 		for id in _cards.roll_choices(3):
 			if not _cards.fits_weapon(id):
 				foreign += 1
-	check("Kettenmesser bekommt keine Schild- oder Schwert-Verwandlung angeboten", foreign == 0, "%d fremde" % foreign)
+	check("Der Kriegshammer bekommt keine Schild- oder Schwert-Verwandlung angeboten", foreign == 0, "%d fremde" % foreign)
 	_cards.weapon = _sword.weapon
 
 
@@ -136,7 +134,7 @@ func _check_leap() -> void:
 	await _reset_scene("schwert", ["sword_leap"])
 	_look_at_floor(3.0)
 	var start := _player.global_position
-	var goal := _sword.get_leap_target()
+	var goal := _sword.get_leap_target(Balance.get_float("transforms.sword_leap.max_distance"))
 	var goal_distance := Vector2(goal.x - start.x, goal.z - start.z).length()
 	check("Ziel = Punkt unter dem Fadenkreuz (3 m)", absf(goal_distance - 3.0) < 0.15, "%.2f m" % goal_distance)
 	var near := _spawn_at(3.4, 0.0)
@@ -155,7 +153,7 @@ func _check_leap() -> void:
 	# Nach oben schauen: höchstens max_distance geradeaus.
 	_rig.set_pitch(0.0)
 	await get_tree().physics_frame
-	goal = _sword.get_leap_target()
+	goal = _sword.get_leap_target(Balance.get_float("transforms.sword_leap.max_distance"))
 	var here := _player.global_position
 	check("Ohne Boden im Fadenkreuz: Sprung max. %.0f m geradeaus" % Balance.get_float("transforms.sword_leap.max_distance"), absf(Vector2(goal.x - here.x, goal.z - here.z).length() - Balance.get_float("transforms.sword_leap.max_distance")) < 0.05)
 	await _wait_ready()
@@ -257,57 +255,58 @@ func _check_aftershock() -> void:
 	await _wait_until(func() -> bool: return not _sword.is_weapon_away(), 3.0)
 
 
-# --- Kettenmesser ---
+# --- Kriegshammer ---
 
-func _check_fan() -> void:
-	print("--- Fan of Knives ---")
-	await _reset_scene("kette", ["knife_fan"])
-	var moves := _sword.get_moves() as KnifeMoves
-	var angle := deg_to_rad(Balance.get_float("transforms.knife_fan.angle_deg"))
-	var center := _spawn_at(8.0, 0.0)
-	var left := _spawn_at(8.0 * cos(angle), -8.0 * sin(angle))
-	var right := _spawn_at(8.0 * cos(angle), 8.0 * sin(angle))
+func _check_fissure() -> void:
+	print("--- Earthsplitter ---")
+	await _reset_scene("hammer", [])
+	var moves := _sword.get_moves() as HammerMoves
+	var row := _spawn_at(8.0, 0.0)
 	await _click()
-	await wait(0.4)
-	var throw := Balance.get_float("knife.throw.damage")
-	var side := throw * Balance.get_float("transforms.knife_fan.side_damage_factor")
-	check("Mittleres Messer: %.0f Schaden" % throw, is_equal_approx(100.0 - _hp_of(center), throw), "%.1f" % (100.0 - _hp_of(center)))
-	check("Seiten-Messer treffen links und rechts (%.1f Schaden)" % side, is_equal_approx(100.0 - _hp_of(left), side) and is_equal_approx(100.0 - _hp_of(right), side) and moves.fan_hits == 2, "%.1f / %.1f" % [100.0 - _hp_of(left), 100.0 - _hp_of(right)])
+	await wait(0.9)
+	check("Ohne Karte: der erste Schlag reißt keinen Spalt auf", moves.fissures == 0 and is_equal_approx(_hp_of(row), 100.0))
+	await _reset_scene("hammer", ["hammer_fissure"])
+	moves = _sword.get_moves() as HammerMoves
+	row = _spawn_at(8.0, 0.0)
+	var beside := _spawn_at(8.0, 3.0)
+	await _click()
+	await wait(0.9)
+	var damage := Balance.get_float("hammer.smash.damage") * Balance.get_float("hammer.fissure.damage_factor")
+	check("Mit Karte: jeder Schlag, der Spalt trifft auf 8 m (%.0f Schaden)" % damage, moves.fissures == 1 and is_equal_approx(100.0 - _hp_of(row), damage), "%.1f" % (100.0 - _hp_of(row)))
+	check("Wer daneben steht, bleibt heil", is_equal_approx(_hp_of(beside), 100.0))
 
 
-func _check_chain_reaction() -> void:
-	print("--- Chain Reaction ---")
-	await _reset_scene("kette", ["knife_chain"])
-	var moves := _sword.get_moves() as KnifeMoves
-	var targets: Array[int] = [_spawn_at(4.0, 0.0), _spawn_at(7.0, 0.5), _spawn_at(11.0, 3.0)]
-	for id in targets:
-		_weaken(id, 90.0) # 10 HP übrig: ein Kettenzug tötet
-	await _press_thrust()
-	await wait(0.2)
-	await _wait_until(func() -> bool: return not moves.is_pulling(), 4.0)
-	var dead := 0
-	for id in targets:
-		if _manager.index_of_id(id) < 0:
-			dead += 1
-	check("Kill mit dem Kettenzug: Kette springt weiter (3 Kills, 2 Sprünge)", dead == 3 and moves.pull_kills == 3 and moves.chain_jumps == 2, "%d tot, %d Sprünge" % [dead, moves.chain_jumps])
-	check("Danach ist der Kettenzug sofort wieder bereit", _cooldowns.is_ready("rmb"), "%.1f s" % _cooldowns.time_left("rmb"))
+func _check_gravity() -> void:
+	print("--- Gravity Well ---")
+	var distances := PackedFloat32Array()
+	for with_card: bool in [false, true]:
+		await _reset_scene("hammer", ["hammer_gravity"] if with_card else [])
+		var moves := _sword.get_moves() as HammerMoves
+		var goal: Vector3 = _sword.get_leap_target(moves.leap_range())
+		var spot := Vector2(goal.x, goal.z)
+		var id := _spawn_at(moves.leap_range(), 6.0) # neben dem Landeplatz, außerhalb des Einschlags
+		await _press_thrust()
+		await _wait_until(func() -> bool: return not moves.is_airborne(), 3.0)
+		distances.append(_manager.get_positions()[_manager.index_of_id(id)].distance_to(spot))
+		await _wait_ready()
+	check("Mit Karte zieht der Landeplatz Gegner an (ohne bleiben sie stehen)", distances[0] > 5.5 and distances[1] < 4.5, "%.1f m / %.1f m" % [distances[0], distances[1]])
 
 
-func _check_endless() -> void:
-	print("--- Endloser Reigen ---")
-	await _reset_scene("kette", ["knife_endless"])
-	var moves := _sword.get_moves() as KnifeMoves
-	var front: Array[int] = [_spawn_at(5.0, 0.0), _spawn_at(8.0, 1.0)]
-	var extra: Array[int] = [_spawn_at(-4.0, 1.0), _spawn_at(-3.0, -5.0)] # hinter dem Gladiator: nicht markiert
-	var far := _spawn_at(-Balance.get_float("transforms.knife_endless.radius") - 6.0, 0.0)
+func _check_storm() -> void:
+	print("--- Thunderstorm ---")
+	await _reset_scene("hammer", ["hammer_storm"])
+	var moves := _sword.get_moves() as HammerMoves
 	press_action("ultimate")
 	await _settle()
-	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 5.0)
-	var dead := 0
-	for id in front + extra:
-		dead += 1 if _manager.index_of_id(id) < 0 else 0
-	check("Jeder Kill markiert den nächsten Gegner: auch die 2 hinter dem Gladiator sterben", dead == 4 and moves.dance_kills == 4, "%d tot" % dead)
-	check("Weiter weg als %.0f m: bleibt heil" % Balance.get_float("transforms.knife_endless.radius"), is_equal_approx(_hp_of(far), 100.0))
+	await _wait_ready()
+	for k in 12: # erst nach dem Himmelsfall da, also trifft sie nur das Gewitter
+		_spawn_at(4.0 + (k % 4) * 1.5, -4.0 + k * 0.7, EnemyManager.Type.SHIELD)
+	var count := Balance.get_int("transforms.hammer_storm.bolts")
+	await wait(count * Balance.get_float("transforms.hammer_storm.interval") + 0.4)
+	var hurt := 0
+	for i in _manager.get_count():
+		hurt += 1 if _manager.get_healths()[i] < Balance.get_float("enemies.shield.hp") else 0
+	check("Nach dem Himmelsfall schlagen Blitze ein", moves.bolts >= count - 3 and moves.bolts <= count and hurt >= 3, "%d Blitze, %d getroffen oder weniger da" % [moves.bolts, hurt])
 
 
 # --- Die 7 letzten M6-Karten (2026-12-24) ---
@@ -380,26 +379,18 @@ func _check_shockwave() -> void:
 	await _wait_ready()
 
 
-func _check_strangle() -> void:
-	print("--- Würgekette ---")
-	await _reset_scene("kette", ["knife_strangle"])
-	var moves := _sword.get_moves() as KnifeMoves
-	var duration := Balance.get_float("transforms.knife_strangle.duration")
-	var tough := _spawn_at(6.0, 0.0, EnemyManager.Type.SHIELD)
+func _check_tremor() -> void:
+	print("--- Tremor ---")
+	await _reset_scene("hammer", ["hammer_tremor"])
+	var moves := _sword.get_moves() as HammerMoves
+	var pulses := Balance.get_int("transforms.hammer_tremor.pulses")
+	var target := _spawn_at(moves.leap_range(), 0.5, EnemyManager.Type.SHIELD)
 	await _press_thrust()
-	await _wait_until(func() -> bool: return moves.binds > 0, 2.0)
-	check("Ziel überlebt den Kettenzug: gefesselt, Kettenringe sichtbar", moves.binds == 1 and _manager.is_stunned(_manager.index_of_id(tough)) and moves.is_bound(tough))
-	await wait(duration - 0.3)
-	check("Nach %.1f s noch gefesselt" % (duration - 0.3), _manager.is_stunned(_manager.index_of_id(tough)) and moves.is_bound(tough))
-	await wait(0.6)
-	check("Nach %.1f s wieder frei" % duration, not _manager.is_stunned(_manager.index_of_id(tough)) and not moves.is_bound(tough))
-	await _reset_scene("kette", ["knife_strangle"])
-	var weak := _spawn_at(6.0, 0.0)
-	_weaken(weak, 90.0)
-	var binds := moves.binds
-	await _press_thrust()
-	await wait(0.5)
-	check("Stirbt das Ziel, gibt es nichts zu fesseln", _manager.index_of_id(weak) < 0 and moves.binds == binds)
+	await _wait_until(func() -> bool: return not moves.is_airborne(), 3.0)
+	var after_landing := _hp_of(target)
+	await wait(pulses * Balance.get_float("transforms.hammer_tremor.interval") + 0.3)
+	var each := moves.leap_damage() * Balance.get_float("transforms.hammer_tremor.damage_factor")
+	check("Die Landestelle bebt %d Mal nach (je %.0f Schaden)" % [pulses, each], moves.tremors == pulses and is_equal_approx(after_landing - _hp_of(target), each * pulses), "%d Beben, %.0f Schaden" % [moves.tremors, after_landing - _hp_of(target)])
 
 
 func _check_blood_frenzy() -> void:
@@ -425,24 +416,21 @@ func _check_blood_frenzy() -> void:
 
 func _check_counter_art() -> void:
 	print("--- Konterkunst ---")
-	var hp := Balance.get_float("enemies.shield.hp")
-	var damage := Balance.get_float("sword.counter.damage")
+	var wave := Balance.get_float("sword.counter.wave.damage")
 	for with_card: bool in [false, true]:
 		await _reset_scene("schwert", ["counter_art"] if with_card else [])
-		var stabbed := _spawn_at(1.2, 0.0, EnemyManager.Type.SHIELD)
-		var beside := _spawn_at(0.3, 1.6, EnemyManager.Type.SHIELD)
-		var far := _spawn_at(0.0, 4.5, EnemyManager.Type.SHIELD)
+		var stabbed := _spawn_at(1.2, 0.0)
+		var front := _spawn_at(6.0, 0.5)
+		var behind := _spawn_at(-5.0, 0.0)
 		_manager.stun(_manager.index_of_id(stabbed), 2.0, Vector2(_player.global_position.x, _player.global_position.z))
 		await _settle()
 		_sword._counter_left = Balance.get_float("parry.counter_window")
 		await _click()
-		await wait(0.4)
-		if not with_card:
-			check("Ohne Karte trifft der Konter nur sein Ziel", is_equal_approx(hp - _hp_of(stabbed), damage) and is_equal_approx(_hp_of(beside), hp), "%.0f / %.0f" % [hp - _hp_of(stabbed), hp - _hp_of(beside)])
-			continue
-		var wave := damage * Balance.get_float("transforms.counter_art.damage_factor")
-		check("Mit Karte: Ziel einmal %.0f Schaden, Gegner daneben %.0f" % [damage, wave], is_equal_approx(hp - _hp_of(stabbed), damage) and is_equal_approx(hp - _hp_of(beside), wave) and _sword.counter_wave_hits == 1, "%.0f / %.0f" % [hp - _hp_of(stabbed), hp - _hp_of(beside)])
-		check("Weiter weg (4,5 m): kein Schaden", is_equal_approx(_hp_of(far), hp))
+		await wait(0.9)
+		if with_card:
+			check("Mit Karte läuft die goldene Welle rundherum: auch der hinten stirbt", _hp_of(front) < 0.0 and _hp_of(behind) < 0.0, "%.0f / %.0f" % [_hp_of(front), _hp_of(behind)])
+		else:
+			check("Ohne Karte: Ziel und Gegner dahinter tot (Welle %.0f Schaden), im Rücken bleibt er heil" % wave, _hp_of(stabbed) < 0.0 and _hp_of(front) < 0.0 and is_equal_approx(_hp_of(behind), 100.0), "%.0f / %.0f / %.0f" % [_hp_of(stabbed), _hp_of(front), _hp_of(behind)])
 
 
 func _check_retribution() -> void:
@@ -487,38 +475,13 @@ func _check_crowd_favorite() -> void:
 
 func _check_cooldown_cards() -> void:
 	print("--- Abklingzeit-Karten für den Rechtsklick ---")
-	for weapon: String in ["schild", "kette"]:
+	for weapon: String in ["schild", "hammer"]:
 		var card: String = Sword.WEAPONS[weapon]["rmb_cooldown_card"]
 		await _reset_scene(weapon, [])
 		var base := _sword.rmb_cooldown()
 		while not _cards.is_maxed(card):
 			_cards.pick(card)
 		check("%s: Karte \"%s\" voll ausgebaut = keine Abklingzeit (vorher %.1f s)" % [Texts.t("weapon_" + weapon), _cards.get_title(card), base], base > 0.0 and is_zero_approx(_sword.rmb_cooldown()), "%.2f s" % _sword.rmb_cooldown())
-
-
-func _check_kill_color() -> void:
-	print("--- HP-Leiste: tot mit einem Kettenzug ---")
-	await _reset_scene("kette", [])
-	var full := Balance.get_float("knife.pull.damage")
-	var healthy := _spawn_at(8.0, 0.0)
-	var weak := _spawn_at(8.0, 2.0)
-	var armored := _spawn_at(8.0, -2.0)
-	_weaken(weak, 100.0 - (full - 5.0)) # bleibt mit 5 HP weniger als ein Zug
-	# Mit Segen armor zählen seine HP so, als hätte er 1,25 Züge (ohne Karte zu viel, mit Karte nicht).
-	_weaken(armored, 100.0 - full * 1.25 * Balance.get_float("mage_spells.armor.damage_taken_factor"))
-	_manager.apply_buff(_manager.index_of_id(armored), EnemyManager.Buff.ARMOR)
-	await _settle()
-	check("Unverletzter Gegner ohne Markierung: keine Leiste", not _manager._bars[_manager.index_of_id(healthy)].visible)
-	check("Kill-Schwelle = Kettenzug (%.0f)" % full, is_equal_approx(_manager.kill_threshold, full), "%.1f" % _manager.kill_threshold)
-	check("Gegner mit %.0f HP: andere Farbe" % (full - 5.0), _marked(weak))
-	check("Gesunder Gegner und Gegner mit Segen armor: rot", not _marked(healthy) and not _marked(armored))
-	_cards.pick("chain_damage") # +50 %: jetzt reicht es auch durch den Segen
-	await _settle()
-	check("Karte Chain Damage hebt die Schwelle (Segen armor jetzt auch)", _marked(armored), "%.1f" % _manager.kill_threshold)
-	check("Ein Zug tötet jetzt auch einen unverletzten Rekruten: grüne Leiste ohne Vortreffer", _marked(healthy) and _manager._bars[_manager.index_of_id(healthy)].visible)
-	_player.equip("schwert")
-	await _settle()
-	check("Mit dem Schwert keine Kill-Farbe (unverletzter Gegner: Leiste wieder weg)", _manager.kill_threshold == 0.0 and not _marked(weak) and not _manager._bars[_manager.index_of_id(healthy)].visible)
 
 
 # --- Hofmagier ---
@@ -606,6 +569,7 @@ func _check_spear_stun() -> void:
 	var on_knock := func(_direction: Vector3, _distance: float, stun: float) -> void: got[0] = stun
 	_manager.player_knocked.connect(on_knock)
 	_manager._charge_contact(index, Vector2(_player.global_position.x, _player.global_position.z))
+	await wait(Balance.get_float("parry.late_grace") + 0.05) # Kulanz der Parade: so lange wartet der Treffer
 	_manager.player_knocked.disconnect(on_knock)
 	var stun := Balance.get_float("enemies.spear.charge.player_stun")
 	check("Treffer meldet %.1f s Betäubung" % stun, is_equal_approx(got[0], stun) and _player.is_stunned(), "%.2f" % got[0])
@@ -651,6 +615,7 @@ func _check_empower() -> void:
 	var on_hit := func(damage: float, _type: int, _from: Vector3) -> void: got[0] = damage
 	_manager.player_hit.connect(on_hit)
 	_manager._charge_contact(index, Vector2(_player.global_position.x, _player.global_position.z))
+	await wait(Balance.get_float("parry.late_grace") + 0.05)
 	_manager.player_hit.disconnect(on_hit)
 	var expected := Balance.get_float("enemies.spear.charge.damage") * Settings.enemy_damage_factor() * Balance.get_float("mage_spells.fury.damage_factor")
 	check("Segen fury: Ansturm macht %.1f Schaden" % expected, is_equal_approx(got[0], expected), "%.1f" % got[0])
@@ -661,17 +626,13 @@ func _check_empower() -> void:
 
 
 func _screenshots() -> void:
-	await _reset_scene("kette", [])
+	await _reset_scene("hammer", [])
 	_rig.set_pitch(-0.05)
-	var full := Balance.get_float("knife.pull.damage")
-	for k in 5:
-		var id := _spawn_at(6.0 + k * 0.8, -3.0 + k * 1.5)
-		_weaken(id, 100.0 - full + 15.0 if k % 2 == 0 else 20.0) # abwechselnd "tot mit einem Zug" und rot
 	var mage := _spawn_at(11.0, 1.0, EnemyManager.Type.MAGE)
 	_manager.apply_ward(_manager.index_of_id(mage))
 	_spawn_at(13.0, -3.0, EnemyManager.Type.MAGE)
 	await wait(0.4)
-	await save_screenshot(SHOT_PREFIX + "m6_killfarbe_schutzschild.png")
+	await save_screenshot(SHOT_PREFIX + "m6_schutzschild.png")
 	await _reset_scene("schwert", ["sword_vortex"])
 	_rig.set_pitch(-0.15)
 	for k in 6:
@@ -706,15 +667,6 @@ func _screenshots_new_cards() -> void:
 	await _wait_until(func() -> bool: return moves.shockwaves > 0, 2.0)
 	await wait(0.2)
 	await save_screenshot(SHOT_PREFIX_NEW + "karte_schockwelle.png")
-	# Würgekette: Schildträger mit Kettenringen.
-	await _reset_scene("kette", ["knife_strangle"])
-	_rig.set_pitch(-0.1)
-	_spawn_at(6.0, 0.0, EnemyManager.Type.SHIELD)
-	await _press_thrust()
-	await wait(0.2)
-	_player.global_position -= _rig.get_view_forward() * 2.0 # etwas zurück, damit man ihn ganz sieht
-	await wait(0.2)
-	await save_screenshot(SHOT_PREFIX_NEW + "karte_wuergekette.png")
 	# Kartenwahl mit den neuen Karten.
 	await _reset_scene("schwert", [])
 	var screen := _main.get_node("LevelUpScreen")
@@ -791,10 +743,6 @@ func _start_rage() -> void:
 	health.take_damage(health.maximum * 0.85)
 	health.invulnerable = true
 	_player.rage.activate()
-
-
-func _marked(id: int) -> bool:
-	return _manager.is_kill_marked(_manager.index_of_id(id))
 
 
 func _hp_of(id: int) -> float:

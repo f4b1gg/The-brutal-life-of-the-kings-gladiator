@@ -258,7 +258,7 @@ func _check_shield() -> void:
 	await _click()
 	await wait(0.35)
 	var counter := Balance.get_float("sword.counter.damage")
-	check("Parade + Konter: %.0f Schaden, der Schild hilft nicht" % counter, _index(id) >= 0 and is_equal_approx(SHIELD_HP - _hp(id), counter), "%.0f" % (SHIELD_HP - _hp(id)))
+	check("Parade + Konter (%.0f Schaden) tötet auch den Schildträger von vorne" % counter, _index(id) < 0)
 
 	# Halber Rückstoß.
 	await _reset_scene()
@@ -330,7 +330,7 @@ func _check_spear_charge() -> void:
 	var watch := await _watch_charge(id, 4.0)
 	var damage := Balance.get_float("enemies.spear.charge.damage")
 	check("Speer senken %.1f s, dann Ansturm" % Balance.get_float("enemies.spear.charge.windup"), watch["windup"] >= 0.0 and absf(watch["charge"] - watch["windup"] - Balance.get_float("enemies.spear.charge.windup")) < 0.05, str(watch))
-	var run_time := (10.0 - CHARGE_RANGE) / CHARGE_SPEED
+	var run_time := (10.0 - CHARGE_RANGE) / CHARGE_SPEED + Balance.get_float("parry.late_grace") # Treffer zählt nach der Kulanz
 	check("Stürmt %.0f m/s (Treffer nach ca. %.2f s Ansturm)" % [CHARGE_SPEED, run_time], watch["hit"] > 0.0 and absf(watch["hit"] - watch["charge"] - run_time) < 0.08, "%.2f s" % (watch["hit"] - watch["charge"]))
 	check("Ansturm trifft: %.0f Schaden" % damage, is_equal_approx(_health.maximum - _health.current, damage), "%.0f" % (_health.maximum - _health.current))
 	await wait(0.4)

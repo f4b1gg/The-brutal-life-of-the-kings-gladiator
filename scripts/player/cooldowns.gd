@@ -84,6 +84,6 @@ func on_parried() -> void:
 		reduce("rmb", upgrades.bonus("retribution"))
 
 
-## Sofort wieder bereit (Kill mit dem Kettenzug, Rage-Ausbruch).
+## Sofort wieder bereit (Rage-Ausbruch).
 func finish(slot: String) -> void:
 	_left[slot] = 0.0

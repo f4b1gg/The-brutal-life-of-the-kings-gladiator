@@ -35,7 +35,7 @@ var music_volume := 0.8
 var phase: String = String(Balance.get_value("phases.game_start"))
 ## Mit dieser Phase beginnt ein neuer Run (zuletzt im Pausenmenü gewählt).
 var start_phase: String = String(Balance.get_value("phases.game_start"))
-## Waffe des Runs (Fabi 2026-12-08): "schwert", "schild" oder "kette" (weapons.order in balance.json).
+## Waffe des Runs (Fabi 2026-12-08): "schwert", "schild" oder "hammer" (weapons.order in balance.json).
 ## Wird nicht gespeichert, die Waffenwahl vor jedem Run schlägt die letzte vor.
 var weapon: String = String(Balance.get_value("weapons.default"))
 ## Aktuelle Welle im Run (setzt der WaveSpawner, 0 = noch keine).

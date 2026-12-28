@@ -4,7 +4,7 @@ extends Node
 ## Gespeichert in user://save.json, dazu eine Zeile pro Run in user://runs.jsonl (zum Auswerten).
 ## In automatischen Tests wird nichts gelesen und nichts geschrieben, außer der Test setzt use_path().
 
-const TYPES: Array[String] = ["recruit", "shield", "spear", "mage", "giant"]
+const TYPES: Array[String] = ["recruit", "shield", "spear", "archer", "mage", "giant"]
 
 signal changed
 

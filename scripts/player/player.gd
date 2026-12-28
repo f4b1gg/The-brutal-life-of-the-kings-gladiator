@@ -11,7 +11,7 @@ extends CharacterBody3D
 ## Rückstoß (knock_back): Ein Speer-Ansturm wirft den Spieler ein Stück weg. Währenddessen zählt
 ## WASD nicht, ein laufender Stoß-Dash bricht ab. Danach ist er betäubt (Fabi 2026-12-09, harter Stun:
 ## nicht laufen, das Schwert nimmt keine neuen Angriffe und keine Parade an, is_stunned()).
-## Sprung (hop): nur der Sprungschlag (Verwandlungs-Karte), sonst gibt es kein Springen.
+## Sprung (hop): Sprungschlag (Verwandlungs-Karte) und Hammersprung, sonst gibt es kein Springen.
 ## Level-ups (M5): Experience zählt die XP, Upgrades hält die gewählten Karten. Die Karte
 ## "Running Speed" macht das Laufen schneller (nicht den Dash).
 
@@ -32,6 +32,7 @@ var _backward_factor: float
 var _acceleration: float
 var _deceleration: float
 var _gravity: float
+var _hop_gravity := 0.0 # Schwerkraft während eines Sprungs (hop), 0 = normale
 var _dash_direction := Vector3.ZERO
 var _dash_left := 0.0 # Meter, die der Dash noch fliegt
 var _dash_speed := 0.0
@@ -76,6 +77,7 @@ func reset_for_run() -> void:
 	stop_dash()
 	_knock_left = 0.0
 	_stun_left = 0.0
+	_hop_gravity = 0.0
 	_move_to_spawn()
 	# Erst die Karten zurücksetzen, dann die HP (ihr Maximum hängt an den Karten).
 	upgrades.reset()
@@ -138,9 +140,12 @@ func get_stun_left() -> float:
 	return _stun_left
 
 
-## Kleiner Sprung, der nach "time" Sekunden wieder auf dem Boden landet (Sprungschlag).
-func hop(time: float) -> void:
-	velocity.y = _gravity * time * 0.5
+## Sprung, der nach "time" Sekunden wieder auf dem Boden landet (Sprungschlag, Hammersprung). height =
+## höchster Punkt in Metern (0 = normale Schwerkraft). Dafür zieht die Schwerkraft in diesem Sprung so
+## stark, dass Höhe und Zeit zusammenpassen.
+func hop(time: float, height := 0.0) -> void:
+	_hop_gravity = 8.0 * height / (time * time) if height > 0.0 else _gravity
+	velocity.y = _hop_gravity * time * 0.5
 
 
 func is_knocked_back() -> bool:
@@ -154,7 +159,9 @@ func is_dashing() -> bool:
 func _physics_process(delta: float) -> void:
 	_stun_left = maxf(0.0, _stun_left - delta)
 	if not is_on_floor():
-		velocity.y -= _gravity * delta
+		velocity.y -= (_hop_gravity if _hop_gravity > 0.0 else _gravity) * delta
+	elif velocity.y <= 0.0:
+		_hop_gravity = 0.0
 
 	if is_knocked_back():
 		_knock(delta)

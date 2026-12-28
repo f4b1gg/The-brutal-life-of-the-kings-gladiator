@@ -8,7 +8,7 @@ extends Node3D
 ## Level-ups (M5): Tote Gegner lassen XP-Kugeln fallen (XpOrbs), die XP-Leiste steht unten am Rand,
 ## bei jedem Level-up pausiert die Kartenwahl (LevelUpScreen) das Spiel.
 ## Waffenwahl (2026-12-08): Vor jedem Run (Spielstart, Neustart, neue Test-Phase) wählt man Schwert,
-## Rundschild oder Kettenmesser (WeaponSelect). In Tests bleibt die Wahl zu, dort rüstet der Test selbst aus.
+## Rundschild oder Kriegshammer (WeaponSelect). In Tests bleibt die Wahl zu, dort rüstet der Test selbst aus.
 ## Geschenke des Publikums (M6): CrowdGifts wirft sie in die Arena, sobald die Gunst voll überladen ist.
 ## Hauptmenü (MainMenu) beim Start und nach "Main Menu" im Pausenmenü oder am Run-Ende. Jeder Run wird
 ## mitgezählt (RunStats), am Ende entstehen Narbe, Bestwerte und Run-Log (Save). Nach der letzten Welle
@@ -65,6 +65,7 @@ func _ready() -> void:
 	_enemy_manager.player_knocked.connect(_player.knock_back)
 	$WaveSpawner.wave_started.connect(_on_wave_started)
 	$HUD/StreakDisplay.setup(_player.streak)
+	$HUD/ImpactOverlay.setup(_player, _enemy_manager)
 	$HUD/Hints.setup(_player, _enemy_manager, $CrowdGifts, $RunStats)
 	_player.streak.tier_reached.connect(func(tier: int) -> void: $Arena.colosseum.cheer(0.15 + 0.15 * tier))
 	_enemy_manager.player_hit.connect(func(_damage: float, _type: int, _from: Vector3) -> void: _check_near_death())
@@ -123,6 +124,7 @@ func _reset_run() -> void:
 	$CrowdGifts.clear() # nach dem Zurücksetzen, sonst zählt der Sprung zum Start als Weg zum Geschenk
 	$HUD/KillCounter.reset()
 	$CombatFx.clear()
+	$HUD/ImpactOverlay.clear()
 	$GameAudio.reset()
 	$HUD/WaveDisplay.reset()
 	$HUD/ThreatIndicator.clear()

@@ -1,6 +1,7 @@
 extends "res://tests/check_base.gd"
 ## Werkzeug (kein Check): fotografiert Effekte im echten Spiel (Schlag, Blut, Parade, Ulti, Dash).
-## Aufruf mit Fenster: res://tests/fx_views.tscn -- <Ordner> [Waffe]
+## Aufruf mit Fenster: res://tests/fx_views.tscn -- <Ordner> [Waffe] [serie]
+## Mit "serie": Bodenschlag, Erdspalt, Hammersprung, Himmelsfall und Konter in vielen kleinen Schritten.
 
 var _folder: String
 
@@ -16,6 +17,10 @@ func _ready() -> void:
 	player.equip(weapon)
 	main.get_node("DayCycle").jump_to(0.5)
 	await frames(20)
+	if args.has("serie"):
+		await _series(player, manager, weapon)
+		get_tree().quit()
+		return
 	player.camera_rig.set_pitch(-0.16)
 	_ring(manager, player, 14)
 	await wait(0.5)
@@ -60,6 +65,54 @@ func _ready() -> void:
 	await _shoot(weapon + "_8_ulti")
 	print("fps ", await measure_fps(1.0))
 	get_tree().quit()
+
+
+func _series(player: Player, manager: EnemyManager, weapon: String) -> void:
+	player.camera_rig.set_pitch(-0.06)
+	manager.frozen = true
+	player.global_position = Vector3(0.0, player.global_position.y, 10.0)
+	player.camera_rig.set_yaw(0.0)
+	await wait(0.3)
+	_crowd(manager, player)
+	for k in 3:
+		press_action("attack")
+		if k == 2:
+			await _burst(weapon + "_a_schlag3", [0.05, 0.12, 0.12, 0.12, 0.15, 0.25])
+		else:
+			await wait(0.88)
+	await wait(1.0)
+	manager.clear()
+	_crowd(manager, player)
+	press_action("thrust")
+	await _burst(weapon + "_b_rechts", [0.15, 0.25, 0.15, 0.1, 0.12, 0.2])
+	await wait(1.2)
+	player.global_position = Vector3(0.0, player.global_position.y, 10.0)
+	manager.clear()
+	_crowd(manager, player)
+	press_action("ultimate")
+	await _burst(weapon + "_c_ulti", [0.3, 0.4, 0.25, 0.1, 0.1, 0.2])
+	await wait(1.6)
+	player.global_position = Vector3(0.0, player.global_position.y, 10.0)
+	manager.clear()
+	_crowd(manager, player)
+	player.sword._counter_left = 1.0
+	manager.stun(0, 2.0, Vector2(player.global_position.x, player.global_position.z))
+	press_action("attack")
+	await _burst(weapon + "_d_konter", [0.1, 0.1, 0.08, 0.1, 0.12, 0.25])
+
+
+func _crowd(manager: EnemyManager, player: Player) -> void:
+	for k in 24:
+		var row := k / 6
+		var type: int = [0, 0, 2, 0, 0, 5][k % 6] if row > 0 else 0
+		manager.spawn(type, player.global_position + Vector3((k % 6 - 2.5) * 1.3, 0.0, -2.2 - row * 1.9), true)
+
+
+## Wartet nacheinander die angegebenen Sekunden und macht jedes Mal ein Bild.
+func _burst(shot: String, gaps: Array) -> void:
+	for k in gaps.size():
+		await wait(gaps[k])
+		await _shoot("%s_%d" % [shot, k])
 
 
 func _ring(manager: EnemyManager, player: Player, count: int) -> void:

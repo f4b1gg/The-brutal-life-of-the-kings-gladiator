@@ -2,7 +2,8 @@ extends "res://tests/check_base.gd"
 ## Check für alles rund um den Run: Narben und Speichern, Todes- und Siegesbildschirm, Hauptmenü,
 ## Kill-Serie und Hinweise.
 
-const PATH := "user://m7_check.json"
+## Eigene Datei pro Lauf, sonst stören sich zwei gleichzeitige Checks. Wird am Ende gelöscht.
+var PATH := "user://m7_check_%d.json" % OS.get_process_id()
 
 var _main: Node
 var _player: Player
@@ -29,6 +30,9 @@ func _ready() -> void:
 	await _check_streak()
 	await _check_menu()
 	_check_model()
+	for file: String in [PATH, PATH + ".runs"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	finish("M7")
 
 
@@ -78,7 +82,9 @@ func _check_victory() -> void:
 	_main.get_node("BossFight").won.emit()
 	check("Sieg: Bildschirm mit eigener Überschrift, Sieg gezählt", _end.is_open() and _end.get_node("%Title").text == Texts.t("victory_title") and Save.wins == 1)
 	check("Sieg macht keine Narbe", Save.hatred() == 5)
-	await wait(0.6)
+	# Die Sperre läuft in echter Zeit, wait() in Spielzeit. Ist der PC ausgelastet, ist das nicht dasselbe.
+	while Time.get_ticks_msec() - int(_end._opened_at) <= int(_end._restart_delay_ms):
+		await get_tree().process_frame
 	press_action("parry")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_SPACE
@@ -141,7 +147,7 @@ func _check_menu() -> void:
 	check("\"Enter the Arena\" startet den Run", not menu.is_open() and not get_tree().paused and _main.get_node("HUD").visible and _player.camera_rig.get_camera().current)
 
 
-## Alle 25 Narben finden eine Stelle auf der Haut (nicht in der Luft).
+## Alle 30 Narben finden eine Stelle auf der Haut (nicht in der Luft).
 func _check_model() -> void:
 	Save.scars.clear()
 	for type in Save.TYPES:
@@ -154,7 +160,7 @@ func _check_model() -> void:
 		var axis := Vector2(point["pos"].x, point["pos"].z).length()
 		if axis > 0.02 and axis < 0.42:
 			good += 1
-	check("Alle 25 Narben haben ihren Platz", model.points.size() == 25 and good == 25, "%d von %d" % [good, model.points.size()])
+	check("Alle 30 Narben haben ihren Platz", model.points.size() == 30 and good == 30, "%d von %d" % [good, model.points.size()])
 	# Dieselben Rekruten-Narben sieht man im Kampf an den eigenen Händen und Armen.
 	var seen := []
 	for count: int in [0, 2, 5]:

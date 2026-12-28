@@ -13,6 +13,10 @@ const POSES := {
 		"rest": Vector3(-62, 58, 42), "raised": Vector3(72, 62, 30), "strike": Vector3(4, 0, -12),
 		"stunned": Vector3(-80, 8, -30), "charge": Vector3(-62, 58, 42),
 	},
+	"bow": {
+		"rest": Vector3(-66, 34, 20), "raised": Vector3(70, 30, 10), "strike": Vector3(4, 0, 0),
+		"stunned": Vector3(-80, 8, -10), "charge": Vector3(-66, 34, 20), "aim": Vector3(3, 0, 0),
+	},
 	"spear": {
 		"rest": Vector3(-58, 60, 68), "raised": Vector3(-20, 60, -20), "strike": Vector3(-5, 0, 0),
 		"stunned": Vector3(-78, 10, 10), "charge": Vector3(-46, 42, -6),
@@ -28,6 +32,8 @@ var _phase := 0.0
 var _amount := 0.0 # 0 = steht, 1 = rennt
 var _arms_up := 0.0
 var _seed := 0.0
+## Bogenschütze: so weit ist der Bogen gespannt (0 bis 1).
+var draw_amount := 0.0
 var _gold := 0.0
 var _hit_left := 0.0
 ## So weit hinter seinem Platz sieht man ihn noch (er läuft gerade aus dem Tor), nur Optik.
@@ -40,14 +46,14 @@ var stride_factor := 1.0
 var _pose := Vector3.ZERO # Schulter, Ellbogen, Handgelenk (Bogenmaß)
 
 
-## Baut die Figur. kind = "recruit", "shield", "spear" oder "mage".
+## Baut die Figur. kind = "recruit", "shield", "spear", "archer" oder "mage".
 func build(kind: String, variant: int) -> void:
 	_seed = randf()
 	_body = _add_mesh("Body", Figures.body(kind, variant), self)
 	_body.set_instance_shader_parameter(&"tint", Color.WHITE.darkened(randf() * 0.22))
 	if kind == "mage":
 		return
-	_poses = POSES["spear"] if kind == "spear" else POSES["sword"]
+	_poses = POSES[{"spear": "spear", "archer": "bow"}.get(kind, "sword")]
 	_arm = Node3D.new()
 	_arm.name = "Arm"
 	_arm.position = Figures.SHOULDER
@@ -76,6 +82,7 @@ func reset() -> void:
 	_phase = randf() * TAU
 	_amount = 0.0
 	_arms_up = 0.0
+	draw_amount = 0.0
 	_gold = 0.0
 	_hit_left = 0.0
 	if _arm != null:

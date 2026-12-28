@@ -252,15 +252,19 @@ func _swing(i: int, player_pos: Vector2) -> void:
 	var offset := player_pos - pos
 	if offset.length() > _v("swing.reach") or absf(forward.angle_to(offset)) > deg_to_rad(_v("swing.arc_deg")) * 0.5:
 		return
+	if _manager.defender != null and _manager.defender.try_parry(pos):
+		_manager._parried(i, 0.0, player_pos)
+		return
 	if _is_safe():
 		return
-	if _manager.defender != null and _manager.defender.try_parry(pos):
-		_manager._attack_states[i] = EnemyManager.AttackState.STUNNED
-		_manager._attack_timers[i] = _v("parry_stun")
-		_manager.attack_parried.emit(from)
-		_manager.boss_event.emit("stagger", from)
-		return
-	_hurt(_v("swing.damage"), from, offset, _v("swing.push"), 0.25)
+	_manager.land_blow(i, _v("swing.damage"), 0.0, offset.normalized() if offset.length_squared() > 0.0001 else Vector2.DOWN, _v("swing.push"), 0.25)
+
+
+## Sein Keulenschwung wurde pariert: Er taumelt lange (ruft der EnemyManager).
+func stagger(i: int) -> void:
+	_manager._attack_states[i] = EnemyManager.AttackState.STUNNED
+	_manager._attack_timers[i] = _v("parry_stun")
+	_manager.boss_event.emit("stagger", _ground(_manager._positions[i]))
 
 
 func _stomp(i: int, player_pos: Vector2) -> void:

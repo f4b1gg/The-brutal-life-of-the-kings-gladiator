@@ -1,5 +1,18 @@
 # Fortschritt
-## Aktueller Stand (2026-12-27)
+## Aktueller Stand (2026-12-28)
+- **Neu (2026-12-28): Umbau nach Fabis erstem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem ersten Playtest“). Fabis drei Runs endeten in Welle 4–5, zusammen nur 4 geglückte Paraden.
+  - **Rage** geht jetzt immer mit E, egal wie viel Leben. Heilt sofort 30 HP und danach pro Treffer, 8 s lang. Danach 32 s Abklingzeit.
+  - **Parade** verzeiht viel mehr: Fenster 0,5 s (vorher 0,25), aus jeder Richtung, rettet auch noch 0,12 s nach dem Treffer, geht mitten im eigenen Schlag und mit dem Schild in der Luft. Danach 0,6 s unverwundbar, wer nah steht, ist betäubt.
+  - **Konter** ist der stärkste Schlag im Spiel: 300 Schaden, dazu eine goldene Welle (120 Schaden, 9 m) durch alle dahinter. Großer Ruf im Bild („COUNTER x12“).
+  - **Kriegshammer statt Kettenmesser:** Bodenschlag (jeder dritte reißt die Erde auf), Hammersprung zum Fadenkreuz, Ulti „Skyfall“ (alle in die Luft, dann zu Boden, mit Blitzen). 11 eigene Karten.
+  - **Schwert-Fehler behoben:** Der zweite Schlag hat seine Animation nicht neu gestartet. Jetzt Dreier-Kombo, jeder Schlag von rechts nach links sichtbar, der dritte ist stärker.
+  - **Bogenschützen** ab Welle 3: ein sichtbarer Pfeil, golden. Parieren schickt ihn zurück und tötet den Schützen, der Rechtsklick weicht aus.
+  - **Wucht:** Erdbrocken, Risse, Druckwellen, kurze Zeitstopps, leichtes Wackeln, neue Töne (alle per Code).
+  - **Gemessen (Bot, 36 Runs):** „neu“ gewinnt 0 von 12, „normal“ 1 von 12, „gut“ 11 von 12 (vorher 0/3/7). Wer pariert, gewinnt, genau das war das Ziel. Alle 15 Checks bestanden (654 Prüfungen), 165 Bilder pro Sekunde bei 100 Gegnern. Neu: `tests/archer_check.tscn`.
+  - **Run-Log** (`user://runs.jsonl`) zählt jetzt auch Parade-Versuche, stärksten Konter, zurückgeschlagene Pfeile und Ultis. Konter und Rage wurden bisher über mehrere Runs aufaddiert, das ist behoben.
+  - **Testen:** Projekt in Godot neu laden (wichtig, neue Dateien), F5. 1. Schwert: LMB halten und den drei Schlägen zusehen. 2. Bei goldenem Blitz Leertaste, dann LMB. 3. Hammer wählen: dreimal LMB, Rechtsklick in die Menge, Q mitten in der Menge. 4. Ab Welle 3 einen Pfeil parieren. F1 = nächste Welle, F5 = Riese.
+  - **Beobachten:** Klappt die Parade jetzt fast immer, oder ist sie zu leicht? Lohnt sich der Konter? Ist der Hammer zu langsam? Wackelt das Bild zu viel?
+  - **Nächster Schritt:** Fabi spielt mit allen drei Waffen. Danach: Richtung behalten und Merge in `main` (F-002)?
 - **Neu (2026-12-27): Zweig `experiment/vollgas`** (Fabi: „gib mal dein Bestes … du kannst implementieren, was du willst“). Der alte Stand liegt unverändert auf `experiment/rage-balance`.
   - **Aussehen:** Low-Poly-Kämpfer mit Laufbewegung statt Kapseln, Kolosseum mit Publikum, König und Tageszeiten, modellierte Hände und Waffen, Blut, Funken, Staub, Kamerastöße. Alles per Code erzeugt.
   - **Ton:** 96 Töne und Musik in 3 Schichten (`tools/make_sounds.py`), Regler im Pausenmenü.

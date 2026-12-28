@@ -1,6 +1,6 @@
 extends Control
-## Hinweis in der Bildmitte (Fabi 2026-12-08): Sobald Rage mit E auslösbar ist (Leben bei 20 % oder
-## darunter, Rage bereit), steht unter dem Fadenkreuz pulsierend "Press E to unleash RAGE".
+## Hinweis in der Bildmitte: Bei wenig Leben (rage.low_hp) erinnert er pulsierend daran, dass der Rage
+## bereit ist ("Press E to unleash RAGE"). Auslösen geht seit Fabi 2026-12-28 jederzeit.
 ## Werte in balance.json unter hud.rage_prompt.
 
 var _rage: Rage
@@ -39,7 +39,7 @@ func _draw() -> void:
 
 
 func _is_shown() -> bool:
-	return _rage != null and _rage.can_activate()
+	return _rage != null and _rage.can_activate() and _rage.is_low()
 
 
 func _text() -> String:

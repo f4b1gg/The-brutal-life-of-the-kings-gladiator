@@ -81,7 +81,7 @@ static func draw_scar(kit: MeshKit, type: String, pos: Vector3, normal: Vector3,
 			kit.ball(pos + spread, Vector3.ONE * length * (0.42 if k < 5 else 0.6) * 0.62, Color("#5e2a26") if k % 2 == 0 else Color("#a3483a"), MeshKit.Part.BODY, 6, 3)
 		return
 	var basis := Basis(across, along, normal)
-	if type == "spear": # Stich: Loch mit Kreuzschnitt
+	if type == "spear" or type == "archer": # Stich: Loch mit Kreuzschnitt
 		kit.ball(pos, Vector3.ONE * 0.016, Color("#4a1512"), MeshKit.Part.BODY, 6, 3)
 	var width := 0.026 if type == "giant" else 0.015
 	for piece in 5: # Schnitt in Stücken, zur Spitze hin schmaler

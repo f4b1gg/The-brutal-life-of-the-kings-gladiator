@@ -12,7 +12,7 @@ void fragment() {
 	float taper = sin(clamp(UV.x, 0.0, 1.0) * PI);
 	float band = smoothstep(0.15, 0.95, UV.y) * (1.0 - smoothstep(0.93, 1.0, UV.y));
 	float streak = 0.75 + 0.25 * sin(UV.y * 60.0);
-	float a = trail * band * taper * streak * 0.36;
+	float a = trail * band * taper * streak * 0.52;
 	ALBEDO = tint.rgb;
 	ALPHA = a;
 }

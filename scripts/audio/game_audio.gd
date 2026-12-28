@@ -16,6 +16,7 @@ var _layer_levels := PackedFloat32Array([0.0, 0.0, 0.0])
 var _crowd_calm: AudioStreamPlayer
 var _crowd_wild: AudioStreamPlayer
 var _wild := 0.0
+var _last_thunder := 0 # Millisekunden
 var _heat := 0.0 # 0 = Ruhe, 1 = mitten im Kampf
 var _walked := 0.0
 var _last_position := Vector3.ZERO
@@ -54,7 +55,19 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 	enemies.spell_cast.connect(func(blessing: bool, from: Vector3) -> void: Sfx.play_at("spell" if blessing else "curse", from + Vector3.UP * 1.8))
 	enemies.player_cursed.connect(func(_kind: int, _from: Vector3) -> void: Sfx.play("curse", -3.0))
 	enemies.player_knocked.connect(func(_d: Vector3, _m: float, _s: float) -> void: Sfx.play("slam", -5.0, 1.3))
+	enemies.enemy_dropped.connect(func(pos: Vector3, force: float) -> void: Sfx.play_at("body_fall", pos, force * 5.0 - 4.0))
+	enemies.arrow_shot.connect(func(pos: Vector3) -> void: Sfx.play_at("bow", pos + Vector3.UP * 1.4))
+	enemies.arrow_reflected.connect(func(pos: Vector3) -> void: Sfx.play_at("arrow_hit", pos + Vector3.UP * 1.2, 2.0, 1.3))
+	player.sword.countered.connect(func(kills: int) -> void:
+		if kills >= 3:
+			_cheer(minf(1.0, 0.25 + kills * 0.06)))
 	player.sword.acted.connect(_on_acted)
+	player.sword.lightning.connect(func(pos: Vector3) -> void:
+		var now := Time.get_ticks_msec()
+		if now - _last_thunder > 120: # beim Himmelsfall kommen sieben auf einmal, ein Donner reicht
+			_last_thunder = now
+			Sfx.play_at("thunder", pos + Vector3.UP, 0.0, randf_range(0.95, 1.15)))
+	player.sword.tremor.connect(func(pos: Vector3, _radius: float) -> void: Sfx.play_at("smash", pos, 0.0, 0.7))
 	player.rage.started.connect(func() -> void:
 		Sfx.play("roar")
 		_cheer(0.4))
@@ -213,11 +226,26 @@ func _cheer(amount: float) -> void:
 func _on_acted(kind: String) -> void:
 	match kind:
 		"swing":
-			Sfx.play("swing", 0.0, 1.0 + 0.12 * (_player.sword.attack_speed() - 1.0))
-		"counter":
-			Sfx.play("swing_heavy")
+			var finisher := _player.sword.combo_step == 2
+			Sfx.play("swing_heavy" if finisher else "swing", -1.0 if finisher else 0.0, 1.0 + 0.12 * (_player.sword.attack_speed() - 1.0) + (0.12 if finisher else 0.0))
+		"counter", "smash_start":
+			Sfx.play("swing_heavy", 0.0, 1.0 if kind == "counter" else 0.8)
+		"counter_hit":
+			Sfx.play("counter")
+		"smash", "smash_heavy":
+			Sfx.play("smash", 2.0 if kind == "smash_heavy" else -1.0, 0.85 if kind == "smash_heavy" else 1.0)
+		"leap":
+			Sfx.play("dash", 0.0, 0.8)
+		"crash":
+			Sfx.play("slam", 1.0, 0.95)
+			Sfx.play("smash", 1.0, 0.7)
+		"lift":
+			Sfx.play("lift")
+		"skyfall":
+			Sfx.play("slam", 4.0, 0.75)
+			Sfx.play("thunder", 2.0)
 		"throw":
-			Sfx.play("chain" if _player.sword.weapon == "kette" else "throw")
+			Sfx.play("throw")
 		"dash":
 			Sfx.play("dash")
 		"land", "slam":

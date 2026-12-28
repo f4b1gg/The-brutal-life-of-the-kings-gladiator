@@ -110,6 +110,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 | ~~Bis zur dritten Runde~~ | | ~~Schildschlag (Tap, 16), Schildwurf aufladbar (14 → 24, 20 m/s), Ansturm aufladbar (4 → 10 m), Ausdauer~~ |
 
 ### Kettenmesser (Experiment 2026-12-08, umgebaut 2026-12-09 und vierte Runde, T Zahlen, §12 #3) – mehrere Einzelziele
+> **Seit 2026-12-28 aus dem Spiel, ersetzt durch den Kriegshammer** (siehe „Nach dem ersten Playtest“). Dieser Abschnitt und alle Messer-Karten sind nur noch zum Nachlesen da.
+
 | Aktion | Eingabe | Werte (Stand vierte Runde, 2026-12-09) |
 |---|---|---|
 | Messerwurf | LMB | Fliegt sofort geradeaus (16 m, 90 m/s) und durchbohrt **alle Gegner auf der Linie** (je 30 Schaden), die Kette holt es zurück (120 m/s). Halten = ein Wurf nach dem anderen. Der Frontschild des Schildträgers halbiert ihn von vorne |
@@ -120,6 +122,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 **Fabi 2026-12-09 (dritte Runde):** Das Messer fühlte sich am schwächsten an, gegen große Wellen fehlte es. Es bleibt Einzelziel-Schaden, soll aber die schwachen Gegner mit einem Treffer herausnehmen: Magier (30 HP) und Speerkämpfer (50 HP) sterben an einem Kettenzug, mit einer Karte Chain Pull Damage auch Rekruten (100 HP). Die grüne HP-Leiste zeigt das (auch ohne Vortreffer).
 
 ### Parade und Konter (F Regeln, T Zahlen)
+> **Zahlen und Konter seit 2026-12-28 neu**, siehe „Nach dem ersten Playtest“.
+
 - **Leertaste.** Parierfenster 0,25 s, gilt für den 180°-Bogen in Blickrichtung. Bewusst breiter als das Sichtfeld (95°): Angriffe aus dem Augenwinkel sind parierbar.
 - **Horden-Regel (F):** Im Fenster werden **alle** Nahkampftreffer von vorne pariert, nicht nur einer.
 - Fehlparade (nichts getroffen): 0,4 s Erholung, kein Angriff möglich, 50 % Laufgeschwindigkeit. Kein Cooldown, keine Ausdauer.
@@ -130,6 +134,8 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - **Warnung außerhalb des Sichtfelds (F, Pflicht in Ego-Perspektive):** Holt ein Gegner außerhalb des Sichtfelds zum Angriff aus, erscheint am Bildrand ein goldener bzw. roter Pfeil in seiner Richtung, dazu ein Richtungston (3D-Audio). Nach einem Treffer zeigt ein roter Bogen am Bildrand, woher er kam.
 
 ### Rage-Modus (Experiment 2026-12-03, Zweig `experiment/rage-balance`, Fabis Idee)
+> **Seit 2026-12-28 geht Rage immer, ohne die Grenze bei 20 % Leben**, siehe „Nach dem ersten Playtest“.
+
 Ersetzt auf diesem Zweig Frustration, Berserker, Kill-Heal und Heil-Reserve (die drei Abschnitte darunter). Übernimmt Fabi das Experiment, werden sie gestrichen. Ziel: das „Hauptcharakter“-Gefühl, sich durch die Menge zu schlachten und dabei Schaden und Heilung auszubalancieren.
 - **Auslöser (Fabi 2026-12-08): Taste E.** Geht nur, solange das Leben bei **20 %** (T) oder darunter liegt und Rage bereit ist. Dann steht pulsierend in der Bildmitte „Press E to unleash RAGE“, die Rage-Leiste zeigt „RAGE! Press E“. Von selbst bricht Rage nicht mehr aus (bis 2026-12-08 zündete der Treffer unter 20 %). Ein tödlicher Treffer rettet nicht.
 - **Rage (8 s, T):** Beim Ausbruch ein Schrei: Gegner im Umkreis von 4 m fliegen 3 m weg und sind 0,6 s betäubt. Ausdauer sofort voll und lädt 2,5× so schnell (seit der vierten Runde (2026-12-09): Rechtsklick sofort bereit, alle Abklingzeiten laufen doppelt so schnell). Schläge 30 % schneller, 15 % schneller laufen. Roter Bildrand mit Herzschlag-Pulsieren.
@@ -268,6 +274,25 @@ XP-Kugeln: Rekrut 1, Schildträger 4, Speerkämpfer 3, Magier 3, Riese 0 (Sieg b
 - **Hauptmenü, Run-Ergebnis, Narben und Hass** wie unter „Hass und Narben“ beschrieben. Rekruten-Narben sieht man an den eigenen Händen und Unterarmen.
 - **Hinweise** für neue Spieler: höchstens 9 s am Stück, höchstens 3-mal, danach nie wieder.
 - **Schwierigkeit gemessen mit einem Bot** (`python tools/bot_table.py`, 36 Runs): „neu“ stirbt meist in Welle 4–7 und gewinnt nie, „normal“ gewinnt 3 von 12, „gut“ 7 von 12. Das Kettenmesser ist noch am stärksten (6 von 12 Siegen, Schwert und Schild je 2 von 12). Der Bot ist kein Mensch, die Zahlen zeigen nur die Richtung.
+
+### Nach dem ersten Playtest (Fabi 2026-12-28, Zweig `experiment/vollgas`, F Regeln, T Zahlen)
+Gilt vor allen älteren Angaben zu Rage, Parade, Konter, dritter Waffe und Fernkämpfern.
+- **Rage (E) geht immer**, wenn er nicht läuft oder abklingt. Beim Zünden sofort +30 HP, Schrei (4 m), 8 s lang Lebensraub, schneller schlagen und laufen. Dann 32 s Abklingzeit (Karte −3 s pro Stufe, nie unter 10 s, jede Parade −3 s). Wer in der Zeit wenig Leben hat, hat ein Problem, so gewollt. Der Hinweis in der Bildmitte kommt nur noch unter 35 % Leben.
+- **Parade (Leertaste):** Fenster 0,5 s (Schild ×1,4), aus jeder Richtung, für beliebig viele Schläge. Bis 0,12 s nach dem Treffer rettet die Taste noch (der Schaden wartet so lange). Geht mitten im eigenen Schlag (der Hieb zählt trotzdem) und mit dem Schild in der Luft (er ist sofort zurück). Erfolg: 0,6 s unverwundbar, Angreifer 1,6 s betäubt, Druckwelle betäubt alle im Umkreis 2,6 m für 0,9 s, Konterfenster 1,5 s. Fehlparade: 0,25 s Pause, 70 % Lauftempo.
+- **Konter (LMB nach der Parade):** 300 Schaden auf den nächsten Betäubten, Ausfallschritt bis 2 m, dazu die **goldene Welle**: 120 Schaden an alle im Bogen 120° bis 9 m, wirft sie weg und betäubt. Unverwundbar bis 0,35 s danach. Karte Konterkunst: Die Welle läuft rundherum.
+- **Zweihandschwert:** Dreier-Kombo, jeder Schlag sichtbar von rechts nach links, 25 Schaden. Der dritte macht das 1,5-Fache und reicht 0,7 m weiter.
+- **Kriegshammer** (langsam und schwer, `hammer` in `balance.json`):
+  | Aktion | Eingabe | Werte |
+  |---|---|---|
+  | Bodenschlag | LMB | 42 Schaden im Umkreis 2,5 m vor den Füßen, 0,85 s pro Schlag, wirft weg und betäubt kurz. Jeder dritte Schlag ×1,3 und reißt einen Erdspalt auf (10 m Linie, 90 % Schaden) |
+  | Hammersprung | RMB | Sprung zum Punkt unter dem Fadenkreuz, bis 9 m, in der Luft unverwundbar. Einschlag 60 Schaden im Umkreis 3,8 m, 0,9 s betäubt. 4,5 s Abklingzeit |
+  | Himmelsfall (Skyfall) | Q | Phase 1: alle im Umkreis 10 m schweben 0,95 s in der Luft. Phase 2: 130 Schaden, Blitze, Überlebende 1,5 s betäubt. Unverwundbar. 30 s Abklingzeit |
+
+  Karten: Smash Damage/Radius, Leap Damage/Range/Cooldown, Skyfall Damage/Radius, dazu 4 Verwandlungen: **Earthsplitter** (jeder Schlag reißt den Spalt auf), **Gravity Well** (der Landeplatz zieht Gegner an), **Tremor** (die Landestelle bebt 3-mal nach), **Thunderstorm** (nach dem Himmelsfall 10 Blitze).
+- **Bogenschützen** (ab Welle 3, 45 HP, `enemies.archer`): halten 11–15 m Abstand, zielen 1 s, blitzen 0,4 s vorher golden. Der Pfeil fliegt sichtbar (21 m/s, 8 Schaden × Welle). **Parade schickt ihn zurück und tötet den Schützen.** Rechtsklick und alles Unverwundbare lässt ihn vorbeifliegen. Sie schießen nur, wenn sie im Bild stehen und keine Säule im Weg ist, höchstens 2 zielen gleichzeitig. Ein Treffer unterbricht das Zielen.
+- **Magier** bleiben Helfer (Segen, Flüche, Schutzschild) und greifen nicht selbst stärker an (Fabi: „Wir können es auch so lassen“).
+- **Gefühl:** Zeitstopps von 0,04–0,14 s, Kamera geht mit dem Schlag mit, Wackeln höchstens etwa 1 Grad, dazu Effekte im Raum (Erdbrocken, Risse, Wellen) und große Rufe („COUNTER x12“, „RETURN TO SENDER“).
+- **Bot nach dem Umbau** (36 Runs): „neu“ 0 von 12 Siegen, „normal“ 1, „gut“ 11.
 
 ### Level-up (T)
 - XP für Level L: `5 + 4 × (L − 1)`. Ziel: ca. 10–12 Level-ups pro Run.

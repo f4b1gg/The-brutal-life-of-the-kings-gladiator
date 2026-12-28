@@ -112,7 +112,7 @@ func _check_phases() -> void:
 	_manager.clear()
 	var striker := _spawn_polar(CONTACT, 0.0)
 	await _wait_windup_left(striker, 0.05)
-	await wait(0.15)
+	await wait(0.15 + Balance.get_float("parry.late_grace"))
 	var base_damage := Balance.get_float("enemies.recruit.damage")
 	check("Ohne Wellen: Gegner treffen mit Grundschaden (%.0f)" % base_damage, is_equal_approx(_health.maximum - _health.current, base_damage), "%.0f HP" % _health.current)
 	_pause.open()
@@ -204,8 +204,10 @@ func _check_counter_stab() -> void:
 	check("Während des Konters unverwundbar", _sword.is_invulnerable())
 	# Der Rekrut hinten schlägt genau während des Konters zu (seine Restzeit wird dafür verkürzt).
 	var behind_index := _manager.index_of_id(behind)
-	check("(Vorbereitung) Rekrut hinten holt gerade aus", _info(behind)["state"] == EnemyManager.AttackState.WINDUP)
+	_manager._attack_states[behind_index] = EnemyManager.AttackState.WINDUP # die Druckwelle der Parade hatte ihn betäubt
 	_manager._attack_timers[behind_index] = TICK * 2.0
+	_manager._positions[behind_index] = _flat(_player.global_position) - toward * CONTACT
+	_manager._knockbacks[behind_index] = Vector2.ZERO
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -216,6 +218,7 @@ func _check_counter_stab() -> void:
 	var lunge := (_flat(_player.global_position) - start).dot(toward)
 	check("Ausfallschritt zum Gegner hin (höchstens %.1f m)" % Balance.get_float("sword.counter.lunge_max"), lunge > 0.2 and lunge <= Balance.get_float("sword.counter.lunge_max") + 0.05, "%.2f m" % lunge)
 	check("Konter-Stich tötet den Rekruten (Early: %.0f Schaden)" % Balance.get_float("sword.counter.damage"), _hp_of(target) < 0.0)
+	await wait(Balance.get_float("sword.counter.duration") + Balance.get_float("parry.counter_iframes"))
 	check("Danach wieder verwundbar", not _sword.is_invulnerable())
 
 
@@ -224,26 +227,31 @@ func _check_counter_stab() -> void:
 func _check_rage() -> void:
 	print("--- Rage: Ausbruch ---")
 	await _reset_scene()
-	var ready_text := Texts.t("rage_ready").format({"percent": roundi(Balance.get_float("rage.hp_threshold") * 100.0)})
+	var ready_text := Texts.t("rage_ready").format({"key": "E"})
 	check("Neuer Run: Rage bereit, Leiste zeigt \"%s\"" % ready_text, _rage.state == Rage.State.READY and _bars.get_rage_state()["look"] == "ready" and _bars.get_rage_state()["text"] == ready_text, _bars.get_rage_state()["text"])
 	check("Taste E heißt in Hinweisen \"E\"", Rage.key_name() == "E", Rage.key_name())
-	_health.take_damage(79.0)
 	press_action("rage")
 	await frames(3)
-	check("21 HP (über 20 %): E löst keine Rage aus, kein Hinweis", _rage.state == Rage.State.READY and not _prompt.get_state()["visible"])
+	check("Volles Leben: E löst Rage aus (Fabi 2026-12-28: jederzeit)", _rage.is_active() and _rage.activations == 1)
+	_rage.reset()
+	_rage.activations = 0
+	_health.take_damage(60.0)
+	await frames(3)
+	check("40 HP: noch kein Hinweis in der Bildmitte", not _prompt.get_state()["visible"])
 	_cooldowns.start("rmb", 5.0)
 	var near := _spawn_polar(2.0, 0.0)
 	var far := _spawn_polar(6.0, 30.0)
 	var far_before := _distance_to(far)
-	_health.take_damage(2.0)
+	_health.take_damage(21.0)
 	await frames(3)
 	check("Treffer auf 19 HP: Rage bricht NICHT von selbst aus", _rage.state == Rage.State.READY and _rage.activations == 0)
 	var prompt_text := Texts.t("rage_prompt").format({"key": "E"})
 	check("Hinweis in der Bildmitte: \"%s\"" % prompt_text, _prompt.get_state()["visible"] and _prompt.get_state()["text"] == prompt_text, str(_prompt.get_state()))
-	check("Leiste zeigt \"%s\"" % Texts.t("rage_available").format({"key": "E"}), _bars.get_rage_state()["text"] == Texts.t("rage_available").format({"key": "E"}), _bars.get_rage_state()["text"])
 	press_action("rage")
 	await frames(3)
 	check("E drücken: Rage bricht aus, Hinweis weg", _rage.is_active() and _rage.activations == 1 and not _prompt.get_state()["visible"])
+	var burst := Balance.get_float("rage.burst_heal")
+	check("Heilt sofort %.0f HP" % burst, is_equal_approx(_health.current, 19.0 + burst), "%.0f HP" % _health.current)
 	check("Rechtsklick sofort bereit (Abklingzeit weg)", _cooldowns.is_ready("rmb"), "%.1f s" % _cooldowns.time_left("rmb"))
 	await wait(0.3)
 	check("Schrei: Gegner in 2 m fliegt ca. 3 m weg und ist betäubt", _distance_to(near) > 4.5 and _manager.is_stunned(_manager.index_of_id(near)), "%.2f m" % _distance_to(near))

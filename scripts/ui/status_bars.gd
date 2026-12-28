@@ -2,11 +2,10 @@ extends Control
 ## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ulti-Leiste (Fabi 2026-12-09, vierte Runde,
 ## statt der Ausdauer: grau, solange die Ulti abklingt, gold mit Taste und Name, sobald sie bereit ist),
 ## darüber die Rage-Leiste (Experiment 2026-12-03, statt der Frustration-Leiste):
-##  - bereit: voll, dunkelrot, Schrift "RAGE ready at 20% HP", darunter "RAGE! Press E" (Taste E löst aus)
+##  - bereit: voll, dunkelrot, Schrift "RAGE ready [E]" (Fabi 2026-12-28: E geht jederzeit)
 ##  - aktiv: leuchtend rot, läuft in 8 s ab
 ##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
-## In der HP-Leiste zeigt ein heller Strich die 20-%-Schwelle, ab der Rage ausbricht. Liegt das Leben
-## während des Abklingens darunter, pulsiert die HP-Leiste: Rage kann nicht retten, zurückziehen!
+## Wenig Leben (rage.low_hp), während der Rage abklingt: Die HP-Leiste pulsiert, er kann gerade nicht retten.
 ## Darüber stehen die aktiven Flüche der Hofmagier mit Restzeit (lila), z. B. "Burning 4s", und ein
 ## aktives Geschenk des Publikums (grün), z. B. "Wine: cooldowns x2 faster 9s".
 
@@ -101,9 +100,6 @@ func _draw() -> void:
 	_draw_ult_bar(ult_rect)
 	if _rage == null:
 		return
-	# Strich an der Rage-Schwelle in der HP-Leiste.
-	var threshold_x := hp_rect.position.x + hp_rect.size.x * _rage.get_threshold()
-	draw_line(Vector2(threshold_x, hp_rect.position.y), Vector2(threshold_x, hp_rect.end.y), Balance.get_color("hud.rage.threshold_color"), Balance.get_float("hud.rage.threshold_width_px"))
 	var rage_height := Balance.get_float("hud.rage.bar_height_px")
 	var rage_rect := Rect2(_margin, hp_rect.position.y - _spacing - rage_height, _width, rage_height)
 	_draw_bar(rage_rect, _rage_fill(), Balance.get_color("hud.rage.%s_color" % _rage_look()))
@@ -179,15 +175,12 @@ func _rage_text() -> String:
 			return Texts.t("rage_active")
 		"cooldown":
 			return Texts.t("rage_cooldown").format({"seconds": ceili(_rage.time_left)})
-	if _rage != null and _rage.can_activate():
-		return Texts.t("rage_available").format({"key": Rage.key_name()})
-	var percent := roundi((_rage.get_threshold() if _rage != null else 0.0) * 100.0)
-	return Texts.t("rage_ready").format({"percent": percent})
+	return Texts.t("rage_ready").format({"key": Rage.key_name()})
 
 
-## Leben unter der Schwelle, aber Rage klingt noch ab: Gefahr.
+## Wenig Leben, aber Rage klingt noch ab: Gefahr.
 func _danger() -> bool:
-	return _rage != null and _rage.state == Rage.State.COOLDOWN and _health.current <= _health.maximum * _rage.get_threshold()
+	return _rage != null and _rage.state == Rage.State.COOLDOWN and _rage.is_low()
 
 
 func _draw_bar(rect: Rect2, fraction: float, color: Color) -> void:

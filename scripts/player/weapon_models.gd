@@ -2,8 +2,8 @@ class_name WeaponModels
 extends RefCounted
 ## Formen der Waffen und Hände des Gladiators, per Code gebaut (MeshKit). Ersetzt beim Start die
 ## Graukasten-Quader in scenes/player/viewmodel.tscn. Knoten, Positionen und Animationen bleiben gleich,
-## nur die Mesh-Ressourcen werden getauscht. Dieselben Formen fliegen auch als Schild und Messer durch
-## die Arena (ShieldMoves, KnifeMoves).
+## nur die Mesh-Ressourcen werden getauscht. Dieselbe Form fliegt auch als Schild durch
+## die Arena (ShieldMoves).
 
 const SKIN := "#b27a55"
 const LEATHER := "#5f4029"
@@ -30,7 +30,7 @@ static func dress(viewmodel: Node3D) -> void:
 	var parts := {
 		"Pivot/Sword/Pommel": pommel, "Pivot/Sword/Grip": grip.bind(0.34), "Pivot/Sword/Guard": guard, "Pivot/Sword/Blade": sword_blade,
 		"Pivot/Shield/Disc": shield_disc, "Pivot/Shield/Rim": shield_rim, "Pivot/Shield/Boss": shield_boss,
-		"Pivot/Knife/Grip": grip.bind(0.12), "Pivot/Knife/Guard": knife_guard, "Pivot/Knife/Blade": knife_blade, "Pivot/Knife/Ring": knife_ring,
+		"Pivot/Hammer/Shaft": hammer_shaft, "Pivot/Hammer/Head": hammer_head, "Pivot/Hammer/Runes": hammer_runes,
 		"Pivot/RightHand": hand.bind(1.0), "Pivot/LeftHand": hand.bind(-1.0),
 		"RightArm": forearm.bind(1.0), "LeftArm": forearm.bind(-1.0),
 	}
@@ -43,7 +43,6 @@ static func dress(viewmodel: Node3D) -> void:
 		material.vertex_color_use_as_albedo = true
 		material.vertex_color_is_srgb = true
 		node.set_surface_override_material(0, material)
-	(viewmodel.get_node("Pivot/Chain") as MeshInstance3D).set_surface_override_material(0, chain_material())
 
 
 ## Zeichnet die Rekruten-Narben auf Hände und Unterarme (Save.scars). Nach jedem Tod neu aufrufen.
@@ -77,12 +76,6 @@ static func world_material(metallic := 0.0, roughness := 0.7) -> StandardMateria
 	material.vertex_color_is_srgb = true
 	material.metallic = metallic
 	material.roughness = roughness
-	return material
-
-
-static func chain_material() -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/chain.gdshader")
 	return material
 
 
@@ -192,37 +185,55 @@ static func flying_shield() -> ArrayMesh:
 		kit.ball(Vector3(0.0, 0.04, 0.0), Vector3(0.09, 0.06, 0.09), Color(BRONZE), 0, 10, 5))
 
 
-# --- Kettenmesser ---
+# --- Kriegshammer (Stiel entlang y, Kopf oben, Schlagfläche nach -z) ---
 
-static func knife_blade() -> ArrayMesh:
-	return _cached("knife_blade", func(kit: MeshKit) -> void:
-		var steel := Color(STEEL)
-		kit.blade(Vector3(0.0, -0.14, 0.0), Vector3(0.0, 0.17, 0.0), Vector3(0.058, 0.0, 0.0), 0.014, steel, 0, 0.45)
+const HAMMER_HEAD := Vector3(0.0, 0.62, 0.0)
+
+
+static func hammer_shaft() -> ArrayMesh:
+	return _cached("hammer_shaft", func(kit: MeshKit) -> void:
+		var wood := Color("#4a3322")
+		kit.limb(Vector3(0.0, -0.3, 0.0), Vector3(0.0, 0.56, 0.0), 0.021, 0.024, wood, 0, 8)
+		for w in 16: # Lederwicklung an beiden Griffen
+			var y := -0.24 + w * 0.022 + (0.1 if w > 7 else 0.0)
+			kit.stack(Vector3(0.0, y, 0.0), [[0.0, 0.023, 0.023], [0.011, 0.027, 0.027], [0.022, 0.023, 0.023]], 8, Color(LEATHER) if w % 2 == 0 else Color(DARK))
+		kit.ball(Vector3(0.0, -0.32, 0.0), Vector3(0.032, 0.036, 0.032), Color(BRONZE), 0, 8, 5)
+		for y: float in [0.38, 0.48]:
+			kit.stack(Vector3(0.0, y, 0.0), [[0.0, 0.03, 0.03], [0.02, 0.03, 0.03]], 8, Color(IRON)))
+
+
+static func hammer_head() -> ArrayMesh:
+	return _cached("hammer_head", func(kit: MeshKit) -> void:
+		var iron := Color("#6c727c")
+		var edge := Color("#a9b0ba")
+		var bronze := Color(BRONZE)
+		# Block mit abgesetzten Schlagflächen vorne und hinten.
+		kit.box(HAMMER_HEAD, Vector3(0.17, 0.17, 0.24), iron)
 		for f: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.0, -0.05, 0.006 * f), Vector3(0.01, 0.15, 0.004), steel.darkened(0.4)))
+			kit.box(HAMMER_HEAD + Vector3(0.0, 0.0, 0.145 * f), Vector3(0.21, 0.21, 0.07), iron.lightened(0.08))
+			kit.box(HAMMER_HEAD + Vector3(0.0, 0.0, 0.186 * f), Vector3(0.175, 0.175, 0.02), edge)
+			kit.box(HAMMER_HEAD + Vector3(0.0, 0.0, 0.1 * f), Vector3(0.19, 0.19, 0.016), bronze)
+			for x: float in [-1.0, 1.0]:
+				for y: float in [-1.0, 1.0]:
+					kit.ball(HAMMER_HEAD + Vector3(0.085 * x, 0.085 * y, 0.185 * f), Vector3(0.012, 0.012, 0.012), bronze, 0, 6, 4)
+		# Kappe oben mit kurzem Dorn, Manschette unten.
+		kit.stack(HAMMER_HEAD + Vector3(0.0, 0.085, 0.0), [[0.0, 0.06, 0.06], [0.025, 0.05, 0.05], [0.09, 0.004, 0.004]], 6, bronze)
+		kit.stack(HAMMER_HEAD - Vector3(0.0, 0.13, 0.0), [[0.0, 0.032, 0.032], [0.05, 0.05, 0.05]], 8, bronze.darkened(0.15)))
 
 
-static func knife_guard() -> ArrayMesh:
-	return _cached("knife_guard", func(kit: MeshKit) -> void:
-		kit.box(Vector3.ZERO, Vector3(0.05, 0.022, 0.034), Color(BRONZE))
+## Runen auf den Seiten: glühen, wenn der Konter bereit ist oder im Rage.
+static func hammer_runes() -> ArrayMesh:
+	return _cached("hammer_runes", func(kit: MeshKit) -> void:
+		var glow := Color("#7a5a9e")
 		for side: float in [-1.0, 1.0]:
-			kit.limb(Vector3(0.02 * side, 0.0, 0.0), Vector3(0.05 * side, 0.02, 0.0), 0.011, 0.006, Color(BRONZE), 0, 6))
-
-
-static func knife_ring() -> ArrayMesh:
-	return _cached("knife_ring", func(kit: MeshKit) -> void:
-		for s in 10:
-			var a0 := TAU * s / 10.0
-			var a1 := TAU * (s + 1) / 10.0
-			kit.limb(Vector3(cos(a0), sin(a0), 0.0) * 0.024, Vector3(cos(a1), sin(a1), 0.0) * 0.024, 0.006, 0.006, Color(IRON), 0, 5))
-
-
-## Fliegendes Messer: Klinge entlang -z.
-static func flying_knife() -> ArrayMesh:
-	return _cached("flying_knife", func(kit: MeshKit) -> void:
-		kit.blade(Vector3(0.0, 0.0, 0.02), Vector3(0.0, 0.0, -0.34), Vector3(0.09, 0.0, 0.0), 0.024, Color(STEEL), 0, 0.45)
-		kit.box(Vector3(0.0, 0.0, 0.03), Vector3(0.13, 0.03, 0.03), Color(BRONZE))
-		kit.limb(Vector3(0.0, 0.0, 0.03), Vector3(0.0, 0.0, 0.19), 0.02, 0.018, Color(LEATHER), 0, 6))
+			var at := HAMMER_HEAD + Vector3(0.087 * side, 0.0, 0.0)
+			kit.box(at, Vector3(0.006, 0.11, 0.016), glow)
+			kit.box(at + Vector3(0.0, 0.03, 0.032), Vector3(0.006, 0.016, 0.055), glow, 0, Basis(Vector3.RIGHT, 0.7))
+			kit.box(at + Vector3(0.0, -0.005, 0.032), Vector3(0.006, 0.016, 0.055), glow, 0, Basis(Vector3.RIGHT, -0.7))
+			kit.box(at + Vector3(0.0, 0.012, -0.04), Vector3(0.006, 0.07, 0.014), glow, 0, Basis(Vector3.RIGHT, 0.35))
+		for f: float in [-1.0, 1.0]:
+			kit.box(HAMMER_HEAD + Vector3(0.0, 0.0, 0.122 * f), Vector3(0.196, 0.196, 0.008), glow)
+			kit.box(HAMMER_HEAD + Vector3(0.0, 0.0, 0.198 * f), Vector3(0.07, 0.07, 0.006), glow, 0, Basis(Vector3.BACK, PI * 0.25)))
 
 
 # --- Hände und Unterarme ---

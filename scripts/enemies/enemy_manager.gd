@@ -45,9 +45,10 @@ extends Node3D
 ## Ausweichen, läuft durch die eigenen Leute) und trifft, pariert oder läuft vorbei (CHARGE_RECOVER). Danach kämpft er wie ein
 ## Rekrut. Bereite Speerkämpfer nah beieinander stürmen gemeinsam (Phalanx, gleiche Gruppe in _groups):
 ## Eine Parade stoppt alle, ein Treffer zählt nur einmal.
+## Bogenschützen (2026-12-28): stehen hinter der Menge, zielen (AIMING) und schießen Pfeile (Archers).
 
-enum Type { RECRUIT, MAGE, SHIELD, SPEAR, GIANT }
-enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING }
+enum Type { RECRUIT, MAGE, SHIELD, SPEAR, GIANT, ARCHER }
+enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING, AIMING }
 ## Segen der Magier auf Rekruten. NONE = kein Segen.
 ## SPRINT (Fabi 2026-12-09) gibt es nur aus der Ferne (Fernzauber), nicht als zufälligen Segen im Nahkampf.
 enum Buff { NONE = -1, FURY, HASTE, ARMOR, SPRINT }
@@ -77,6 +78,11 @@ signal enemy_swung(world_pos: Vector3, type: int)
 ## "rock_hit", "stagger", "fall".
 signal boss_event(kind: String, world_pos: Vector3)
 signal boss_died(world_pos: Vector3)
+## Ein weggeschleuderter Toter schlägt auf dem Boden auf (Wucht 0 bis 1, für Staub und Ton).
+signal enemy_dropped(world_pos: Vector3, force: float)
+## Ein Bogenschütze hat geschossen bzw. sein Pfeil wurde mit der Parade zurückgeschlagen.
+signal arrow_shot(world_pos: Vector3)
+signal arrow_reflected(world_pos: Vector3)
 
 var player: Node3D
 ## Entscheidet, ob ein Schlag pariert wird: braucht try_parry(from: Vector2) -> bool (das Schwert).
@@ -99,9 +105,9 @@ var forced_buff := -1
 var forced_curse := -1
 ## Für Tests: Fernzauber fest ("ward", "sprint" oder "curse"), "" = nach Zufall (mage_spells.ward/sprint).
 var forced_ranged_spell := ""
-## Ab diesem Schaden zeigt die HP-Leiste die Farbe "tot mit einem Zug" (setzt das Schwert jeden Takt,
-## nur beim Kettenmesser, Fabi 2026-12-09). 0 = aus.
-var kill_threshold := 0.0
+## Für den nächsten Aufruf von hit(): So stark fliegen die Toten nach oben (1 = normal, negativ = sie
+## werden zu Boden geschmettert). Danach wieder 1.
+var death_lift := 1.0
 
 # Zustand aller aktiven Gegner. Index i gehört überall zum selben Gegner.
 var _visuals: Array[EnemyFigure] = []
@@ -134,7 +140,10 @@ var _charge_homing := PackedByteArray() # Speerkämpfer: 1 = Ansturm verfolgt de
 var _wards := PackedFloat32Array() # Magier: Restzeit des Schutzschilds (0 = keiner)
 var _ward_hits := PackedInt32Array() # Magier: so viele Fern-Treffer hält der Schild noch
 var _ward_nodes: Array[GeometryInstance3D] = [] # Magier: Blase des Schutzschilds (sonst null)
-var _killable := PackedByteArray() # 1 = HP-Leiste zeigt gerade "tot mit einem Zug"
+## Gegner in der Luft (Himmelsfall des Hammers): id -> {"height", "goal", "left", "fall"}. Nur Optik,
+## am Boden gelten ihre Positionen weiter.
+var _lifted := {}
+var _death_push := Vector2.ZERO # Wurf der Toten dieses Treffers: x = waagerecht, y = nach oben (m/s)
 ## Uhr der Gegner-Logik und wann der Spieler zuletzt einen Gegner in seiner Nähe getroffen hat.
 var _clock := 0.0
 var _last_melee_hit := -1000.0
@@ -144,6 +153,10 @@ var _next_group := 1
 ## ihr Modell geht erst nach dem Umkippen zurück in den Pool.
 ## Einträge: {"visual", "type", "time", "from": Vector3, "dir": Vector3, "axis": Vector3}
 var _dying: Array[Dictionary] = []
+## Kulanz der Parade (Fabi 2026-12-28): Treffer, die schon angekommen sind, aber noch parry.late_grace
+## Sekunden lang pariert werden können. Einträge: {"id", "type", "from": Vector2, "damage", "left",
+## "dir": Vector2, "push", "stun", "parry_stun"} (push 0 = kein Rückstoß).
+var _late: Array[Dictionary] = []
 
 var _pool := {} # Type -> Array der ausgeblendeten Gegner
 var _grid := {} # Vector2i (Rasterfeld) -> Array der Gegner-Indizes
@@ -183,6 +196,7 @@ var _strike_gap: float
 var _max_salvo: int
 var _view_margin: float
 var _stun_time: float
+var _late_grace: float
 var _parry_knockback: float
 var _stun_lean: float
 var _shield_front_cos: float
@@ -250,7 +264,14 @@ var _ring_material: StandardMaterial3D
 var _giant: GiantBrain
 ## Nach dem Tod des Spielers: jubeln statt angreifen (setzt main.gd).
 var celebrating := false
+const DEATH_GRAVITY := 15.0 # so schnell fallen weggeschleuderte Tote (m/s²)
+const DEATH_CENTER := 0.85 # Körpermitte, um die sie sich dabei drehen
 const COUNTER_BONUS := 2.0 # so viele Meter weiter reicht der Konter (und sein Ausfallschritt) beim Riesen
+## Zielen und Pfeile der Bogenschützen.
+var archers := Archers.new()
+var _archer_min: float
+var _archer_max: float
+var _last_player_pos := Vector2.INF
 var _giant_extra := 0.0 # so viel dicker als ein normaler Gegner ist der Riese (Meter)
 
 
@@ -280,6 +301,10 @@ func _ready() -> void:
 	_max_hp[Type.SPEAR] = Balance.get_float("enemies.spear.hp")
 	_max_hp[Type.GIANT] = Balance.get_float("giant.hp")
 	_speeds[Type.GIANT] = Balance.get_float("giant.speed")
+	_speeds[Type.ARCHER] = Balance.get_float("enemies.archer.speed")
+	_max_hp[Type.ARCHER] = Balance.get_float("enemies.archer.hp")
+	_archer_min = Balance.get_float("enemies.archer.keep_distance_min")
+	_archer_max = Balance.get_float("enemies.archer.keep_distance_max")
 	_giant_extra = Balance.get_float("giant.radius") - _radius
 	_knockback_speed = Balance.get_float("enemies.knockback_speed")
 	_hit_height = Balance.get_float("enemies.hit_height")
@@ -300,6 +325,7 @@ func _ready() -> void:
 	_max_salvo = Balance.get_int("enemy_attacks.max_salvo")
 	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
 	_stun_time = Balance.get_float("parry.stun_time")
+	_late_grace = Balance.get_float("parry.late_grace")
 	_parry_knockback = Balance.get_float("parry.knockback")
 	_stun_lean = deg_to_rad(Balance.get_float("look.stun_lean_deg"))
 	_shield_front_cos = cos(deg_to_rad(Balance.get_float("enemies.shield.front_arc_deg")) * 0.5)
@@ -360,6 +386,8 @@ func _ready() -> void:
 	_empower_count = Balance.get_int("mage_spells.empower.count")
 	_empower_duration = Balance.get_float("mage_spells.empower.duration")
 	_create_pool()
+	add_child(archers)
+	archers.setup(self)
 
 
 ## Verbindet den Manager mit Spieler und Arena (ruft main.gd beim Start auf).
@@ -416,9 +444,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector
 	bar.visible = false
 	bar.set_instance_shader_parameter(&"health", 1.0)
 	bar.set_instance_shader_parameter(&"ghost", 1.0)
-	bar.set_instance_shader_parameter(&"killable", 0.0)
 	_bars.append(bar)
-	_killable.append(0)
 	_ghosts.append(_max_hp[type])
 	_ghost_timers.append(0.0)
 	_cast_left.append(0.0)
@@ -433,7 +459,7 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector
 	visual.rotation.y = _facings[_facings.size() - 1]
 	_charge_dirs.append(Vector2.ZERO)
 	_charge_left.append(0.0)
-	_charge_wait.append(_charge_first_wait)
+	_charge_wait.append(_charge_first_wait if type != Type.ARCHER else Balance.get_float("enemies.archer.first_wait") * randf_range(0.7, 1.4))
 	_groups.append(0)
 	_charged.append(0)
 	_charge_homing.append(0)
@@ -490,11 +516,9 @@ func despawn(index: int, fall_direction := Vector2.ZERO) -> void:
 	_wards[index] = _wards[last]
 	_ward_hits[index] = _ward_hits[last]
 	_ward_nodes[index] = _ward_nodes[last]
-	_killable[index] = _killable[last]
 	_wards.remove_at(last)
 	_ward_hits.remove_at(last)
 	_ward_nodes.remove_at(last)
-	_killable.remove_at(last)
 	_facings.remove_at(last)
 	_charge_dirs.remove_at(last)
 	_charge_left.remove_at(last)
@@ -530,6 +554,9 @@ func clear() -> void:
 	for entry in _dying:
 		_return_to_pool(entry["visual"], entry["type"])
 	_dying.clear()
+	_late.clear()
+	_lifted.clear()
+	archers.clear()
 	_last_melee_hit = -1000.0 # neuer Run: noch kein Nahkampf
 	_spear_gap_left = 0.0
 
@@ -656,6 +683,8 @@ func get_threats() -> Array[Dictionary]:
 			"parryable": true, # Rekruten, Schildträger und Speerkämpfer sind parierbar.
 			"time_left": time_left,
 		})
+	if player != null:
+		threats.append_array(archers.threats(Vector2(player.global_position.x, player.global_position.z)))
 	var boss := get_boss_index()
 	if boss >= 0 and not _giant.get_threat(boss).is_empty():
 		threats.append(_giant.get_threat(boss))
@@ -765,7 +794,7 @@ func find_best_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg
 func find_stunned_in_front(center: Vector2, forward: Vector2, reach: float, arc_deg: float) -> int:
 	var best := -1
 	var best_sq := reach * reach
-	var half_arc := deg_to_rad(arc_deg) * 0.5
+	var half_arc := deg_to_rad(arc_deg) * 0.5 + 0.001 # bei 360 Grad zählt auch genau hinten
 	for i in _positions.size():
 		if _attack_states[i] != AttackState.STUNNED:
 			continue
@@ -783,7 +812,7 @@ func find_stunned_in_front(center: Vector2, forward: Vector2, reach: float, arc_
 ## Alle Gegner im Kreisbogen vor dem Spieler (Cleave).
 func find_in_arc(center: Vector2, forward: Vector2, radius: float, arc_deg: float) -> PackedInt32Array:
 	var found := PackedInt32Array()
-	var half_arc := deg_to_rad(arc_deg) * 0.5
+	var half_arc := deg_to_rad(arc_deg) * 0.5 + 0.001 # bei 360 Grad zählt auch genau hinten
 	for i in _positions.size():
 		var offset := _positions[i] - center
 		var far := radius + _extra(i)
@@ -847,7 +876,7 @@ func raycast(origin: Vector3, direction: Vector3, max_distance: float) -> Dictio
 
 ## Trifft die Gegner in "indices": Schaden und Rückstoß.
 ## push_origins: ein Punkt für alle oder ein Punkt pro Gegner. Der Rückstoß zeigt von dort weg.
-## shield_applies = true (nur der Linksklick von Schwert und Kettenmesser): Kommt der Treffer von vorne, halbiert der Schild des
+## shield_applies = true (nur der Linksklick des Schwerts): Kommt der Treffer von vorne, halbiert der Schild des
 ## Schildträgers den Schaden. Tote Gegner werden danach entfernt. Gibt die Zahl der Kills zurück.
 func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origins: PackedVector2Array, shield_applies: bool = false) -> int:
 	var dead := PackedInt32Array()
@@ -868,6 +897,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		# Ein Treffer bricht den Zauber eines Magiers ab.
 		if _cast_left[i] > 0.0:
 			_cancel_cast(i, _interrupt_wait)
+		if _attack_states[i] == AttackState.AIMING:
+			archers.interrupt(i)
 		# Segen "armor": Der Rekrut nimmt weniger Schaden.
 		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0)
 		# Schutzschild eines Magiers: aus der Ferne wenig Schaden, nach break_hits Treffern platzt er.
@@ -897,6 +928,9 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		enemies_hit.emit(indices.size())
 	# Von hinten nach vorne entfernen, damit die übrigen Indizes gültig bleiben.
 	dead.sort()
+	# Wer stirbt, fliegt: je mehr Rückstoß der Treffer hat, desto weiter (in den alten Checks aus).
+	_death_push = Vector2(clampf(1.4 + knockback * 1.5, 0.0, 9.5), clampf(1.6 + knockback * 1.1, 0.0, 6.5) * death_lift) if Settings.extras else Vector2.ZERO
+	death_lift = 1.0
 	for k in range(dead.size() - 1, -1, -1):
 		var i := dead[k]
 		var died_at := Vector3(_positions[i].x, 0.0, _positions[i].y)
@@ -905,6 +939,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		despawn(i, fall_directions[i])
 		if was_boss:
 			boss_died.emit.call_deferred(died_at) # erst wenn dieser Treffer fertig gerechnet ist
+	_death_push = Vector2.ZERO
 	return dead.size()
 
 
@@ -965,7 +1000,7 @@ func _start_dying(visual: EnemyFigure, type: int, fall_direction: Vector2) -> vo
 	_hide_spell_look(visual)
 	(visual.get_node("HealthBar") as Node3D).visible = false
 	var dir := Vector3(fall_direction.x, 0.0, fall_direction.y).normalized()
-	_dying.append({
+	var entry := {
 		"visual": visual,
 		"type": type,
 		"time": 0.0,
@@ -974,7 +1009,19 @@ func _start_dying(visual: EnemyFigure, type: int, fall_direction: Vector2) -> vo
 		"dir": dir,
 		# Um diese waagerechte Achse an den Füßen kippt er, sodass der Kopf in Richtung "dir" fällt.
 		"axis": Vector3.UP.cross(dir).normalized(),
-	})
+	}
+	if type != Type.GIANT and (_death_push != Vector2.ZERO or visual.position.y > 0.1):
+		var push := maxf(0.8, _death_push.x) * randf_range(0.75, 1.25)
+		var up := _death_push.y * randf_range(0.8, 1.2)
+		var height := maxf(0.0, visual.position.y)
+		var flight := (up + sqrt(up * up + 2.0 * DEATH_GRAVITY * height)) / DEATH_GRAVITY
+		entry["pos"] = visual.position
+		entry["velocity"] = dir * push + Vector3.UP * up
+		entry["flight"] = maxf(0.05, flight)
+		entry["air"] = 0.0
+		# Lange Flüge: Er überschlägt sich einmal ganz.
+		entry["turn"] = PI * 0.5 + (TAU if flight > 0.62 else 0.0)
+	_dying.append(entry)
 
 
 ## Umkippen wie ein gefällter Baum (erst langsam, dann schneller), dabei ein Stück vom Treffer
@@ -982,6 +1029,9 @@ func _start_dying(visual: EnemyFigure, type: int, fall_direction: Vector2) -> vo
 func _update_dying(delta: float) -> void:
 	for k in range(_dying.size() - 1, -1, -1):
 		var entry: Dictionary = _dying[k]
+		if entry.has("pos") and not entry.has("landed"):
+			_fly_dead(entry, delta)
+			continue
 		entry["time"] += delta
 		var time: float = entry["time"]
 		var visual: EnemyFigure = entry["visual"]
@@ -994,12 +1044,89 @@ func _update_dying(delta: float) -> void:
 			entry["down"] = true
 			boss_event.emit("fall", visual.position + entry["dir"] * 2.0)
 		# Er behält seine Blickrichtung und kippt dabei um.
+		if entry.has("landed"):
+			visual.position = entry["from"] + Vector3.DOWN * (_sink_depth * sink)
+			visual.go_limp(1.0, delta)
+			if sink >= 1.0:
+				_dying.remove_at(k)
+				_return_to_pool(visual, entry["type"])
+			continue
 		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5) * (entry["basis"] as Basis)
 		visual.go_limp(fall, delta)
 		visual.position = entry["from"] + entry["dir"] * (_death_slide * fall) + Vector3.DOWN * (_sink_depth * sink)
 		if sink >= 1.0:
 			_dying.remove_at(k)
 			_return_to_pool(visual, entry["type"])
+
+
+## Ein Toter im Flug: weg vom Treffer durch die Luft, kippt dabei um (oder überschlägt sich), prallt
+## einmal leicht auf und bleibt liegen.
+func _fly_dead(entry: Dictionary, delta: float) -> void:
+	var visual: EnemyFigure = entry["visual"]
+	var velocity: Vector3 = entry["velocity"]
+	var pos: Vector3 = entry["pos"]
+	velocity.y -= DEATH_GRAVITY * delta
+	pos += velocity * delta
+	var flat := _resolve_walls(Vector2(pos.x, pos.z))
+	pos = Vector3(flat.x, pos.y, flat.y)
+	entry["air"] += delta
+	if pos.y <= 0.0:
+		pos.y = 0.0
+		if velocity.y < -4.0 and not entry.has("bounced"):
+			entry["bounced"] = true
+			enemy_dropped.emit(pos, minf(1.0, -velocity.y / 9.0))
+			velocity = Vector3(velocity.x * 0.45, -velocity.y * 0.22, velocity.z * 0.45)
+		else:
+			entry["landed"] = true
+			entry["time"] = _death_fall
+	entry["velocity"] = velocity
+	entry["pos"] = pos
+	var progress := minf(1.0, entry["air"] / float(entry["flight"]))
+	var turn := Basis(entry["axis"], float(entry["turn"]) * progress)
+	visual.basis = turn * (entry["basis"] as Basis)
+	# Er dreht sich um seine Mitte, nicht um die Füße.
+	visual.position = pos + Vector3.UP * lerpf(DEATH_CENTER, 0.0, progress) - turn * Vector3.UP * DEATH_CENTER * (1.0 - progress)
+	entry["from"] = visual.position
+	visual.go_limp(progress, delta)
+
+
+# --- In der Luft (Himmelsfall des Hammers) ---
+
+## Reißt Gegner i "height" Meter in die Luft. Er zappelt dort "seconds" Sekunden betäubt und fällt dann.
+func lift(i: int, height: float, seconds: float) -> void:
+	if i < 0 or i >= _positions.size() or _types[i] == Type.GIANT:
+		return
+	stun(i, seconds + 0.4, _positions[i])
+	_lifted[_ids[i]] = {"height": 0.0, "goal": height * randf_range(0.7, 1.25), "left": seconds, "fall": 0.0}
+
+
+## Alle in der Luft stürzen sofort ab.
+func is_lifted(i: int) -> bool:
+	return i >= 0 and i < _ids.size() and _lifted.has(_ids[i])
+
+
+func drop_lifted() -> void:
+	for id: int in _lifted:
+		_lifted[id]["left"] = 0.0
+		_lifted[id]["fall"] = 16.0
+
+
+## Höhe von Gegner i über dem Boden (0 = steht), einen Takt weiter gerechnet.
+func _step_lift(i: int, delta: float) -> float:
+	var id := _ids[i]
+	if not _lifted.has(id):
+		return 0.0
+	var entry: Dictionary = _lifted[id]
+	entry["left"] -= delta
+	if entry["left"] > 0.0:
+		entry["height"] = lerpf(entry["height"], entry["goal"] + sin(_clock * 3.0 + id) * 0.12, 1.0 - exp(-delta * 7.0))
+		return entry["height"]
+	entry["fall"] += DEATH_GRAVITY * delta
+	entry["height"] -= entry["fall"] * delta
+	if entry["height"] <= 0.0:
+		_lifted.erase(id)
+		return 0.0
+	return entry["height"]
 
 
 ## Treffer anzeigen: HP-Leiste einblenden. Der weiße Streifen bleibt auf dem alten Stand stehen
@@ -1013,17 +1140,7 @@ func _show_damage(i: int) -> void:
 
 
 ## Weißen Schadens-Streifen nach der Wartezeit zügig auf den aktuellen HP-Stand schrumpfen lassen.
-## Und die Farbe "tot mit einem Zug" (kill_threshold): nur umschalten, wenn sie sich ändert.
 func _update_bars(delta: float) -> void:
-	for i in _positions.size():
-		var killable := 1 if kill_threshold > 0.0 and kill_threshold >= _healths[i] / (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0) else 0
-		if killable != _killable[i]:
-			_killable[i] = killable
-			_bars[i].set_instance_shader_parameter(&"killable", float(killable))
-			# Unverletzte Gegner zeigen ihre Leiste nur, solange sie grün markiert sind (Fabi 2026-12-09:
-			# man soll ohne Vortreffer sehen, wen ein voller RMB sofort tötet).
-			if _healths[i] >= _max_hp[_types[i]]:
-				_bars[i].visible = killable == 1
 	for i in _positions.size():
 		if _ghosts[i] <= _healths[i]:
 			continue
@@ -1037,9 +1154,16 @@ func _update_bars(delta: float) -> void:
 
 func _update(delta: float) -> void:
 	_clock += delta
-	if player == null or _positions.is_empty():
+	if player == null:
 		return
 	var player_pos := Vector2(player.global_position.x, player.global_position.z)
+	var player_velocity := (player_pos - _last_player_pos) / delta if _last_player_pos != Vector2.INF else Vector2.ZERO
+	_last_player_pos = player_pos
+	if _positions.is_empty():
+		_late.clear()
+		archers.update(delta, player_pos, player_velocity) # fliegende Pfeile
+		archers.flush()
+		return
 	if celebrating:
 		_celebrate(delta, player_pos)
 		return
@@ -1056,7 +1180,7 @@ func _update(delta: float) -> void:
 			_knockbacks[i] -= step
 			continue
 		var state := _attack_states[i]
-		if state == AttackState.CHARGE_WINDUP or state == AttackState.CHARGE_RECOVER or state == AttackState.CHARGING:
+		if state == AttackState.CHARGE_WINDUP or state == AttackState.CHARGE_RECOVER or state == AttackState.CHARGING or state == AttackState.AIMING:
 			_velocities[i] = Vector2.ZERO # Speer senken, stürmen (_update_spears) oder verschnaufen
 			continue
 		if frozen or state == AttackState.STUNNED:
@@ -1065,9 +1189,11 @@ func _update(delta: float) -> void:
 		_velocities[i] = _velocities[i].move_toward(desired, _acceleration * delta)
 		_positions[i] += _velocities[i] * delta
 
+	_update_late(delta, player_pos)
 	_update_attacks(delta, player_pos)
 	_update_spears(delta, player_pos)
 	_update_mages(delta, player_pos)
+	archers.update(delta, player_pos, player_velocity.limit_length(9.0))
 	_update_buffs(delta)
 	var boss := get_boss_index()
 	if boss >= 0:
@@ -1075,15 +1201,19 @@ func _update(delta: float) -> void:
 
 	for _iteration in _push_iterations:
 		_resolve_enemy_overlaps()
+	# Fliegt der Gladiator (Hammersprung), schiebt sein Körper unten niemanden weg.
+	var airborne := defender != null and defender.has_method("is_airborne") and bool(defender.is_airborne())
 	for i in _positions.size():
 		if _types[i] == Type.GIANT:
 			_positions[i] = _resolve_giant(_positions[i])
 			continue
 		if boss >= 0:
 			_positions[i] = _push_out_of_circle(_positions[i], _positions[boss], _radius * 2.0 + _giant_extra)
-		_positions[i] = _resolve_static(_positions[i], player_pos)
-		_visuals[i].position = Vector3(_positions[i].x, 0.0, _positions[i].y) + _visuals[i].step_emerge(delta)
+		_positions[i] = _resolve_walls(_positions[i]) if airborne else _resolve_static(_positions[i], player_pos)
+		var height := 0.0 if _lifted.is_empty() else _step_lift(i, delta)
+		_visuals[i].position = Vector3(_positions[i].x, height, _positions[i].y) + _visuals[i].step_emerge(delta)
 		_update_pose(i, player_pos, delta)
+	archers.flush()
 
 
 ## Nahkampf-Angriffe (KONZEPT §3) von Rekruten, Schildträgern und Speerkämpfern (Stich):
@@ -1120,7 +1250,7 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 					_attack_states[i] = AttackState.IDLE
 					_attack_timers[i] = _first_attack_delay
 			AttackState.IDLE:
-				if _types[i] == Type.MAGE:
+				if _types[i] == Type.MAGE or _types[i] == Type.ARCHER:
 					continue
 				if _positions[i].distance_squared_to(player_pos) > start_sq:
 					_attack_timers[i] = _first_attack_delay # außer Reichweite: Wartezeit beginnt von vorn
@@ -1188,23 +1318,74 @@ func _fit_strike_time(wanted: float) -> float:
 
 
 ## Der Schlag kommt an. Steht der Spieler zu weit weg (zurückgewichen, Angreifer weggestoßen), geht er
-## ins Leere, ebenso während des Konters (unverwundbar). Sonst fragt der Manager den defender (Parade).
-## Pariert: Angreifer betäubt und taumelt ein Stück zurück.
+## ins Leere. Sonst fragt der Manager den defender: pariert (Angreifer betäubt, taumelt ein Stück
+## zurück) oder unverwundbar (Konter, Ulti, kurz nach einer Parade)? Sonst sitzt der Treffer (land_blow).
 func _strike(i: int, player_pos: Vector2) -> void:
 	enemy_swung.emit(Vector3(_positions[i].x, 0.0, _positions[i].y), _types[i])
 	if _positions[i].distance_squared_to(player_pos) > _hit_range * _hit_range:
 		return
-	if defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable():
-		return
-	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
 	if defender != null and defender.try_parry(_positions[i]):
-		_stun(i, _stun_time, player_pos)
-		attack_parried.emit(from)
+		_parried(i, _stun_time, player_pos)
+		return
+	if is_player_safe():
 		return
 	var damage: float = _damages[_types[i]] * Settings.enemy_damage_factor()
 	if _buffs[i] == Buff.FURY:
 		damage *= _fury_factor # Segen "fury"
-	player_hit.emit(damage, _types[i], from)
+	land_blow(i, damage, _stun_time)
+
+
+## Schlag abgewehrt: Der Angreifer ist betäubt.
+func _parried(i: int, seconds: float, player_pos: Vector2) -> void:
+	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
+	if _types[i] == Type.GIANT:
+		_giant.stagger(i)
+	else:
+		_stun(i, seconds, player_pos)
+	attack_parried.emit(from)
+
+
+## Gerade unverwundbar (Konter, Ulti, die Sekundenbruchteile nach einer Parade)?
+func is_player_safe() -> bool:
+	return defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable()
+
+
+## Ein Treffer sitzt, zählt aber erst nach late_grace Sekunden: So lange rettet eine knapp zu späte
+## Parade noch (Fabi 2026-12-28: "Das muss perfekt funktionieren"). parry_stun = so lange ist der
+## Angreifer betäubt, wenn sie kommt. push > 0: Der Spieler fliegt so weit in Richtung dir.
+func land_blow(i: int, damage: float, parry_stun: float, dir := Vector2.ZERO, push := 0.0, stun_player := 0.0) -> void:
+	var blow := {"id": _ids[i], "type": _types[i], "from": _positions[i], "damage": damage, "left": _late_grace, "dir": dir, "push": push, "stun": stun_player, "parry_stun": parry_stun}
+	if _late_grace <= 0.0:
+		_deliver(blow)
+	else:
+		_late.append(blow)
+
+
+## Wartende Treffer: doch noch pariert, oder die Kulanz ist um. Stirbt der Angreifer vorher, verfällt er.
+func _update_late(delta: float, player_pos: Vector2) -> void:
+	for k in range(_late.size() - 1, -1, -1):
+		var blow := _late[k]
+		var index := index_of_id(blow["id"])
+		if index < 0:
+			_late.remove_at(k)
+		elif defender != null and defender.try_parry(blow["from"]):
+			_late.remove_at(k)
+			_parried(index, blow["parry_stun"], player_pos)
+		elif is_player_safe():
+			_late.remove_at(k)
+		else:
+			blow["left"] -= delta
+			if blow["left"] <= 0.0:
+				_late.remove_at(k)
+				_deliver(blow)
+
+
+func _deliver(blow: Dictionary) -> void:
+	var from: Vector2 = blow["from"]
+	player_hit.emit(blow["damage"], blow["type"], Vector3(from.x, 0.0, from.y))
+	if blow["push"] > 0.0:
+		var dir: Vector2 = blow["dir"]
+		player_knocked.emit(Vector3(dir.x, 0.0, dir.y), blow["push"], blow["stun"])
 
 
 ## Pariert: Der Angreifer ist "seconds" betäubt und taumelt ein Stück zurück.
@@ -1225,6 +1406,8 @@ func stun(i: int, seconds: float, from: Vector2) -> void:
 		return
 	if _attack_states[i] == AttackState.CHARGING or _attack_states[i] == AttackState.CHARGE_WINDUP:
 		_finish_charge(i)
+	if _attack_states[i] == AttackState.AIMING:
+		archers.interrupt(i)
 	if _cast_left[i] > 0.0:
 		_cancel_cast(i, _interrupt_wait)
 	_stun(i, maxf(seconds, _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0), from)
@@ -1314,12 +1497,24 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 		AttackState.CHARGING:
 			lean = -0.24
 	var sway := sin(_clock * 9.0 + _ids[i]) * 0.09 if state == AttackState.STUNNED else 0.0
+	if not _lifted.is_empty() and _lifted.has(_ids[i]):
+		lean = 0.55 # zappelt in der Luft
+		sway *= 4.0
 	_visuals[i].rotation = Vector3(move_toward(_visuals[i].rotation.x, lean, delta * 3.2), _facings[i], sway)
 	var figure := _visuals[i]
 	if _types[i] == Type.MAGE:
 		figure.set_arms_up(1.0 - _cast_left[i] / _cast_time if _cast_left[i] > 0.0 else 0.0)
 		return
 	var progress := 1.0 - _attack_timers[i] / _attack_lengths[i] if _attack_lengths[i] > 0.0 else 1.0
+	if _types[i] == Type.ARCHER:
+		# Bogen hoch beim Zielen, die linke Hand zieht die Sehne. Nach dem Schuss sinkt er langsam.
+		var drawn := figure.draw_amount
+		drawn = move_toward(drawn, smoothstep(0.0, 0.45, progress), delta * 6.0) if state == AttackState.AIMING else move_toward(drawn, 0.0, delta * 2.5)
+		figure.draw_amount = drawn
+		if state != AttackState.STUNNED:
+			figure.set_pose("rest", "aim", drawn)
+			figure.set_arms_up(drawn * 0.82)
+			return
 	match state:
 		AttackState.WINDUP:
 			figure.set_pose("rest", "raised", smoothstep(0.0, 0.7, progress))
@@ -1454,7 +1649,7 @@ func _start_charge_windup(i: int, player_pos: Vector2) -> void:
 
 
 ## Ein Takt Ansturm, durch die eigenen Leute. Fabi 2026-12-10: Er verfolgt den Spieler, egal wohin der
-## läuft. Nur ein Rechtsklick (Dash, Ansturm, Kettenzug) während des Ansturms schüttelt ihn ab: Dann
+## läuft. Nur ein Rechtsklick (Dash, Ansturm, Hammersprung) während des Ansturms schüttelt ihn ab: Dann
 ## läuft er geradeaus weiter und höchstens noch dodge_overrun Meter. Berührt er den Spieler, trifft er
 ## (oder wird pariert). Nach der vollen Strecke oder an Wand oder Säule ist der Ansturm vorbei (Erholung).
 func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
@@ -1516,15 +1711,15 @@ func _check_dodge(i: int, player_pos: Vector2) -> bool:
 func _charge_contact(i: int, player_pos: Vector2) -> void:
 	var group := _groups[i]
 	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
-	if defender != null and defender.has_method("is_invulnerable") and defender.is_invulnerable():
-		_end_charge_missed(i)
-		return
 	if defender != null and defender.try_parry(_positions[i]):
 		for j in _positions.size():
 			if j == i or (_groups[j] == group and (_attack_states[j] == AttackState.CHARGING or _attack_states[j] == AttackState.CHARGE_WINDUP)):
 				_finish_charge(j)
 				_stun(j, _spear_parry_stun, player_pos)
 		attack_parried.emit(from)
+		return
+	if is_player_safe():
+		_end_charge_missed(i)
 		return
 	var dir := _charge_dirs[i]
 	_finish_charge(i)
@@ -1537,8 +1732,7 @@ func _charge_contact(i: int, player_pos: Vector2) -> void:
 	var damage := _charge_damage * Settings.enemy_damage_factor()
 	if _buffs[i] == Buff.FURY:
 		damage *= _fury_factor # Segen "fury" gilt auch für den Ansturm
-	player_hit.emit(damage, Type.SPEAR, from)
-	player_knocked.emit(Vector3(dir.x, 0.0, dir.y), _charge_push, _spear_player_stun)
+	land_blow(i, damage, _spear_parry_stun, dir, _charge_push, _spear_player_stun)
 
 
 ## Vorbeigelaufen (oder an Wand/Säule): kurz verschnaufen, der Rücken ist frei.
@@ -1708,11 +1902,6 @@ func is_warded(index: int) -> bool:
 	return _wards[index] > 0.0
 
 
-## Zeigt die HP-Leiste gerade die Farbe "tot mit einem Zug" (kill_threshold)?
-func is_kill_marked(index: int) -> bool:
-	return _killable[index] == 1
-
-
 func _break_ward(i: int) -> void:
 	_wards[i] = 0.0
 	_ward_hits[i] = 0
@@ -1814,13 +2003,15 @@ func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 		speed *= _haste_speed # Segen "haste"
 	elif _buffs[i] == Buff.SPRINT:
 		speed *= _sprint_speed # Fernzauber "sprint": rennt auf den Spieler zu
-	if _types[i] == Type.MAGE:
+	if _types[i] == Type.MAGE or _types[i] == Type.ARCHER:
+		var near := _mage_min if _types[i] == Type.MAGE else _archer_min
+		var far := _mage_max if _types[i] == Type.MAGE else _archer_max
 		if _cast_left[i] > 0.0:
 			return Vector2.ZERO # Beim Zaubern bleibt er stehen (ein Ziel für den Stoß-Dash).
 		var desired := Vector2.ZERO
-		if distance < _mage_min:
+		if distance < near:
 			desired = -direction * speed
-		elif distance > _mage_max:
+		elif distance > far:
 			desired = direction * speed
 		var away := _crowd_avoidance(i, direction)
 		if away != Vector2.ZERO:
@@ -1846,7 +2037,7 @@ func _crowd_avoidance(i: int, direction: Vector2) -> Vector2:
 	var radius_sq := _mage_avoid_radius * _mage_avoid_radius
 	var away := Vector2.ZERO
 	for j in _positions.size():
-		if _types[j] == Type.MAGE:
+		if _types[j] == Type.MAGE or _types[j] == Type.ARCHER:
 			continue
 		var offset := pos - _positions[j]
 		var distance_sq := offset.length_squared()
@@ -1969,7 +2160,7 @@ func _create_pool() -> void:
 	ring_mesh.inner_radius = _radius + Balance.get_float("look.buff_ring_gap")
 	ring_mesh.outer_radius = ring_mesh.inner_radius + Balance.get_float("look.buff_ring_thickness")
 
-	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear", Type.GIANT: "giant"}
+	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear", Type.GIANT: "giant", Type.ARCHER: "archer"}
 	for type: int in setup_per_type:
 		var kind: String = setup_per_type[type]
 		_pool[type] = []
@@ -2040,7 +2231,6 @@ func _health_bar_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"back_color", Balance.get_color("enemy_bars.back_color"))
 	material.set_shader_parameter(&"health_color", Balance.get_color("enemy_bars.health_color"))
 	material.set_shader_parameter(&"ghost_color", Balance.get_color("enemy_bars.ghost_color"))
-	material.set_shader_parameter(&"kill_color", Balance.get_color("enemy_bars.kill_color"))
 	material.set_shader_parameter(&"ref_distance", Balance.get_float("enemy_bars.ref_distance"))
 	material.set_shader_parameter(&"constant_size_until", Balance.get_float("enemy_bars.constant_size_until"))
 	material.set_shader_parameter(&"aspect", Balance.get_float("enemy_bars.width") / Balance.get_float("enemy_bars.height"))

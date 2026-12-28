@@ -43,7 +43,7 @@ func _ready() -> void:
 	await wait(0.8)
 	await _shoot("6_hinweis")
 	main.get_node("DayCycle").jump_to(0.35)
-	for weapon: String in ["schild", "kette", "schwert"]:
+	for weapon: String in ["schild", "hammer", "schwert"]:
 		player.equip(weapon)
 		await wait(0.3)
 		await _shoot("6_arme_" + weapon)
