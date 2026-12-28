@@ -4,12 +4,13 @@ Aufruf im Projektordner:
   python tools/bot_table.py                        alle Waffen, alle Könner, je 3 Runs
   python tools/bot_table.py schwert normal,gut 6   nur Schwert, zwei Könner, je 6 Runs
   python tools/bot_table.py alle normal 4 9        ab Welle 9 = nur der Riese (1-8 = ab dieser Welle)
+  python tools/bot_table.py alle gut 4 endlos      Endlos-Modus (Zeit und Kills zählen)
 """
 import json, os, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 GODOT = r"C:\ClaudeGames\Godot_v4.7.2-stable_win64_console.exe"
-PARALLEL = 13
+PARALLEL = int(os.environ.get("BOT_PARALLEL", "13"))
 TIMEOUT = 150
 
 
@@ -38,7 +39,7 @@ def main():
     weapons = ["schwert", "schild", "hammer"] if not args or args[0] == "alle" else args[0].split(",")
     skills = args[1].split(",") if len(args) > 1 else ["neu", "normal", "gut"]
     runs = int(args[2]) if len(args) > 2 else 3
-    wave = int(args[3]) if len(args) > 3 else 0
+    wave = args[3] if len(args) > 3 else ""
     jobs = [(w, s, 100 + n, wave) for w in weapons for s in skills for n in range(runs)]
     with ThreadPoolExecutor(PARALLEL) as pool:
         results = list(pool.map(play, jobs))
@@ -47,19 +48,22 @@ def main():
         with open(raw, "w", encoding="utf-8") as f:
             for _, r, _ in results:
                 f.write(json.dumps(r) + "\n")
-    print(f"{'Waffe':8}{'Könner':8}{'Wellen erreicht':22}{'Zeit':>6}{'Siege':>7}{'Kills':>7}{'Level':>6}{'Schaden/min':>12}{'Paraden':>8}{'Rage':>5}{'Gesch.':>7}  Tod durch")
+    print(f"{'Waffe':8}{'Könner':8}{'Wellen erreicht':22}{'Zeit':>6}{'Siege':>7}{'Kills':>7}{'Level':>6}{'Schaden/min':>12}{'Paraden':>8}{'Rage':>5}{'Ulti':>5}{'Torn.':>5}{'Gesch.':>7}  Tod durch")
     for w in weapons:
         for s in skills:
             rs = [r for j, r, _ in results if j[0] == w and j[1] == s and r]
             if not rs:
                 print(f"{w:8}{s:8}kein Ergebnis")
                 continue
+            if rs[0].get("mode") == "endless":
+                print(f"{w:8}{s:8}" + "  ".join(f"{r['time']}s/{r['kills']}K/{r['peak']}max/Lv{r['level']}" for r in rs) + "  " + " ".join(r["cause"] for r in rs))
+                continue
             reached = " ".join("R" if r["boss_time"] >= 0 else str(r["wave"]) for r in rs)
             minutes = [max(0.1, r["time"] / 60) for r in rs]
             print(f"{w:8}{s:8}{reached:22}{middle([r['time'] for r in rs]):6.0f}{sum(r['won'] for r in rs):5}/{len(rs)}"
                   f"{middle([r['kills'] for r in rs]):7.0f}{middle([r['level'] for r in rs]):6.0f}"
                   f"{middle([r['damage_taken'] / m for r, m in zip(rs, minutes)]):12.0f}{middle([r['parries'] for r in rs]):8.0f}"
-                  f"{middle([r['rages'] for r in rs]):5.0f}{middle([r['gifts'] for r in rs]):7.0f}  " + " ".join(r["cause"] for r in rs))
+                  f"{middle([r['rages'] for r in rs]):5.0f}{middle([r.get('ults', 0) for r in rs]):5.0f}{middle([r.get('tornados', 0) for r in rs]):5.0f}{middle([r['gifts'] for r in rs]):7.0f}  " + " ".join(r["cause"] for r in rs))
     good = [r for _, r, _ in results if r]
     print("\nDauer pro Welle (Sekunden, Mitte aller Runs) / Leben beim Start / Gegner übrig / Level")
     for n in [str(i) for i in range(1, 9)] + ["riese"]:

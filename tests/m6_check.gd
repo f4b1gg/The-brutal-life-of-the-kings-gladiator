@@ -22,9 +22,11 @@ const TRANSFORMS := {
 	"sword_leap": "schwert", "sword_whirl": "schwert", "sword_vortex": "schwert", "sword_bloodtrail": "schwert",
 	"shield_ricochet": "schild", "shield_bulldozer": "schild", "shield_aftershock": "schild", "shield_shockwave": "schild",
 	"hammer_fissure": "hammer", "hammer_gravity": "hammer", "hammer_storm": "hammer", "hammer_tremor": "hammer",
+	"sword_crescent": "schwert", "sword_echo": "schwert", "sword_rush": "schwert", "shield_burst": "schild", "shield_twin": "schild",
 }
 ## Verhaltens-Karten für jede Waffe und ihre Höchststufe.
-const FOR_ALL := {"blood_frenzy": 3, "counter_art": 1, "retribution": 2, "crowd_favorite": 3}
+const FOR_ALL := {"blood_frenzy": 3, "counter_art": 1, "retribution": 2, "crowd_favorite": 3,
+	"tornado_fire": 1, "tornado_burst": 1, "corpse_blast": 3, "jupiter": 3, "blood_harvest": 3}
 
 var _main: Node
 var _manager: EnemyManager
@@ -89,7 +91,7 @@ func _check_cards() -> void:
 			wrong.append(id)
 		elif card["category"] != "verhalten" or int(card["max_level"]) != 1:
 			wrong.append(id + " (verhalten, Stufe 1)")
-	check("%d Verwandlungs-Karten (4 pro Waffe) mit passender Waffe, nur Stufe 1" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
+	check("%d Verwandlungs-Karten mit passender Waffe, nur Stufe 1" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
 	var wrong_all := PackedStringArray()
 	for id: String in FOR_ALL:
 		var card := _cards.get_card(id)
@@ -428,9 +430,9 @@ func _check_counter_art() -> void:
 		await _click()
 		await wait(0.9)
 		if with_card:
-			check("Mit Karte läuft die goldene Welle rundherum: auch der hinten stirbt", _hp_of(front) < 0.0 and _hp_of(behind) < 0.0, "%.0f / %.0f" % [_hp_of(front), _hp_of(behind)])
+			check("Mit Karte läuft die goldene Welle rundherum: Sie trifft auch den hinten", is_equal_approx(_hp_of(front), 100.0 - wave) and is_equal_approx(_hp_of(behind), 100.0 - wave), "%.0f / %.0f" % [_hp_of(front), _hp_of(behind)])
 		else:
-			check("Ohne Karte: Ziel und Gegner dahinter tot (Welle %.0f Schaden), im Rücken bleibt er heil" % wave, _hp_of(stabbed) < 0.0 and _hp_of(front) < 0.0 and is_equal_approx(_hp_of(behind), 100.0), "%.0f / %.0f / %.0f" % [_hp_of(stabbed), _hp_of(front), _hp_of(behind)])
+			check("Ohne Karte: Ziel und Gegner dahinter getroffen (Welle %.0f Schaden), im Rücken bleibt er heil" % wave, _hp_of(stabbed) < 50.0 and is_equal_approx(_hp_of(front), 100.0 - wave) and is_equal_approx(_hp_of(behind), 100.0), "%.0f / %.0f / %.0f" % [_hp_of(stabbed), _hp_of(front), _hp_of(behind)])
 
 
 func _check_retribution() -> void:

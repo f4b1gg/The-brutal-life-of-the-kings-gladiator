@@ -12,6 +12,8 @@ var scars: Array = [] # [{"type", "run", "wave", "date"}]
 var runs := 0
 var wins := 0
 var best := {"wave": 0, "kills": 0, "streak": 0}
+## Bestwerte des Endlos-Modus (Sekunden und Kills).
+var endless := {"time": 0, "kills": 0}
 var hints: Array = [] # Namen der Hinweise, die der Spieler schon ausgeführt hat
 ## Für Tests: Narben wirken trotz Settings.autotest.
 var force := false
@@ -63,7 +65,15 @@ func add_scar(type: String, wave: int) -> bool:
 
 
 ## Ein Run ist zu Ende. Gibt die Namen der neuen Bestwerte zurück ("wave", "kills", "streak").
+## Endlos-Läufe haben eigene Bestwerte ("time", "kills") und zählen nicht als Run der Geschichte.
 func finish_run(result: Dictionary) -> Array[String]:
+	if result.get("mode", "arena") == "endless":
+		var better: Array[String] = []
+		for key: String in endless:
+			if int(result[key]) > int(endless[key]):
+				endless[key] = int(result[key])
+				better.append(key)
+		return better
 	runs += 1
 	if result.get("won", false):
 		wins += 1
@@ -97,7 +107,7 @@ func save() -> void:
 		return
 	var file := FileAccess.open(_path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"scars": scars, "runs": runs, "wins": wins, "best": best, "hints": hints}, "\t"))
+		file.store_string(JSON.stringify({"scars": scars, "runs": runs, "wins": wins, "best": best, "endless": endless, "hints": hints}, "\t"))
 
 
 ## Alles vergessen (Knopf in den Narben).
@@ -111,6 +121,7 @@ func _clear() -> void:
 	runs = 0
 	wins = 0
 	best = {"wave": 0, "kills": 0, "streak": 0}
+	endless = {"time": 0, "kills": 0}
 	hints = []
 
 
@@ -128,4 +139,6 @@ func _load() -> void:
 	wins = int(data.get("wins", 0))
 	for key: String in best:
 		best[key] = int(data.get("best", {}).get(key, 0))
+	for key: String in endless:
+		endless[key] = int(data.get("endless", {}).get(key, 0))
 	hints = data.get("hints", [])

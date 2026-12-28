@@ -40,6 +40,16 @@ var start_phase: String = String(Balance.get_value("phases.game_start"))
 var weapon: String = String(Balance.get_value("weapons.default"))
 ## Aktuelle Welle im Run (setzt der WaveSpawner, 0 = noch keine).
 var run_wave := 0
+## "arena" (Wellen und Riese) oder "endless" (EndlessMode, Knopf im Hauptmenü).
+var mode := "arena"
+## Setzt der Endlos-Modus: Gegner-Schaden, Anspruch des Publikums, zusätzliche gleichzeitige Angreifer.
+var endless_damage := 1.0
+var endless_demand := 1.0
+var extra_tokens := 0
+## So viel mehr halten die Gegner aus (Endlos-Modus, später Stufen). 1 = normal.
+var toughness := 1.0
+## So viel schneller laufen sie (Endlos-Modus).
+var enemy_speed := 1.0
 
 
 func _ready() -> void:
@@ -56,6 +66,10 @@ func use_defaults() -> void:
 	start_phase = phase
 	weapon = String(Balance.get_value("weapons.default"))
 	run_wave = 0
+	mode = "arena"
+	extra_tokens = 0
+	toughness = 1.0
+	enemy_speed = 1.0
 	extras = false
 	shake = 1.0
 	changed.emit()
@@ -70,6 +84,7 @@ func set_phase(value: String) -> void:
 	if not get_phases().has(value):
 		push_error("Unbekannte Spielphase: " + value)
 		return
+	mode = "arena"
 	phase = value
 	start_phase = value
 	phase_changed.emit()
@@ -91,6 +106,8 @@ func set_run_wave(number: int) -> void:
 ## Schaden der Gegner als Faktor: steigt von Welle zu Welle (waves.enemy_damage_by_wave,
 ## die letzte Zahl gilt für alle weiteren Wellen, vor der ersten Welle die erste).
 func enemy_damage_factor() -> float:
+	if mode == "endless":
+		return endless_damage
 	var factors: Array = Balance.get_array("waves.enemy_damage_by_wave")
 	return float(factors[clampi(run_wave - 1, 0, factors.size() - 1)])
 

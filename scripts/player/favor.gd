@@ -95,6 +95,8 @@ func add(amount: float) -> void:
 
 ## So anspruchsvoll ist das Publikum gerade: Mit jeder Welle braucht es mehr Blut für denselben Jubel.
 func demand() -> float:
+	if Settings.mode == "endless":
+		return Settings.endless_demand
 	var steps := Balance.get_array("favor.demand_by_wave")
 	return maxf(0.1, float(steps[clampi(Settings.run_wave - 1, 0, steps.size() - 1)]))
 

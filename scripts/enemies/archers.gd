@@ -78,6 +78,33 @@ func threats(player_pos: Vector2) -> Array[Dictionary]:
 	return result
 
 
+## Leertaste gedrückt: Jeder Pfeil, der auf den Spieler zufliegt und nah genug ist, fliegt sofort zurück.
+func parry_near(player_pos: Vector2) -> int:
+	var count := 0
+	for k in _arrows.size():
+		var arrow := _arrows[k]
+		if arrow["back"] or arrow["stuck"] >= 0.0 or arrow.has("missed"):
+			continue
+		var offset: Vector2 = player_pos - arrow["pos"]
+		if arrow["late"] < 0.0 and (offset.length() > Balance.get_float("parry.arrow_reach") or offset.dot(arrow["dir"]) <= 0.0 or absf(offset.cross(arrow["dir"])) > 1.6):
+			continue
+		if _m.defender.try_parry(arrow["pos"]):
+			_reflect(k, player_pos)
+			count += 1
+	return count
+
+
+## Zeit bis zum letzten Pfeil, der den Spieler noch treffen will (auch einer, der gerade golden gespannt ist).
+func incoming_time(player_pos: Vector2) -> float:
+	var longest := 0.0
+	for threat in threats(player_pos):
+		longest = maxf(longest, threat["time_left"])
+	for i in _m._positions.size():
+		if _m._attack_states[i] == EnemyManager.AttackState.AIMING and _m._flashing[i] == 1:
+			longest = maxf(longest, _m._attack_timers[i] + _m._positions[i].distance_to(player_pos) / _v("arrow_speed"))
+	return longest
+
+
 func update(delta: float, player_pos: Vector2, player_velocity: Vector2) -> void:
 	_gap_left = maxf(0.0, _gap_left - delta)
 	_update_arrows(delta, player_pos)
@@ -100,7 +127,9 @@ func update(delta: float, player_pos: Vector2, player_velocity: Vector2) -> void
 					_m._velocities[i] = Vector2.ZERO
 			EnemyManager.AttackState.AIMING:
 				_m._attack_timers[i] -= delta
-				_m._set_flash(i, _m._attack_timers[i] <= _v("flash_time"))
+				if _m._attack_timers[i] <= _v("flash_time") and _m._flashing[i] == 0:
+					_m._set_flash(i, true)
+					_m.archer_ready.emit(Vector3(_m._positions[i].x, 0.0, _m._positions[i].y)) # Ausrufezeichen und Ton
 				if _m._attack_timers[i] <= 0.0:
 					_shoot(i, player_pos, player_velocity)
 

@@ -28,6 +28,7 @@ func setup(player: Player, enemies: EnemyManager) -> void:
 	player.sword.countered.connect(_on_countered)
 	enemies.attack_parried.connect(func(_pos: Vector3) -> void: glow(Color(1.0, 0.76, 0.3), 1.0))
 	enemies.arrow_reflected.connect(func(_pos: Vector3) -> void: shout(Texts.t("callout_reflect"), Color("#ffd36b"), 0.8, 40))
+	enemies.boss_event.connect(_on_boss_event)
 	player.rage.started.connect(func() -> void: glow(Color(1.0, 0.2, 0.1), 1.3))
 
 
@@ -60,11 +61,25 @@ func _on_acted(kind: String) -> void:
 	match kind:
 		"dash", "leap":
 			_speed = 1.0
+		"tornado":
+			_speed = 0.5
 		"counter_hit":
 			_speed = 0.8
 			glow(Color(1.0, 0.72, 0.25), 1.2)
 		"skyfall":
 			glow(Color(0.75, 0.65, 1.0), 1.3)
+
+
+func _on_boss_event(kind: String, _pos: Vector3) -> void:
+	match kind:
+		"break":
+			shout(Texts.t("callout_break"), Color("#ffd36b"), 1.6, 64)
+			glow(Color(1.0, 0.76, 0.3), 1.4)
+		"execute":
+			shout(Texts.t("callout_execute"), Color("#ff5a3a"), 1.4, 72)
+			glow(Color(1.0, 0.3, 0.1), 1.4)
+		"rock_back":
+			shout(Texts.t("callout_rock_back"), Color("#ffd36b"), 0.9, 42)
 
 
 func _on_countered(kills: int) -> void:

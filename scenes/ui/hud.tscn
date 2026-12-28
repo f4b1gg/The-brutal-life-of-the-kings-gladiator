@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://scripts/ui/hints.gd" id="17_hints"]
 [ext_resource type="Script" path="res://scripts/ui/impact_overlay.gd" id="18_impact"]
 
+[ext_resource type="Script" path="res://scripts/ui/ability_bar.gd" id="19_abilities"]
+
 [node name="HUD" type="CanvasLayer"]
 
 [node name="ImpactOverlay" type="Control" parent="."]
@@ -157,6 +159,15 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("10_favor")
+
+[node name="AbilityBar" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("19_abilities")
 
 [node name="DebugStats" type="Label" parent="."]
 offset_left = 16.0

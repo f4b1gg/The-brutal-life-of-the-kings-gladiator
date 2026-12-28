@@ -166,10 +166,15 @@ func _check_wave_flow() -> void:
 	press.action = "debug_skip_wave"
 	press.pressed = true
 	Input.parse_input_event(press)
+	# Tasten kommen mit dem nächsten Bild an. Unter Last laufen mehrere Physik-Takte pro Bild.
+	for k in 5:
+		await get_tree().process_frame
 	await _frames_physics(2)
 	var release := InputEventAction.new()
 	release.action = "debug_skip_wave"
 	Input.parse_input_event(release)
+	for k in 2:
+		await get_tree().process_frame
 	check("F1: Welle 4 -> Welle 5", _waves.wave == 5, "Welle %d" % _waves.wave)
 
 	# Gunst: Schonzeit in jeder neuen Welle.
@@ -258,7 +263,8 @@ func _check_shield() -> void:
 	await _click()
 	await wait(0.35)
 	var counter := Balance.get_float("sword.counter.damage")
-	check("Parade + Konter (%.0f Schaden) tötet auch den Schildträger von vorne" % counter, _index(id) < 0)
+	var left := -1.0 if _index(id) < 0 else _manager.get_healths()[_index(id)]
+	check("Parade + Konter (%.0f Schaden): voller Schaden auch von vorne durch den Schild" % counter, is_equal_approx(maxf(0.0, left), maxf(0.0, Balance.get_float("enemies.shield.hp") - counter)), "%.0f HP" % left)
 
 	# Halber Rückstoß.
 	await _reset_scene()
@@ -318,7 +324,7 @@ func _check_spear_distance() -> void:
 	_rig.set_yaw(_rig.get_yaw() + PI) # wieder wegdrehen, bevor er losstürmt
 	await wait(Balance.get_float("enemies.spear.charge.windup") + 0.1)
 	var state_after: int = _manager.get_spear_info(_index(id))["state"]
-	check("Weggedreht: er bricht ab statt von hinten zu stürmen", state_after != EnemyManager.AttackState.CHARGING)
+	check("Weggedreht: Wer den Speer gesenkt hat, stürmt trotzdem (Fabi 2026-12-28, er trifft immer)", state_after == EnemyManager.AttackState.CHARGING)
 
 
 func _check_spear_charge() -> void:
@@ -390,20 +396,20 @@ func _check_spear_charge() -> void:
 	var passed := _manager.get_positions()[_index(id)].distance_to(dodge_spot)
 	check("Rechtsklick-Dash zur Seite im Ansturm: er verliert sein Ziel, kein Treffer", _manager.charges_dodged == dodged_before + 1 and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
 	check("Er stürmt zur alten Stelle und höchstens %.0f m weiter" % overrun, absf(passed - overrun) < 1.0, "%.2f m hinter der Stelle" % passed)
-	var recover_start := Time.get_ticks_msec()
+	var recover_start := Engine.get_physics_frames()
 	await _wait_spear_state(id, EnemyManager.AttackState.IDLE, 3.0)
-	var recover := (Time.get_ticks_msec() - recover_start) / 1000.0
+	var recover := (Engine.get_physics_frames() - recover_start) * TICK # Spielzeit, nicht die echte Uhr
 	check("Danach %.1f s Erholung (Zeit für den Linksklick)" % Balance.get_float("enemies.spear.charge.miss_recover"), absf(recover - Balance.get_float("enemies.spear.charge.miss_recover")) < 0.1, "%.2f s" % recover)
 
-	# Schon beim Speer-Senken ausweichen zählt auch (sonst wäre ein schneller Rechtsklick wertlos).
+	# Zu früh ausweichen hilft nicht (Fabi 2026-12-28): Er zielt erst beim Losstürmen, und nur wer
+	# während des Ansturms wegdasht oder pariert, entkommt.
 	await _reset_scene()
 	id = _spawn_polar(10.0, 0.0, EnemyManager.Type.SPEAR)
 	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_WINDUP, 3.0)
 	await wait(0.2)
 	dodged_before = _manager.charges_dodged
 	await _dash_sideways(id, true)
-	await _wait_spear_state(id, EnemyManager.AttackState.CHARGE_RECOVER, 3.0)
-	check("Rechtsklick schon beim Speer-Senken: kein Treffer", _manager.charges_dodged == dodged_before + 1 and is_equal_approx(_health.current, _health.maximum), "HP %.0f" % _health.current)
+	check("Rechtsklick schon beim Speer-Senken: zu früh, er trifft trotzdem", await _wait_player_hit(3.0) and _manager.charges_dodged == dodged_before, "HP %.0f" % _health.current)
 
 	# Ohne Rechtsklick hilft auch ein anderer Schritt nicht: Hüpfer zur Seite in letzter Sekunde.
 	await _reset_scene()

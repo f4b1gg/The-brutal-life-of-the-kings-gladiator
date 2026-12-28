@@ -269,6 +269,61 @@ def arrow_hit(k):
     return finish(mix((unit(thud), 1, 0), (unit(wood), 0.6, 0), (shiver, 0.3, 0.01)), 0.85, 1.4)
 
 
+def ping(freq, sec=0.12, decay=0.035):
+    """Heller, kurzer Glockenton (Alarm)."""
+    x = t(sec)
+    tone = np.sin(2 * np.pi * freq * x) + 0.45 * np.sin(2 * np.pi * freq * 2.01 * x) + 0.22 * np.sin(2 * np.pi * freq * 3.02 * x)
+    return tone * np.minimum(1, x / 0.0015) * np.exp(-x / decay)
+
+
+def arrow_alarm(k):
+    """Ein Bogenschütze zielt: Pieptöne, die immer schneller und höher werden (wie ein Raketen-Alarm)."""
+    parts = []
+    start, gap = 0.0, 0.17
+    for i in range(11):
+        parts.append((ping(1050 + 62 * i), 0.55 + 0.045 * i, start))
+        start += gap
+        gap = max(0.05, gap * 0.8)
+    return finish(mix(*parts), 0.85, 1.4)
+
+
+def spear_alarm(k):
+    """Ein Speerkämpfer stürmt los: Kriegsschrei, dazu Schritte, die schneller werden."""
+    cry = voice(0.85, [150, 215, 250, 235], "a", 0.75, 0.2, 1.12) * np.interp(t(0.85), [0, 0.06, 0.6, 0.85], [0, 1, 0.9, 0])
+    parts = [(unit(cry), 0.85, 0), (unit(brass(0.7, 196.0, 1, 0.05)), 0.3, 0)]
+    start, gap = 0.05, 0.15
+    for i in range(7):
+        parts.append((thump(0.16, 170, 60, 0.015, 0.04), 0.7 + 0.05 * i, start))
+        start += gap
+        gap *= 0.86
+    return finish(mix(*parts), 0.9, 1.6)
+
+
+def tornado(k):
+    """Wirbelsturm: Rauschen, das im Kreis läuft, mit tiefem Grollen."""
+    d = 2.9
+    x = t(d)
+    spin = 0.62 + 0.38 * np.sin(2 * np.pi * np.cumsum(np.interp(x, [0, 0.5, d], [2.0, 5.5, 6.5])) / RATE)
+    wind = unit(sweep_noise(d, [260, 700, 950, 900, 500, 200], 420)) * spin
+    howl = unit(sweep_noise(d, [500, 1250, 1700, 1500, 700], 130)) * (1.3 - spin)
+    low = unit(band(noise(d), 35, 140))
+    shape = np.interp(x, [0, 0.25, d - 0.6, d], [0, 1, 0.9, 0])
+    return finish(mix((wind * shape, 1.0, 0), (howl * shape, 0.35, 0), (low * shape, 0.6, 0)), 0.85, 1.3)
+
+
+def stance_break(k):
+    """Die Haltung des Riesen bricht: Stein und Eisen bersten, dann fällt er auf die Knie."""
+    crack = band(noise(0.3), 700, 8000) * env(0.3, 0.0008, 0.04)
+    ring = metal(1.8, 620, 18, 0.5, 0.95)
+    boom = thump(1.4, 140, 30, 0.06, 0.35)
+    return finish(room(mix((unit(crack), 0.9, 0), (unit(ring), 0.55, 0), (unit(boom), 1, 0.02), (thump(1.0, 100, 34, 0.05, 0.25), 0.9, 0.5)), 1.0, 0.25, 80, 4000), 0.97, 1.9)
+
+
+def ready(k):
+    """Eine Fähigkeit ist wieder bereit."""
+    return finish(room(mix((pluck(587.3, 0.5, 0.8), 0.6, 0), (pluck(880, 0.6, 0.8), 0.7, 0.07)), 0.4, 0.2), 0.5)
+
+
 def body_fall(k):
     sand = band(noise(0.3), 500, 4000) * env(0.3, 0.004, 0.05)
     return finish(mix((thump(0.3, 130 - 10 * k, 50, 0.02, 0.06), 1, 0), (unit(sand), 0.5, 0.005)), 0.8, 1.3)
@@ -713,6 +768,7 @@ ALL = {
     "giant_roar": (giant_roar, 2), "giant_grunt": (giant_grunt, 3), "giant_swing": (giant_swing, 1), "giant_fall": (giant_fall, 1),
     "rock_hit": (rock_hit, 1), "spell": (spell, 1), "curse": (curse, 1), "orb": (orb, 1), "level_up": (level_up, 1),
     "card_hover": (card_hover, 1), "card_pick": (card_pick, 1), "click": (click, 1), "gift": (gift, 2), "combo": (combo, 5),
+    "arrow_alarm": (arrow_alarm, 1), "spear_alarm": (spear_alarm, 1), "tornado": (tornado, 1), "stance_break": (stance_break, 1), "ready": (ready, 1),
     "low_favor": (low_favor, 1), "music_calm": (music_calm, 1), "music_battle": (music_battle, 1), "music_boss": (music_boss, 1),
 }
 

@@ -13,6 +13,11 @@
     "max_hp": 100.0
   },
 
+  "tornado": {
+    "_hinweis": "Tornado (Fabi 2026-12-28, zweiter Playtest: 'eine Art Pull-Effekt'), Taste F, alle Waffen. Fliegt mit travel_speed zum Fadenkreuz (höchstens range Meter), zieht time Sekunden lang alle im Umkreis radius mit pull_speed zur Mitte, dreht sie mit turn_speed (Meter pro Sekunde) und hebt sie im Kern (core) bis lift_height Meter hoch. Danach sind sie noch hold Sekunden betäubt. Alle tick Sekunden tick_damage. boss_stance = so viel Haltung verliert der Riese.",
+    "range": 13.0, "travel_speed": 24.0, "time": 2.2, "radius": 8.0, "core": 1.7, "pull_speed": 9.0, "turn_speed": 7.5, "lift_height": 2.6, "hold": 0.9,
+    "tick": 0.4, "tick_damage": 4.0, "cooldown": 13.0, "boss_stance": 8.0
+  },
   "cooldowns": {
     "_hinweis": "Abklingzeiten statt Ausdauer (Fabi 2026-12-09, vierte Runde): Der Linksklick hat keine Abklingzeit (ihn bremst nur seine eigene Dauer), Rechtsklick und Ulti (Taste Q) schon. Die Zeiten stehen pro Waffe unter <waffe>.<rmb>.cooldown und <waffe>.ult.cooldown. input_buffer: Ein Klick (oder Q), der so viele Sekunden zu früh kommt (Abklingzeit noch nicht ganz um, Schlag läuft noch, Waffe fliegt noch), wird gemerkt und dann ausgeführt. Die Karte Cooldown Reduction kürzt alle Abklingzeiten.",
     "input_buffer": 0.4
@@ -22,12 +27,16 @@
     "_hinweis": "KONZEPT §3 Zweihandschwert. hit_time = Sekunden nach dem Auslösen, bis der Schlag trifft. Seit Fabi 2026-12-09, vierte Runde: kein Tap, kein Aufladen, keine Ausdauer. LMB = Cleave mit voller Kraft sofort beim Klicken (halten = Dauerangriff, alle interval Sekunden ein Schlag), RMB = Stoß-Dash mit Abklingzeit, Q = Ulti Klingensturm.",
     "counter": {
       "_hinweis": "LMB im Konterfenster nach einer Parade, gilt für alle Waffen. Seit 2026-12-28 (Fabi: extrem stark und Flächenschaden auf die hinteren Gegner, damit sich die Parade lohnt): ein gewaltiger Hieb auf den nächsten Betäubten vorne (damage, mit Ausfallschritt bis lunge_max Meter) und dazu die goldene Welle (wave), die mit speed m/s bis range Meter durch alle dahinter läuft. Während des ganzen Konters unverwundbar.",
-      "damage": 300.0, "reach": 4.0, "arc_deg": 160.0, "duration": 0.5, "hit_time": 0.14, "knockback": 4.0, "lunge_max": 2.0, "lunge_speed": 18.0,
-      "wave": { "arc_deg": 120.0, "range": 9.0, "speed": 26.0, "damage": 120.0, "knockback": 3.5, "stun": 1.2 }
+      "_staerke": "Fabi 2026-12-28 (zweiter Playtest): Der Konter war zu stark (ein Schlag, zehn Tote). Jetzt sterben nur schwache Gegner sofort (Magier, Schützen, Speere). Ein Rekrut hat 100 HP und fällt beim zweiten Konter. Mit der Karte Riposte (counter_damage) wächst der Schaden, ab Stufe 3 reicht wieder einer.",
+      "damage": 80.0, "reach": 4.0, "arc_deg": 160.0, "duration": 0.5, "hit_time": 0.14, "knockback": 4.0, "lunge_max": 2.0, "lunge_speed": 18.0,
+      "wave": { "arc_deg": 120.0, "range": 9.0, "speed": 26.0, "damage": 55.0, "knockback": 2.6, "stun": 1.2 }
     },
     "_serie": "Dreier-Serie von Schwert und Hammer: Wer innerhalb von combo_reset Sekunden (ab dem letzten Schlag) wieder zuschlägt, kommt zum dritten, stärkeren Schlag.",
+    "_schwung": "Fabi 2026-12-28 (alle Waffen auf Hammer-Niveau): Jeder Treffer ohne Pause macht den nächsten Schlag um per_hit schneller (höchstens max Mal), und der dritte Schwung der Serie schickt eine Sichelwelle nach vorne (crescent, damage_factor vom Linksklick-Schaden).",
+    "momentum": { "per_hit": 0.05, "max": 8 },
+    "crescent": { "arc_deg": 80.0, "range": 9.0, "speed": 26.0, "damage_factor": 1.0, "knockback": 1.0, "stun": 0.25, "color": "#cfe4ff" },
     "combo_reset": 1.3,
-    "cleave": { "_hinweis": "LMB: trifft alle im Bogen arc_deg vorne bis radius Meter (Karte Cleave Radius +). Karte Attack Speed macht interval kürzer. Jeder dritte Schlag ist der Abschluss: Schaden mal finisher_damage, finisher_radius Meter weiter.", "damage": 25.0, "radius": 4.0, "arc_deg": 150.0, "interval": 0.55, "hit_time": 0.11, "knockback": 1.5, "finisher_damage": 1.5, "finisher_radius": 0.7 },
+    "cleave": { "_hinweis": "LMB: trifft alle im Bogen arc_deg vorne bis radius Meter (Karte Cleave Radius +). Karte Attack Speed macht interval kürzer. Jeder dritte Schlag ist der Abschluss: Schaden mal finisher_damage, finisher_radius Meter weiter.", "_drei": "Fabi 2026-12-28: Schwert auf Hammer-Niveau. 30 + 30 + 45 = 105: Eine volle Serie aus drei Schwüngen fällt einen Rekruten (100 HP).", "damage": 30.0, "radius": 4.0, "arc_deg": 150.0, "interval": 0.55, "hit_time": 0.11, "knockback": 1.5, "_blutdurst": "Das Schwert kämpft am nächsten dran. Dafür heilt der dritte Schwung finisher_heal HP pro getroffenem Gegner, höchstens finisher_heal_max.", "finisher_heal": 1.0, "finisher_heal_max": 4.0, "finisher_damage": 1.5, "finisher_radius": 0.7 },
     "thrust": {
       "_hinweis": "RMB = Stoß-Dash durch die Menge (Fabi 2026-12-09, vierte Runde: das Schwert bleibt eine Flächenwaffe, vorher Verwandlungs-Karte Piercing Thrust). Geht sofort beim Drücken los, fliegt distance Meter mit speed m/s und trifft jeden Gegner auf der Bahn einmal (damage, schiebt ihn side_push Meter zur Seite, sonst schiebt man ihn vor sich her). Danach cooldown Sekunden Abklingzeit (Karte Thrust Cooldown −20 % pro Stufe, auf Höchststufe 0: dann ist der Stoß ein Ausweichen ohne Pause). Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
       "distance": 7.0, "speed": 28.0, "damage": 35.0,
@@ -60,12 +69,13 @@
     "_hinweis": "Rundschild (KONZEPT §12 #9): Kontrolle statt Schaden. Seit Fabi 2026-12-09, vierte Runde kein Schildschlag (Tap) und kein Aufladen mehr. LMB = Schildwurf: geht sofort los, fliegt geradeaus bis range (Karte Shield Throw Range +), kehrt zum Spieler zurück (wohin er inzwischen gelaufen ist) und trifft jeden Gegner auf dem Hin- und auf dem Rückweg je einmal. Fabi 2026-12-09, vierte Runde: fliegt und kommt viel schneller zurück als vorher (speed 20 → 40), dafür weniger Schaden pro Treffer. Solange der Schild fliegt: keine Parade, kein Ansturm. RMB = Schildansturm mit Abklingzeit: Dash, hält nicht an, schiebt jeden Gegner auf dem Weg beiseite und betäubt ihn stun Sekunden. Q = Ulti Schildbeben. Parade mit Schild: Parierfenster ×parry_window_factor.",
     "parry_window_factor": 1.4,
     "throw": {
-      "damage": 14.0, "range": 12.0,
-      "speed": 40.0, "return_speed": 45.0, "width": 0.55, "height": 1.3, "knockback": 0.8,
+      "_platzen": "Fabi 2026-12-28: Jeder dritte Wurf (Karte Shatterpoint: jeder) platzt am weitesten Punkt in einen Schockring: burst_radius Meter, burst_damage vom Wurf-Schaden, burst_stun Sekunden betäubt.",
+      "damage": 20.0, "range": 12.0,
+      "speed": 40.0, "return_speed": 45.0, "width": 0.8, "burst_radius": 3.2, "burst_damage": 1.2, "burst_push": 1.2, "burst_stun": 0.6, "height": 1.3, "knockback": 0.8,
       "catch_distance": 1.0, "max_flight": 2.0, "duration": 0.2, "release_time": 0.07
     },
     "charge": {
-      "distance": 10.0, "speed": 24.0, "damage": 12.0, "stun": 1.5,
+      "distance": 10.0, "speed": 24.0, "damage": 22.0, "stun": 1.5,
       "hit_reach": 0.5, "arc_deg": 160.0, "knockback": 2.2, "cooldown": 3.0, "recover_time": 0.2
     },
     "ult": {
@@ -92,6 +102,14 @@
   "transforms": {
     "_alle": "Karten für alle Waffen (Fabi 2026-12-24, FRAGEN F-013), Wert pro Stufe in upgrades.csv. blood_frenzy (Blutrausch): Jeder Kill im Rage verlängert ihn, höchstens max_extra Sekunden pro Rage. counter_art (Konterkunst): Die goldene Welle des Konters läuft in alle Richtungen statt nur nach vorne. retribution (Vergeltung, RMB-Abklingzeit pro abgewehrtem Schlag) und crowd_favorite (Liebling der Massen, Gunst) brauchen hier keine Zahlen.",
     "blood_frenzy": { "max_extra": 6.0 },
+    "_neu": "Karten vom 2026-12-28 (Fabi: AOE, Massen, jede Karte soll sich lohnen). Für alle Waffen: tornado_fire (Schaden pro Tick statt tornado.tick_damage), tornado_burst (platzt am Ende), corpse_blast (Leichen platzen mit der Chance aus upgrades.csv), jupiter (alle kills Kills ein Blitz, pro Stufe weniger). Schwert: sword_echo (zweiter Treffer nach delay Sekunden), sword_rush (Stoß tötet kills Gegner: sofort wieder bereit). Schild: shield_twin (zwei Geisterschilde im Winkel angle_deg).",
+    "tornado_fire": { "damage": 15.0 },
+    "tornado_burst": { "radius": 5.0, "damage": 70.0, "stun": 0.8 },
+    "corpse_blast": { "radius": 2.6, "damage": 35.0, "knockback": 1.0 },
+    "jupiter": { "kills": 11, "range": 14.0, "radius": 2.4, "damage": 90.0 },
+    "sword_echo": { "delay": 0.16, "damage_factor": 0.5 },
+    "sword_rush": { "kills": 3 },
+    "shield_twin": { "angle_deg": 17.0, "damage_factor": 0.7, "stun": 0.2 },
     "_rechtsklick": "Je eine RMB-Karte pro Waffe (Fabi 2026-12-24, FRAGEN F-014). sword_bloodtrail (Blutspur): Der Stoß-Dash hinterlässt eine Spur (Halbbreite width) auf seinem Weg, sie bleibt duration Sekunden. Wer darauf steht, bekommt alle tick Sekunden damage Schaden (mal Karte Thrust Damage), auch wenn mehrere Spuren übereinander liegen nur einmal; in den letzten fade_time Sekunden verblasst sie. shield_shockwave (Schockwelle): Am Ende des Schildansturms fliegen alle im Umkreis radius push Meter weg und sind stun Sekunden betäubt, kein Schaden. knife_strangle (Würgekette): Überlebt das Ziel den Kettenzug, ist es duration Sekunden gefesselt (betäubt), zwei Kettenringe in ring_height Metern Höhe zeigen es.",
     "sword_bloodtrail": { "duration": 2.0, "tick": 0.5, "damage": 15.0, "width": 0.7, "fade_time": 0.6 },
     "shield_shockwave": { "radius": 4.0, "push": 2.5, "stun": 1.0 },
@@ -120,13 +138,16 @@
     "_zeiten": "first_attack_delay: Wartezeit nach dem Herankommen (Fabi: erster Treffer früh). windup: Ausholen bis zum Treffer. recover: nach dem Schlag, bis er wieder ausholen darf (windup + recover = 0,55 s Takt). Fabi 2026-12-10: Gegner greifen schneller an, machen dafür viel weniger Schaden pro Treffer (vorher windup 0,45 und recover 0,35 = 0,8 s). Der Schaden soll über die Masse kommen, damit man den Rage zeitlich nutzen kann, statt von 25 % auf 0 in einem Schlag zu fallen.",
     "first_attack_delay": 0.0,
     "_lesbar": "Fabi 2026-12-28 (Parade muss sich gut anfühlen): Ausholen 0,4 → 0,55 s und das goldene Blitzen 0,3 → 0,42 s. Wer beim Aufblitzen drückt, pariert immer (parry.window ist länger als warn_time).",
-    "windup": 0.55,
+    "_reinrennen": "Fabi 2026-12-28 (zweiter Playtest): ein kleines Stück schneller, und man soll in die Gegner hineinrennen und sofort parieren können. Läuft der Spieler auf einen Gegner zu, holt der schon früher aus: approach_time Sekunden Weg im Voraus (höchstens approach_max m/s gezählt). Er leuchtet dann, wenn man ankommt.",
+    "windup": 0.48,
     "warn_time": 0.42,
-    "recover": 0.15,
+    "recover": 0.12,
+    "approach_time": 0.36,
+    "approach_max": 8.0,
     "outside_view_extra": 0.3,
     "view_margin_deg": 4.0,
     "_salve": "Salve oder Lücke (Fabi 2026-12-03: man pariert einen und wird vom nächsten getroffen). Zwei Schläge kommen entweder im selben Takt an (eine Parade wehrt beide ab, Horden-Regel) oder mindestens strike_gap Sekunden auseinander (Zeit für eine zweite Parade). Wer sonst dazwischen träfe, holt etwas länger aus.",
-    "strike_gap": 0.4,
+    "strike_gap": 0.36,
     "_salve_groesse": "Fabi 2026-12-10: Höchstens max_salvo Schläge kommen im selben Moment an, weitere reihen sich mit strike_gap Abstand dahinter ein. Viele kleine Treffer auf einmal wären sonst wieder ein großes Stück der HP-Leiste (man konnte den Rage nicht mehr rechtzeitig zünden).",
     "max_salvo": 2
   },
@@ -197,7 +218,12 @@
 
   "parry": {
     "_hinweis": "Parade und Konter (KONZEPT §3), seit 2026-12-28 (Fabi: \"das Zeitfenster ist komplett tot, das muss perfekt funktionieren\") sehr großzügig: Leertaste öffnet window Sekunden lang das Parierfenster, jeder goldene Schlag aus dem Bogen arc_deg (360 = von überall) wird abgewehrt. late_grace: So viele Sekunden nach dem Treffer rettet die Taste noch. Klappt sie, trifft den Gladiator iframes Sekunden lang nichts, und eine Druckwelle betäubt alle im Umkreis pulse_radius pulse_stun Sekunden. Nichts pariert: fail_recover Sekunden kein Angriff und nur fail_move_factor Laufgeschwindigkeit. Kein Cooldown.",
+    "_sofort": "Fabi 2026-12-28 (zweiter Playtest): Sobald ein Gegner golden leuchtet, zählt die Taste sofort, ohne auf den Schlag zu warten (EnemyManager.parry_glowing). glow_margin: so viele Meter weiter als sein Schlag reicht, darf er dabei weg sein. charge_reach: ab dieser Entfernung wird ein stürmender Speer sofort pariert, arrow_reach: ein Pfeil. Sind sie noch weiter weg, bleibt die Parade offen, bis sie da sind (höchstens hold_max Sekunden).",
     "window": 0.5,
+    "glow_margin": 1.3,
+    "charge_reach": 4.5,
+    "arrow_reach": 5.0,
+    "hold_max": 1.1,
     "late_grace": 0.12,
     "arc_deg": 360.0,
     "iframes": 0.6,
@@ -231,7 +257,7 @@
     "move_factor": 1.15,
     "cooldown_rate": 2.0,
     "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger (Schildwurf, Schildansturm und die Flächen-Ultis treffen viele).",
-    "lifesteal": { "cleave": 0.15, "thrust": 0.3, "counter": 0.5, "counter_wave": 0.1, "blood_trail": 0.15, "sword_ult": 0.15, "shield_throw": 0.15, "shield_charge": 0.15, "shield_ult": 0.15, "hammer_smash": 0.15, "hammer_leap": 0.15, "hammer_ult": 0.1 },
+    "lifesteal": { "tornado": 0.1, "cleave": 0.15, "thrust": 0.3, "counter": 0.5, "counter_wave": 0.1, "blood_trail": 0.15, "sword_ult": 0.15, "shield_throw": 0.15, "shield_charge": 0.15, "shield_ult": 0.15, "hammer_smash": 0.15, "hammer_leap": 0.15, "hammer_ult": 0.1 },
     "_schrei": "Beim Ausbruch: Gegner im Umkreis roar_radius fliegen roar_push Meter weg und sind roar_stun Sekunden betäubt. Gibt Luft, um loszulegen.",
     "roar_radius": 4.0,
     "roar_push": 3.0,
@@ -290,7 +316,7 @@
     },
     "spells": {
       "_hinweis": "Anzeigen zu den Magiern: oben in der Mitte, was die Magier gerade tun (nur wenn welche leben), über der Rage-Leiste die aktiven Flüche mit Restzeit. Beim Fluch blitzt der Bildrand lila auf (curse_flash, blendet in curse_flash_time aus), beim Brennen bleibt er schwach (burn_glow).",
-      "mode_font_size": 20, "mode_top_px": 84.0, "curse_font_size": 16, "curse_gap_px": 22.0,
+      "mode_font_size": 20, "mode_top_px": 84.0, "mode_top_boss_px": 150.0, "curse_font_size": 16, "curse_gap_px": 22.0,
       "curse_flash": 0.6, "curse_flash_time": 0.5, "burn_glow": 0.2,
       "text_outline_px": 6, "text_outline_color": "#000000"
     },
@@ -396,7 +422,7 @@
 
   "enemies": {
     "_hp": "Früh zäh (Fabi 2026-12-03): Rekrut 100 HP = 5 Taps oder 5 volle Cleaves, ein Konter tötet. Erst mit mehr Schaden (später Level-ups, jetzt die Test-Phasen Mid/Late) fallen sie schneller, in Late tötet ein voller Cleave. Magier 30: ein voll aufgeladener Stoß tötet. damage = Schaden pro Treffer in Welle 1 (waves.enemy_damage_by_wave multipliziert). Fabi 2026-12-10: Rekrut 4 statt 8 (in Welle 8 6,4, mit Segen fury 9,6, vorher bis 19).",
-    "recruit": { "speed": 3.5, "hp": 100.0, "damage": 4.0 },
+    "recruit": { "speed": 3.8, "hp": 100.0, "damage": 4.0 },
     "_waffe": "Graukasten-Schwert der Rekruten: Schulterpunkt und Länge. Drehung (Grad, + = nach oben) in Ruhe, ausgeholt, beim Zuschlagen und betäubt.",
     "recruit_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 0.75, "thickness": 0.06,
       "rest_deg": -35.0, "raised_deg": 115.0, "strike_deg": 5.0, "stunned_deg": -70.0 },
@@ -411,18 +437,19 @@
     "_speer": "M4 (KONZEPT §3 Speerkämpfer). Bleibt in keep_distance_min bis keep_distance_max Metern stehen. Steht er dabei im Sichtfeld des Spielers, senkt er den Speer (charge.windup, golden) und stürmt los (charge.speed, höchstens charge.distance Meter, läuft durch eigene Leute). Fabi 2026-12-10: Er verfolgt den Spieler, egal wohin der läuft (vorher geradeaus ohne Nachlenken, man konnte einfach zur Seite gehen). Nur ein Rechtsklick (Stoß-Dash, Schildansturm, Hammersprung) ab dem Speer-Senken schüttelt ihn ab: Dann stürmt er zu der Stelle, an der der Spieler beim Ausweichen stand, und noch dodge_overrun Meter weiter. Oder parieren. Der Ansturm-Schaden bleibt hoch (er ist die Strafe fürs Ignorieren). Spieler getroffen: charge.damage, charge.push Meter Rückstoß und danach charge.player_stun Sekunden betäubt (Fabi 2026-12-09: harter Stun, der Ansturm soll pariert werden; nicht laufen, nicht angreifen, nicht parieren). Pariert: parry_stun Sekunden betäubt. Vorbeigelaufen: miss_recover Sekunden Erholung. Danach kämpft er wie ein Rekrut (Stich: damage alle windup + recover = 0,75 s, seit 2026-12-10 5 statt 10 Schaden), nächster Ansturm frühestens nach cooldown. Fabi 2026-12-09 (dritte Runde): Speerkämpfer kommen nacheinander. Es stürmt immer nur einer, der nächste frühestens charge_gap Sekunden nach dem Ende des letzten Ansturms. phalanx_radius 0 = keine Phalanx mehr (vorher 4 m). Phalanx: Speerkämpfer, die beim Start des Ansturms näher als phalanx_radius beieinanderstehen und auch bereit sind, stürmen gemeinsam los. Eine Parade stoppt alle, ein Treffer zählt nur einmal (die anderen laufen ins Leere). HP 50: ein voll aufgeladener Stoß tötet ihn vorher.",
     "spear": { "speed": 3.0, "hp": 50.0, "damage": 5.0, "windup": 0.55, "recover": 0.35,
       "keep_distance_min": 8.0, "keep_distance_max": 12.0,
-      "charge": { "band_margin": 1.0, "first_wait": 1.0, "windup": 0.6, "speed": 13.0, "distance": 30.0, "dodge_overrun": 4.0, "hit_gap": 0.25, "parry_margin": 1.0,
-        "damage": 25.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 5.0,
-        "retry_wait": 0.5, "phalanx_radius": 0.0, "player_stun": 1.0, "charge_gap": 2.0 } },
+      "_ansturm": "Fabi 2026-12-28 (zweiter Playtest): Speerkämpfer müssen immer treffen, außer man pariert oder dasht weg, während er stürmt. Darum viel schneller (speed), größere Trefferfläche (hit_gap), Start aus 5 bis 15 m (band_margin), und wer losgelegt hat, stürmt auch, wenn man wegschaut. Ist der Spieler gerade unverwundbar (Konter, Ulti), prallt er ab und ist bounce_stun Sekunden betäubt, statt durchzulaufen.",
+      "charge": { "band_margin": 3.0, "first_wait": 1.0, "windup": 0.6, "speed": 19.0, "distance": 32.0, "dodge_overrun": 5.0, "hit_gap": 0.75, "parry_margin": 1.0,
+        "damage": 22.0, "push": 2.0, "push_speed": 12.0, "parry_stun": 2.0, "miss_recover": 1.0, "cooldown": 4.5, "bounce_stun": 1.3,
+        "retry_wait": 0.5, "phalanx_radius": 0.0, "player_stun": 0.9, "charge_gap": 1.6 } },
     "_bogen": "Fabi 2026-12-28: Fernkämpfer sollen eine echte Gefahr sein, damit sich Dash und Sprung lohnen. Bogenschütze: steht hinter der Menge (keep_distance), zielt aim_time Sekunden (golden die letzten flash_time), schießt einen Pfeil mit arrow_speed m/s dorthin, wo der Spieler gleich ist (lead: 1 = trifft jeden, der geradeaus läuft). Nur wenn er im Bild steht. Höchstens max_aiming zielen gleichzeitig, shot_gap Sekunden Abstand. Parade: Der Pfeil fliegt mit reflect_speed zurück und macht reflect_damage (tötet den Schützen). Ausweichen mit Rechtsklick geht immer.",
     "archer": { "speed": 3.2, "hp": 45.0, "damage": 8.0, "keep_distance_min": 11.0, "keep_distance_max": 15.0,
-      "first_wait": 1.8, "aim_time": 1.0, "flash_time": 0.4, "cooldown_min": 2.6, "cooldown_max": 3.8, "interrupt_wait": 1.2,
+      "first_wait": 1.8, "aim_time": 1.0, "flash_time": 0.45, "cooldown_min": 2.6, "cooldown_max": 3.8, "interrupt_wait": 1.2,
       "max_aiming": 2, "shot_gap": 0.55, "arrow_speed": 21.0, "lead": 0.8, "hit_radius": 0.6, "parry_margin": 0.5,
       "reflect_speed": 42.0, "reflect_damage": 220.0 },
     "_speer_waffe": "Graukasten-Speer: steht in Ruhe fast senkrecht, wird für den Ansturm gesenkt (charge_deg, leicht nach unten, damit man ihn von vorne sieht).",
     "spear_weapon": { "shoulder": [0.27, 1.28, 0.0], "length": 2.0, "thickness": 0.06,
       "rest_deg": 70.0, "raised_deg": 35.0, "strike_deg": -5.0, "stunned_deg": -60.0, "charge_deg": -12.0 },
-    "pool_size": { "recruit": 170, "mage": 20, "shield": 48, "spear": 36, "archer": 24, "giant": 1 },
+    "pool_size": { "recruit": 330, "mage": 20, "shield": 72, "spear": 36, "archer": 24, "giant": 1 },
     "_pool": "Mehr als max_alive, weil tote Gegner noch kurz umkippen, bevor ihr Modell zurück in den Pool geht.",
     "death": { "_hinweis": "Tote Gegner kippen vom Treffer weg um (fall_time, rutschen dabei slide Meter), bleiben liegen (lie_time) und sinken dann in den Boden (sink_time).", "fall_time": 0.35, "slide": 0.5, "lie_time": 3.0, "sink_time": 0.5 },
     "knockback_speed": 12.0,
@@ -446,6 +473,22 @@
     "_hinweis": "Endloser Gegnerstrom aus den 4 normalen Toren (Platzhalter bis zu den Wellen in M4). Wie viele Gegner gleichzeitig da sind, steht pro Spielphase in phases. perf_test = Werte für den Performance-Test im M1-Check (100 Gegner, im fertigen Spiel max. 60).",
     "spawn_inset": 1.5,
     "perf_test": { "max_alive": 100, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 8 }
+  },
+
+  "endless": {
+    "_hinweis": "Endlos-Modus im Hauptmenü (Fabi 2026-12-28, zum Testen des Late Games). Gegner pro Sekunde = rate_start × 2^(Zeit/rate_doubling), höchstens rate_max. Gleichzeitig höchstens alive_start × 2^(Zeit/alive_doubling), nie mehr als alive_max (gemessen: 300 Gegner = 104 bis 136 Bilder pro Sekunde, 400 = 78). Alle surge_time Sekunden eine neue Stufe: Gegner-Schaden × (1 + damage_per_surge), tokens_per_surge mehr gleichzeitige Angreifer (und je 3 davon ein Schlag mehr pro Salve), alle giant_every Stufen ein Riese. share = Anteil am Nachschub, most = Obergrenze gleichzeitig (steigt mit der Stufe). loadout = Karten zum Start (Stufen), dazu free_choices eigene Wahlen.",
+    "rate_start": 1.6, "rate_doubling": 28.0, "rate_max": 60.0,
+    "alive_start": 26.0, "alive_doubling": 42.0, "alive_max": 300.0,
+    "surge_time": 30.0, "damage_per_surge": 0.16, "tokens_per_surge": 3.0, "tokens_max": 27, "toughness_per_surge": 0.14, "toughness_from": 4, "speed_per_surge": 0.09, "speed_max": 1.7, "giant_every": 3, "favor_demand": 2.0,
+    "share": { "shield": 0.13, "spear": 0.05, "archer": 0.05, "mage": 0.03 },
+    "most": { "shield": 40, "spear": 8, "archer": 9, "mage": 6 },
+    "free_choices": 3,
+    "loadout": {
+      "alle": { "max_hp": 3, "attack_speed": 2, "cooldown": 2, "move_speed": 1, "pickup_radius": 2, "counter_damage": 2, "tornado_radius": 1, "corpse_blast": 1, "blood_harvest": 1 },
+      "schwert": { "cleave_damage": 3, "cleave_radius": 2, "sword_crescent": 1, "sword_echo": 1 },
+      "schild": { "shield_throw_damage": 3, "shield_throw_range": 1, "shield_ricochet": 1, "shield_burst": 1, "shield_twin": 1 },
+      "hammer": { "hammer_damage": 3, "hammer_radius": 2, "hammer_fissure": 1, "hammer_gravity": 1 }
+    }
   },
 
   "waves": {
@@ -472,13 +515,19 @@
 
   "giant": {
     "_hinweis": "Der Riese des Königs (Endgegner nach der letzten Welle, scripts/enemies/giant_brain.gd). KONZEPT nennt 1500 HP bei 40-HP-Rekruten, hier an 100-HP-Rekruten angepasst. swing = goldener Keulenschwung (parierbar, betäubt ihn parry_stun Sekunden), stomp = roter Kreis um ihn, rock = Felswurf auf den Spieler ab min_distance Metern. Unter rage_below seines Lebens wird er wütend: rage_speed schneller, Pausen mal rage_pause, Ausholen von Stampfer und Wurf mal rage_windup, drei Felsen. adds = einzelne Rekruten während des Kampfs.",
-    "hp": 6000.0, "radius": 1.15, "speed": 2.5, "turn_speed": 130.0, "stop_distance": 2.6, "pause": 0.75,
-    "enter_time": 3.4, "roar_time": 1.9, "gate_delay": 5.0, "parry_stun": 2.6,
-    "rage_below": 0.5, "rage_speed": 1.4, "rage_pause": 0.6, "rage_windup": 0.85,
-    "swing": { "windup": 1.0, "warn_time": 0.45, "recover": 0.9, "reach": 5.0, "arc_deg": 210.0, "damage": 24.0, "push": 4.0, "turn_speed": 80.0 },
-    "stomp": { "windup": 1.25, "recover": 1.1, "radius": 5.2, "damage": 28.0, "push": 4.5, "chance": 0.38, "jump_height": 1.5 },
-    "rock": { "windup": 1.1, "recover": 0.6, "flight": 0.85, "arc": 3.2, "radius": 2.3, "damage": 18.0, "push": 1.5, "min_distance": 8.0, "spread": 4.4 },
-    "victory_delay": 5.5, "adds_first": 9.0, "adds_interval": 2.6, "adds_max": 12
+    "_haltung": "Fabi 2026-12-28 (zweiter Playtest): Der Kampf war langweilig (Abstand halten und draufhauen). Neu ist die Haltung (stance): Im Stehen kommt nur armor vom Schaden an. Parade (parry), zurückgeworfener Fels (rock), parierte Bodenwelle (ring), Konter (counter) und Schaden (per_damage pro Punkt) füllen die Leiste bis max. Voll = er kniet down_time Sekunden, nimmt broken_factor Schaden, und ein Linksklick aus execute.reach Metern ist der Gnadenstoß (share seines ganzen Lebens). Jede neue Leiste ist um growth länger. Ohne Druck sinkt sie nach hold Sekunden um decay pro Sekunde.",
+    "stance": { "max": 90.0, "growth": 0.15, "armor": 0.4, "broken_factor": 1.6, "per_damage": 0.014, "parry": 30.0, "rock": 34.0, "ring": 14.0, "counter": 12.0, "hold": 4.0, "decay": 4.0, "down_time": 5.0 },
+    "execute": { "distance": 3.3, "share": 0.15, "reach": 5.5, "duration": 0.85, "hit_time": 0.36, "down_time": 1.5 },
+    "hp": 7000.0, "radius": 1.15, "speed": 3.1, "turn_speed": 150.0, "stop_distance": 2.6, "pause": 0.55,
+    "enter_time": 3.4, "roar_time": 1.9, "gate_delay": 5.0, "parry_stun": 1.3,
+    "rage_below": 0.5, "rage_speed": 1.35, "rage_pause": 0.6, "rage_windup": 0.85,
+    "swing": { "windup": 0.9, "warn_time": 0.45, "recover": 0.8, "reach": 5.0, "arc_deg": 210.0, "damage": 18.0, "push": 4.0, "turn_speed": 90.0, "combo_windup": 0.62, "combo_gap": 0.2 },
+    "_angriffe": "wave = goldener Ring über den ganzen Boden (parieren oder durchdashen), leap = er springt dem Spieler hinterher, wenn der länger als patience Sekunden weiter als min_distance weg ist, oder zufällig (chance). rock ist jetzt golden: Parade in den letzten parry_time Sekunden wirft ihn zurück (return_damage, return_stun).",
+    "wave": { "windup": 0.95, "warn_time": 0.45, "recover": 0.75, "speed": 14.0, "range": 30.0, "damage": 13.0, "push": 2.5, "parry_reach": 3.0 },
+    "leap": { "windup": 0.45, "air_time": 0.8, "recover": 0.9, "height": 4.5, "radius": 4.4, "damage": 21.0, "min_distance": 9.0, "patience": 2.4, "chance": 0.25 },
+    "stomp": { "windup": 1.25, "recover": 1.1, "radius": 5.2, "damage": 24.0, "push": 4.5, "chance": 0.38, "jump_height": 1.5 },
+    "rock": { "windup": 1.1, "recover": 0.6, "flight": 0.85, "arc": 3.2, "radius": 2.3, "damage": 15.0, "push": 1.5, "min_distance": 7.0, "spread": 4.4, "parry_time": 0.35, "return_time": 0.45, "return_damage": 400.0, "return_stun": 0.9 },
+    "victory_delay": 5.5, "_nachschub": "Während des Kampfs laufen Gegner nach. Ab dem ersten Zusammenbruch des Riesen auch Speerkämpfer und Bogenschützen.", "adds_first": 9.0, "adds_interval": 2.4, "adds_max": 12, "adds_shield": 0.1, "adds_spear": 0.12, "adds_archer": 0.1
   },
 
   "xp": {

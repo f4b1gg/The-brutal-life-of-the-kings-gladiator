@@ -82,6 +82,11 @@ signal boss_died(world_pos: Vector3)
 signal enemy_dropped(world_pos: Vector3, force: float)
 ## Ein Bogenschütze hat geschossen bzw. sein Pfeil wurde mit der Parade zurückgeschlagen.
 signal arrow_shot(world_pos: Vector3)
+## Ein Bogenschütze leuchtet golden (gleich schießt er), ein Speerkämpfer stürmt los: Alarm.
+signal archer_ready(world_pos: Vector3)
+signal spear_charging(world_pos: Vector3)
+## Ein Ansturm ist am unverwundbaren Gladiator abgeprallt.
+signal charge_bounced(world_pos: Vector3)
 signal arrow_reflected(world_pos: Vector3)
 
 var player: Node3D
@@ -197,6 +202,9 @@ var _max_salvo: int
 var _view_margin: float
 var _stun_time: float
 var _late_grace: float
+var _parry_reach: float
+var _approach_time: float
+var _approach_max: float
 var _parry_knockback: float
 var _stun_lean: float
 var _shield_front_cos: float
@@ -264,6 +272,8 @@ var _ring_material: StandardMaterial3D
 var _giant: GiantBrain
 ## Nach dem Tod des Spielers: jubeln statt angreifen (setzt main.gd).
 var celebrating := false
+## Ab so vielen Gegnern wird gespart: jeder denkt nur jeden zweiten Takt nach (Endlos-Modus).
+const CROWD := 140
 const DEATH_GRAVITY := 15.0 # so schnell fallen weggeschleuderte Tote (m/s²)
 const DEATH_CENTER := 0.85 # Körpermitte, um die sie sich dabei drehen
 const COUNTER_BONUS := 2.0 # so viele Meter weiter reicht der Konter (und sein Ausfallschritt) beim Riesen
@@ -326,6 +336,11 @@ func _ready() -> void:
 	_view_margin = Balance.get_float("enemy_attacks.view_margin_deg")
 	_stun_time = Balance.get_float("parry.stun_time")
 	_late_grace = Balance.get_float("parry.late_grace")
+	# Wer auf den Spieler zuläuft, holt schon von weiter weg aus (approach_time). Auch der muss sofort
+	# parierbar sein, sobald er leuchtet: Golden heißt immer "jetzt drücken".
+	_parry_reach = maxf(_hit_range + Balance.get_float("parry.glow_margin"), _start_range + Balance.get_float("enemy_attacks.approach_max") * Balance.get_float("enemy_attacks.approach_time") + 0.2)
+	_approach_time = Balance.get_float("enemy_attacks.approach_time")
+	_approach_max = Balance.get_float("enemy_attacks.approach_max")
 	_parry_knockback = Balance.get_float("parry.knockback")
 	_stun_lean = deg_to_rad(Balance.get_float("look.stun_lean_deg"))
 	_shield_front_cos = cos(deg_to_rad(Balance.get_float("enemies.shield.front_arc_deg")) * 0.5)
@@ -612,7 +627,28 @@ func get_boss_info() -> Dictionary:
 	var index := get_boss_index()
 	if index < 0:
 		return {}
-	return {"health": maxf(0.0, _healths[index]) / float(_max_hp[Type.GIANT]), "enraged": _giant.enraged, "index": index}
+	return {
+		"health": maxf(0.0, _healths[index]) / float(_max_hp[Type.GIANT]), "enraged": _giant.enraged, "index": index,
+		"stance": _giant.stance / _giant.get_stance_max(), "broken": _giant.broken, "execute": _giant.can_execute(), "down_left": _attack_timers[index] if _giant.broken else 0.0,
+	}
+
+
+## Kniet der Riese und wartet auf den Gnadenstoß?
+func can_execute_boss() -> bool:
+	return _giant != null and get_boss_index() >= 0 and _giant.can_execute()
+
+
+## Gnadenstoß des Gladiators (LMB, solange er kniet). extra = Schaden aus Karten und Rage.
+func execute_boss(extra: float) -> void:
+	var index := get_boss_index()
+	if index >= 0:
+		_giant.execute(index, extra)
+
+
+## Rüttelt an der Haltung des Riesen (Konter, Tornado).
+func shake_boss(amount: float) -> void:
+	if _giant != null and get_boss_index() >= 0:
+		_giant.add_stance(amount)
 
 
 ## Der Riese ist tot: Alle anderen geben auf und sinken zu Boden (zählen nicht als Kills).
@@ -900,7 +936,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		if _attack_states[i] == AttackState.AIMING:
 			archers.interrupt(i)
 		# Segen "armor": Der Rekrut nimmt weniger Schaden.
-		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0)
+		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0) / Settings.toughness
 		# Schutzschild eines Magiers: aus der Ferne wenig Schaden, nach break_hits Treffern platzt er.
 		# Aus der Nähe (Nahkampf-Regel, melee_radius) geht der Treffer voll durch und er platzt sofort.
 		if _wards[i] > 0.0:
@@ -911,6 +947,8 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 				_ward_hits[i] -= 1
 				if _ward_hits[i] <= 0:
 					_break_ward(i)
+		if _types[i] == Type.GIANT:
+			taken = _giant.take(taken)
 		var blocked := shield_applies and is_shield_facing(i, origin)
 		if blocked:
 			taken *= _shield_tap_factor
@@ -1170,6 +1208,8 @@ func _update(delta: float) -> void:
 	_rebuild_grid()
 
 	var knockback_step := minf(1.0, _knockback_speed * delta)
+	var crowded := _positions.size() > CROWD
+	var tick := Engine.get_physics_frames()
 	for i in _positions.size():
 		if _types[i] == Type.GIANT:
 			continue # läuft und schlägt nach eigenen Regeln (GiantBrain)
@@ -1185,12 +1225,13 @@ func _update(delta: float) -> void:
 			continue
 		if frozen or state == AttackState.STUNNED:
 			continue
-		var desired := _steer(i, player_pos)
-		_velocities[i] = _velocities[i].move_toward(desired, _acceleration * delta)
+		# Bei Riesenmengen (Endlos-Modus) denkt jeder nur jeden zweiten Takt nach, das spart viel Zeit.
+		if not crowded or (i + tick) % 2 == 0:
+			_velocities[i] = _velocities[i].move_toward(_steer(i, player_pos), _acceleration * delta * (2.0 if crowded else 1.0))
 		_positions[i] += _velocities[i] * delta
 
 	_update_late(delta, player_pos)
-	_update_attacks(delta, player_pos)
+	_update_attacks(delta, player_pos, player_velocity)
 	_update_spears(delta, player_pos)
 	_update_mages(delta, player_pos)
 	archers.update(delta, player_pos, player_velocity.limit_length(9.0))
@@ -1214,15 +1255,24 @@ func _update(delta: float) -> void:
 		_visuals[i].position = Vector3(_positions[i].x, height, _positions[i].y) + _visuals[i].step_emerge(delta)
 		_update_pose(i, player_pos, delta)
 	archers.flush()
+	if boss >= 0:
+		_giant.flush()
 
 
 ## Nahkampf-Angriffe (KONZEPT §3) von Rekruten, Schildträgern und Speerkämpfern (Stich):
 ## Token vergeben, ausholen, zuschlagen, erholen, betäubt sein. Den Speer-Ansturm regelt _update_spears.
-func _update_attacks(delta: float, player_pos: Vector2) -> void:
-	var max_tokens := Settings.phase_int("max_tokens")
+## Rennt der Spieler auf einen Gegner zu, holt der schon ein Stück früher aus (approach_time): Er leuchtet
+## golden, wenn man ankommt, und man kann sofort parieren (Fabi 2026-12-28).
+func _update_attacks(delta: float, player_pos: Vector2, player_velocity := Vector2.ZERO) -> void:
+	var max_tokens := Settings.phase_int("max_tokens") + Settings.extra_tokens
 	var tokens_used := 0
 	var candidates: Array[int] = []
 	var start_sq := _start_range * _start_range
+	var running := player_velocity.length()
+	if running > 40.0:
+		running = 0.0 # umgesetzt (neuer Run, Test), nicht gelaufen
+	var far_range := _start_range + minf(running, _approach_max) * _approach_time
+	var far_sq := far_range * far_range
 	for i in _positions.size():
 		if _types[i] == Type.GIANT and _attack_states[i] != AttackState.STUNNED:
 			continue
@@ -1252,9 +1302,15 @@ func _update_attacks(delta: float, player_pos: Vector2) -> void:
 			AttackState.IDLE:
 				if _types[i] == Type.MAGE or _types[i] == Type.ARCHER:
 					continue
-				if _positions[i].distance_squared_to(player_pos) > start_sq:
-					_attack_timers[i] = _first_attack_delay # außer Reichweite: Wartezeit beginnt von vorn
-					continue
+				var distance_sq := _positions[i].distance_squared_to(player_pos)
+				if distance_sq > start_sq:
+					var rushed := false
+					if running > 1.0 and distance_sq <= far_sq:
+						var closing := minf(player_velocity.dot((_positions[i] - player_pos) / sqrt(distance_sq)), _approach_max)
+						rushed = closing > 1.0 and sqrt(distance_sq) <= _start_range + closing * _approach_time
+					if not rushed:
+						_attack_timers[i] = _first_attack_delay # außer Reichweite: Wartezeit beginnt von vorn
+						continue
 				_attack_timers[i] -= delta
 				if _attack_timers[i] <= 0.0:
 					candidates.append(i)
@@ -1312,7 +1368,7 @@ func _fit_strike_time(wanted: float) -> float:
 			elif absf(option - time) < _strike_gap - 0.0001:
 				fits = false
 				break
-		if fits and same < _max_salvo:
+		if fits and same < _max_salvo + Settings.extra_tokens / 3:
 			return option
 	return options[options.size() - 1]
 
@@ -1343,6 +1399,48 @@ func _parried(i: int, seconds: float, player_pos: Vector2) -> void:
 	else:
 		_stun(i, seconds, player_pos)
 	attack_parried.emit(from)
+
+
+## Leertaste gedrückt (ruft das Schwert, das Parierfenster ist schon offen): Alles, was gerade golden
+## leuchtet und nah genug ist, gilt sofort als pariert, nicht erst wenn der Schlag ankommt (Fabi 2026-12-28).
+## Gibt zurück, wie viele Angriffe es waren.
+func parry_glowing(player_pos: Vector2) -> int:
+	if defender == null:
+		return 0
+	var count := 0
+	for i in _positions.size():
+		if _flashing[i] == 0:
+			continue
+		var distance := _positions[i].distance_to(player_pos)
+		match _attack_states[i]:
+			AttackState.WINDUP:
+				if _types[i] == Type.GIANT:
+					if _giant.can_be_parried(i, player_pos) and defender.try_parry(_positions[i]):
+						_parried(i, 0.0, player_pos)
+						count += 1
+				elif distance <= _parry_reach and defender.try_parry(_positions[i]):
+					_parried(i, _stun_time, player_pos)
+					count += 1
+			AttackState.CHARGING:
+				if distance <= Balance.get_float("parry.charge_reach") and (player_pos - _positions[i]).dot(_charge_dirs[i]) > 0.0:
+					_charge_contact(i, player_pos)
+					count += 1
+	if get_boss_index() >= 0:
+		count += _giant.parry_near(player_pos)
+	return count + archers.parry_near(player_pos)
+
+
+## Wie lange (Sekunden) dauert es noch, bis der letzte Angriff ankommt, der schon golden leuchtet, aber
+## noch weit weg ist (stürmender Speer, fliegender oder gespannter Pfeil)? 0 = keiner unterwegs.
+## So lange hält das Schwert die Parade offen.
+func get_incoming_time(player_pos: Vector2) -> float:
+	var longest := archers.incoming_time(player_pos)
+	if get_boss_index() >= 0:
+		longest = maxf(longest, _giant.incoming_time(player_pos))
+	for i in _positions.size():
+		if _attack_states[i] == AttackState.CHARGING and _charge_homing[i] == 1:
+			longest = maxf(longest, _positions[i].distance_to(player_pos) / _charge_speed)
+	return longest
 
 
 ## Gerade unverwundbar (Konter, Ulti, die Sekundenbruchteile nach einer Parade)?
@@ -1432,6 +1530,67 @@ func pull(center: Vector2, radius: float, step: float, min_distance: float) -> v
 		if distance > radius or distance <= min_distance or _types[i] == Type.GIANT:
 			continue
 		_positions[i] += offset / distance * minf(step, distance - min_distance)
+
+
+## Tornado: Zieht alle im Umkreis "radius" einen Takt weiter zur Mitte (pull Meter) und dreht sie dabei
+## (turn Meter auf ihrer Kreisbahn, innen also viel schneller). Wer nahe der Mitte ist (core), hebt ab,
+## höchstens "height" Meter. Alle darin sind betäubt, auch noch "hold" Sekunden danach. Der Riese ist zu
+## schwer. Gibt zurück, wie viele darin stecken.
+func swirl(center: Vector2, radius: float, pull_step: float, turn: float, core: float, height: float, hold: float) -> int:
+	var count := 0
+	for i in _positions.size():
+		var offset := _positions[i] - center
+		var distance := offset.length()
+		if distance > radius or _types[i] == Type.GIANT:
+			continue
+		count += 1
+		var id := _ids[i]
+		# Jeder hat seinen eigenen Platz im Wirbel, sonst kleben alle auf einem Punkt.
+		var place := core * (0.25 + 0.75 * fmod(id * 0.618, 1.0))
+		var next := move_toward(distance, place, pull_step)
+		var angle := offset.angle() + turn / maxf(next, 0.9)
+		_positions[i] = _resolve_walls(center + Vector2.from_angle(angle) * next)
+		_knockbacks[i] = Vector2.ZERO
+		_velocities[i] = Vector2.ZERO
+		if _attack_states[i] != AttackState.STUNNED:
+			_interrupt(i)
+			_attack_states[i] = AttackState.STUNNED
+			_attack_timers[i] = hold
+		else:
+			_attack_timers[i] = maxf(_attack_timers[i], hold)
+		if next > core * 1.5:
+			continue
+		if _lifted.has(id):
+			_lifted[id]["left"] = maxf(_lifted[id]["left"], 0.15)
+		else:
+			_lifted[id] = {"height": 0.0, "goal": height * randf_range(0.15, 1.0), "left": 0.15, "fall": 0.0}
+	return count
+
+
+## Bricht ab, was Gegner i gerade tut (Ausholen, Ansturm, Zaubern, Zielen), bevor er betäubt wird.
+func _interrupt(i: int) -> void:
+	_set_flash(i, false)
+	if _types[i] == Type.SPEAR and _groups[i] != 0:
+		_finish_charge(i)
+	if _cast_left[i] > 0.0:
+		_cancel_cast(i, _interrupt_wait)
+
+
+## Für die Ausrufezeichen im Bild: Schützen, die gleich schießen, und Speerkämpfer im Ansturm.
+## [{"position": Vector3 über dem Kopf, "share": 0 = gerade erst, 1 = jetzt}]
+func get_alarms() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for i in _positions.size():
+		var state := _attack_states[i]
+		var share := 0.0
+		if state == AttackState.AIMING and _flashing[i] == 1:
+			share = 1.0 - _attack_timers[i] / Balance.get_float("enemies.archer.flash_time")
+		elif state == AttackState.CHARGING:
+			share = 1.0
+		elif state != AttackState.CHARGE_WINDUP:
+			continue
+		result.append({"position": Vector3(_positions[i].x, 2.75, _positions[i].y), "share": clampf(share, 0.0, 1.0)})
+	return result
 
 
 ## Rage-Schrei und Schockwelle des Schilds: Alle Gegner im Umkreis "radius" fliegen "push" Meter vom
@@ -1534,7 +1693,13 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 
 ## Jedes Bild (nicht nur jeden Physik-Takt): Schritte und Aufblitzen aller Figuren.
 func _process(delta: float) -> void:
+	var crowded := _visuals.size() > CROWD
+	var frame := Engine.get_process_frames()
+	if crowded:
+		delta *= 2.0 # jede Figur nur jedes zweite Bild
 	for i in _visuals.size():
+		if crowded and (i + frame) % 2 == 1:
+			continue
 		var speed := _velocities[i].length()
 		if _attack_states[i] == AttackState.CHARGING:
 			speed = _charge_speed
@@ -1562,23 +1727,16 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 					_start_charge_windup(i, player_pos)
 					busy = true
 			AttackState.CHARGE_WINDUP:
-				_check_dodge(i, player_pos)
 				_attack_timers[i] -= delta
 				if _attack_timers[i] > 0.0:
 					continue
-				# Losstürmen nur, wenn er noch im Sichtfeld steht (nie von hinten).
-				if not _is_visible_to_player(i):
-					_finish_charge(i)
-					_attack_states[i] = AttackState.IDLE
-					_attack_timers[i] = _first_attack_delay
-					_charge_wait[i] = _charge_retry_wait
-					continue
-				if _charge_homing[i] == 1:
-					var to_player := player_pos - _positions[i]
-					_charge_dirs[i] = to_player.normalized() if to_player.length_squared() > 0.0001 else get_facing(i)
-					_charge_left[i] = _charge_distance
-				# Sonst ist der Spieler schon beim Speer-Senken ausgewichen: Richtung und Strecke stehen fest.
+				# Er senkt den Speer nur, wenn man ihn sieht (nie von hinten). Danach stürmt er auf jeden Fall:
+				# Wegschauen hilft nicht mehr (Fabi 2026-12-28), dafür zeigt ein Pfeil am Bildrand auf ihn.
+				var to_player := player_pos - _positions[i]
+				_charge_dirs[i] = to_player.normalized() if to_player.length_squared() > 0.0001 else get_facing(i)
+				_charge_left[i] = _charge_distance
 				_attack_states[i] = AttackState.CHARGING
+				spear_charging.emit(Vector3(_positions[i].x, 0.0, _positions[i].y))
 			AttackState.CHARGING:
 				_move_charge(i, delta, player_pos)
 			AttackState.CHARGE_RECOVER:
@@ -1660,6 +1818,8 @@ func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 			_charge_dirs[i] = to_target.normalized()
 	var dir := _charge_dirs[i]
 	var step := minf(_charge_speed * delta, _charge_left[i])
+	# Mitten im Dash oder Sprung (Rechtsklick) trifft er nie, auch nicht im Vorbeilaufen.
+	var dodging: bool = defender != null and defender.has_method("is_dodging") and defender.is_dodging()
 	# Wo auf diesem Stück kommt er dem Spieler nahe genug? (Strecke gegen Kreis)
 	var to_player := player_pos - start
 	var along := to_player.dot(dir)
@@ -1674,7 +1834,7 @@ func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 			_charge_contact(i, player_pos)
 			return
 	var range_sq := _charge_hit_range * _charge_hit_range
-	if side_sq <= range_sq:
+	if side_sq <= range_sq and not dodging:
 		var contact := along - sqrt(range_sq - side_sq)
 		if contact <= step and along + sqrt(range_sq - side_sq) >= 0.0:
 			_positions[i] = start + dir * maxf(0.0, contact)
@@ -1684,12 +1844,15 @@ func _move_charge(i: int, delta: float, player_pos: Vector2) -> void:
 	var walled := _resolve_walls(end)
 	_positions[i] = walled
 	_charge_left[i] -= step
-	if _charge_left[i] <= 0.001 or walled.distance_squared_to(end) > 0.0001:
+	# An einer Säule läuft er seitlich vorbei, solange er den Spieler verfolgt. Nur wer frontal gegen
+	# Säule oder Mauer rennt, bleibt stecken.
+	var stuck := walled.distance_squared_to(end) > 0.0001 and (_charge_homing[i] == 0 or walled.distance_to(start) < step * 0.35)
+	if _charge_left[i] <= 0.001 or stuck:
 		_end_charge_missed(i)
 
 
-## Rechtsklick-Ausweichen (Fabi 2026-12-10): Weicht der Spieler aus, solange der Speerkämpfer den Speer
-## senkt oder stürmt, verliert er ihn aus den Augen. Er stürmt dann geradeaus zu der Stelle, an der der
+## Rechtsklick-Ausweichen (Fabi 2026-12-10, seit 2026-12-28 nur noch, während er stürmt, nicht schon beim
+## Speer-Senken): Weicht der Spieler aus, verliert der Speerkämpfer ihn aus den Augen. Er stürmt dann geradeaus zu der Stelle, an der der
 ## Spieler beim Ausweichen stand, und noch dodge_overrun Meter weiter. true = gerade ausgewichen.
 func _check_dodge(i: int, player_pos: Vector2) -> bool:
 	if _charge_homing[i] != 1 or defender == null or not defender.has_method("is_dodging") or not defender.is_dodging():
@@ -1719,7 +1882,10 @@ func _charge_contact(i: int, player_pos: Vector2) -> void:
 		attack_parried.emit(from)
 		return
 	if is_player_safe():
-		_end_charge_missed(i)
+		# Prallt am unverwundbaren Gladiator ab (Konter, Ulti, kurz nach einer Parade): nie still durchlaufen.
+		_finish_charge(i)
+		_stun(i, Balance.get_float("enemies.spear.charge.bounce_stun"), player_pos)
+		charge_bounced.emit(from)
 		return
 	var dir := _charge_dirs[i]
 	_finish_charge(i)
@@ -1998,7 +2164,7 @@ func _is_melee_walker(i: int) -> bool:
 ## und dabei der Menge ausweichen (Fabi: Magier stehen nie in der Gruppe, sondern dahinter).
 ## Speerkämpfer: vor dem ersten Ansturm 8–12 m Abstand halten, danach wie ein Rekrut.
 func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
-	var speed: float = _speeds[_types[i]]
+	var speed: float = _speeds[_types[i]] * Settings.enemy_speed
 	if _buffs[i] == Buff.HASTE:
 		speed *= _haste_speed # Segen "haste"
 	elif _buffs[i] == Buff.SPRINT:

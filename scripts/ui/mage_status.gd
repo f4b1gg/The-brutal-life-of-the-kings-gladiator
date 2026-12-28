@@ -35,6 +35,11 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var font_size := Balance.get_int("hud.spells.mode_font_size")
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
-	var pos := Vector2((size.x - width) * 0.5, Balance.get_float("hud.spells.mode_top_px") + font_size)
+	var pos := Vector2((size.x - width) * 0.5, _top() + font_size)
 	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
 	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_color("look.%s_color" % mode))
+
+
+## Im Endkampf steht oben der Riese, dann rutscht der Hinweis unter dessen Leisten.
+func _top() -> float:
+	return Balance.get_float("hud.spells.mode_top_px" if _enemies.get_boss_index() < 0 else "hud.spells.mode_top_boss_px")

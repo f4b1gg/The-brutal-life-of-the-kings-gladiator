@@ -73,15 +73,15 @@ func _ready() -> void:
 func _check_table() -> void:
 	print("--- Karten aus upgrades.csv ---")
 	var ids := _cards.get_ids()
-	check("45 Karten geladen (Stand 2026-12-28: Kriegshammer statt Kettenmesser)", ids.size() == 45, ", ".join(ids))
+	check("58 Karten geladen (Stand 2026-12-28 abends: Tornado, Leichen, Blitze, Schwert und Schild)", ids.size() == 58, ", ".join(ids))
 	var counts := {}
 	var texts_ok := true
 	for id in ids:
 		var card := _cards.get_card(id)
 		counts[card["category"]] = int(counts.get(card["category"], 0)) + 1
 		texts_ok = texts_ok and _cards.get_title(id) != card["name"] and not _cards.get_description(id).contains("{")
-	check("Kategorien: 5 Werte, 21 Fähigkeiten (7 pro Waffe), 3 Rage, 16 Verhalten", counts == {"werte": 5, "waffe": 21, "rage": 3, "verhalten": 16}, str(counts))
-	check("Mit dem Schwert: 23 Karten im Angebot", _cards.get_available_ids().size() == 23, str(_cards.get_available_ids().size()))
+	check("Kategorien: 5 Werte, 24 Fähigkeiten (7 pro Waffe, 3 für alle), 3 Rage, 26 Verhalten", counts == {"werte": 5, "waffe": 24, "rage": 3, "verhalten": 26}, str(counts))
+	check("Mit dem Schwert: 34 Karten im Angebot", _cards.get_available_ids().size() == 34, str(_cards.get_available_ids().size()))
 	var thrust_per := float(_cards.get_card("thrust_damage")["per_level"])
 	var cleave_per := float(_cards.get_card("cleave_damage")["per_level"])
 	check("Cleave-Schaden wächst langsamer als der Stoß (Cleave +%.0f %%, Stoß +%.0f %% pro Stufe)" % [cleave_per * 100.0, thrust_per * 100.0], cleave_per < thrust_per)
@@ -89,7 +89,7 @@ func _check_table() -> void:
 	var weapon_cooldown := 0
 	for id in ids:
 		weapon_ult += 1 if id.contains("_ult_") else 0
-		weapon_cooldown += 1 if id.ends_with("_cooldown") and _cards.get_card(id)["category"] == "waffe" else 0
+		weapon_cooldown += 1 if id.ends_with("_cooldown") and _cards.get_card(id)["category"] == "waffe" and _cards.get_card(id)["weapon_tag"] != "alle" else 0
 	check("Jede Waffe hat 2 Ulti-Karten und eine Abklingzeit-Karte für den Rechtsklick", weapon_ult == 6 and weapon_cooldown == 3, "%d Ulti, %d Abklingzeit" % [weapon_ult, weapon_cooldown])
 	check("Jede Karte hat Titel und Wirkungstext", texts_ok)
 	check("Beispiel: \"%s\" = \"%s\"" % [_cards.get_title("move_speed"), _cards.get_description("move_speed")], _cards.get_description("move_speed") == "+6% running speed")
@@ -593,8 +593,11 @@ func _wait_ready() -> void:
 func _measure_swing() -> float:
 	await _wait_ready()
 	press_action("attack")
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	# Warten, bis der Schwung wirklich läuft (bei voller Auslastung kommt die Taste einen Takt später an).
+	for k in 10:
+		await get_tree().physics_frame
+		if _sword.get_state() != Sword.State.READY:
+			break
 	var time := TICK
 	while _sword.get_state() != Sword.State.READY and time < 2.0:
 		await get_tree().physics_frame

@@ -12,7 +12,11 @@ extends Node3D
 ##   Q   = Ulti mit langer Abklingzeit (Slot "ult"), je zwei Phasen. Schwert: Klingensturm (SwordUlt),
 ##         Schild: Schildbeben (ShieldMoves), Hammer: Himmelsfall (HammerMoves). Solange die Ulti
 ##         set_ult_invulnerable(true) setzt, trifft den Gladiator nichts.
-##   Leertaste = Parade (großzügig seit Fabi 2026-12-28): parry.window Sekunden lang wird jeder goldene
+##   F   = Tornado (alle Waffen, Tornado): zieht die Menge auf einen Haufen. Unterbricht nichts, geht
+##         mitten im Schlagen.
+##   Leertaste = Parade (großzügig seit Fabi 2026-12-28): Was gerade golden leuchtet und nah genug ist,
+##               ist sofort pariert (EnemyManager.parry_glowing), ohne auf den Schlag zu warten. Danach
+##               bleibt die Parade offen: parry.window Sekunden lang wird jeder goldene
 ##               Schlag aus jeder Richtung pariert, dazu Kulanz für zu spätes Drücken
 ##               (EnemyManager.land_blow). Sie geht fast immer: bricht den eigenen Schlag ab, holt den
 ##               fliegenden Schild sofort zurück, wartet das Ende eines Dashs ab. Geklappt: kurz
@@ -43,6 +47,9 @@ extends Node3D
 ## Verwandlungs-Karten (Werte unter transforms in balance.json):
 ##   Leap Strike     = jeder Cleave wird zum Sprung zum Fadenkreuz mit Schockwelle (_start_leap)
 ##   Whirling Thrust = am Ende des Stoßes eine Drehung, trifft alle rundherum (_whirl, Fabi 2026-12-09, vierte Runde)
+##   Crescent Moon   = jeder Schwung schickt eine Sichel nach vorne (sonst nur der dritte, _launch_crescent)
+##   Echo Blade      = jeder Schwung trifft kurz danach ein zweites Mal (_update_echoes)
+##   Bloodrush       = tötet der Stoß genug Gegner, ist er sofort wieder bereit
 ##   Blood Trail     = der Stoß hinterlässt eine Blutspur, die Schaden macht (SwordTrail, Fabi 2026-12-24)
 ##   Vortex          = der Klingensturm zieht Gegner heran (SwordUlt)
 ## Für jede Waffe: Art of the Counter = die goldene Welle des Konters läuft in alle Richtungen.
@@ -60,6 +67,8 @@ signal countered(kills: int)
 ## Kriegshammer, für Bild und Ton: Hier schlägt ein Blitz ein, hier bebt der Boden nach.
 signal lightning(world_pos: Vector3)
 signal tremor(world_pos: Vector3, radius: float)
+## Druckring in der Farbe "color" (Schild-Schockring, Karte Echo Blade): nur für Bild und Ton.
+signal burst(world_pos: Vector3, radius: float, color: Color)
 
 const ANIMATION_BLEND := 0.05
 const NEVER := -1000000
@@ -105,6 +114,8 @@ var _w: Dictionary = WEAPONS["schwert"]
 var _moves: RefCounted # ShieldMoves oder HammerMoves, beim Schwert null
 ## Laufende Druckwellen (Konter, Erdspalt).
 var waves: ShockWaves
+## Tornado (Taste F).
+var tornado: Tornado
 var _sword_ult: SwordUlt
 var _trail: SwordTrail
 var _player: Player
@@ -124,6 +135,7 @@ var _thrust_direction := Vector2.ZERO
 var _thrust_recover := 0.0
 var _thrust_ended := false
 var _parry_left := 0.0 # Restzeit des Parierfensters
+var _stance_left := 0.0 # so lange hält er die Waffe noch vor sich (danach kann er schon wieder angreifen)
 var _counter_left := 0.0 # Restzeit des Konterfensters
 var _parry_recover_left := 0.0 # Restzeit der Fehlparade
 var _last_hitstop_ms := -100000
@@ -135,6 +147,11 @@ var _clock := 0.0
 ## Schwung der Dreier-Serie (0, 1, 2 = Abschluss), auch für die Effekte.
 var combo_step := 0
 var _combo_until := -1.0
+## Schwung (nur Schwert): Jeder Treffer ohne lange Pause macht den nächsten Schlag schneller.
+var momentum := 0
+var _echoes: Array[Dictionary] = [] # Karte Echo Blade: {"left", "damage", "radius"}
+var _thrust_kills := 0
+var _tornado_ms := NEVER
 var _counter_kills := 0
 var _base_position := Vector3.ZERO
 var _sway := Vector2.ZERO
@@ -148,6 +165,10 @@ var counters := 0
 var swings := 0
 var ults := 0
 var leaps := 0
+var executions := 0 # Gnadenstöße am Riesen
+var crescents := 0
+var echo_hits := 0
+var rushes := 0
 var leap_hits := 0
 var thrust_hits := 0
 var whirls := 0
@@ -167,6 +188,7 @@ func _init() -> void:
 	_trail = SwordTrail.new(self)
 	waves = ShockWaves.new(self)
 	waves.finished.connect(_on_wave_finished)
+	tornado = Tornado.new(self)
 
 
 func _ready() -> void:
@@ -246,7 +268,12 @@ func reset() -> void:
 	_pulse_pending = false
 	_combo_until = -1.0
 	combo_step = 0
+	momentum = 0
+	_echoes.clear()
+	_stance_left = 0.0
+	_tornado_ms = NEVER
 	waves.reset()
+	tornado.reset()
 	_ult_invulnerable = false
 	Engine.time_scale = 1.0
 	_thrust_hit.clear()
@@ -368,6 +395,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_clock += delta
 	_parry_left = maxf(0.0, _parry_left - delta)
+	_stance_left = maxf(0.0, _stance_left - delta)
 	_counter_left = maxf(0.0, _counter_left - delta)
 	_safe_left = maxf(0.0, _safe_left - delta)
 	if _pulse_pending:
@@ -376,9 +404,15 @@ func _physics_process(delta: float) -> void:
 		_moves.call("physics", delta) # fliegender Schild, Nachbeben, Blitze
 	_trail.update(delta)
 	waves.update(delta)
+	tornado.update(delta)
+	_update_echoes(delta)
 	_note_presses()
 	# Betäubt (Speer-Ansturm getroffen): kein neuer Angriff, keine Parade. Was schon läuft, läuft zu Ende.
 	var stunned := _player.is_stunned()
+	if Input.is_action_just_pressed("tornado"):
+		_tornado_ms = Time.get_ticks_msec()
+	if not stunned and Time.get_ticks_msec() - _tornado_ms <= int(Balance.get_float("cooldowns.input_buffer") * 1000.0) and tornado.cast():
+		_tornado_ms = NEVER
 	if Input.is_action_just_pressed("parry") and not stunned:
 		_request_parry()
 	match _state:
@@ -397,6 +431,13 @@ func _physics_process(delta: float) -> void:
 				_run_wanted_input()
 			elif _parry_left <= 0.0:
 				_fail_parry()
+			elif _stance_left <= 0.0:
+				# Ein Speer oder Pfeil ist noch unterwegs: Die Parade bleibt offen, der Rest geht schon wieder.
+				_state = State.READY
+				_play(_anim("rest"), 0.12)
+			else:
+				# Eine Spur zu früh gedrückt: Sobald der Erste aufleuchtet, zählt die Parade, nicht erst beim Schlag.
+				_enemies.parry_glowing(_player_flat())
 		State.PARRY_RECOVER:
 			_parry_recover_left -= delta
 			if _parry_recover_left <= 0.0:
@@ -461,6 +502,8 @@ func _run_wanted_input() -> void:
 		return
 	if _wants("attack") or Input.is_action_pressed("attack"):
 		_consume("attack")
+		if _try_execute():
+			return
 		if not (_counter_left > 0.0 and _try_counter()):
 			_attack()
 
@@ -475,9 +518,9 @@ func _attack() -> void:
 		_start_leap() # Verwandlungs-Karte: jeder Cleave wird zum Sprungschlag
 		return
 	var radius := _lmb("radius") + _card("cleave_radius") # Level-up-Karte
-	var speed := attack_speed()
-	var damage := lmb_damage()
 	next_combo_step()
+	var speed := attack_speed() * momentum_factor()
+	var damage := lmb_damage()
 	if combo_step == 2: # Abschluss: weiter, härter
 		damage *= _lmb("finisher_damage")
 		radius += _lmb("finisher_radius")
@@ -487,8 +530,15 @@ func _attack() -> void:
 ## Dreier-Serie: Wer ohne lange Pause weiter zuschlägt, kommt zum Abschluss-Schlag. In den alten Checks
 ## aus (Settings.extras), damit dort jeder Schlag gleich viel Schaden macht.
 func next_combo_step() -> void:
+	if _clock > _combo_until:
+		momentum = 0
 	combo_step = (combo_step + 1) % 3 if Settings.extras and _clock <= _combo_until else 0
 	_combo_until = _clock + Balance.get_float("sword.combo_reset")
+
+
+## Schwung des Schwerts: Wer trifft und dranbleibt, schlägt immer schneller zu (höchstens momentum_max Stufen).
+func momentum_factor() -> float:
+	return 1.0 + Balance.get_float("sword.momentum.per_hit") * momentum
 
 
 func _start_swing(animation_name: String, duration: float, hit_time: float, on_hit: Callable) -> void:
@@ -532,6 +582,44 @@ func _hit_cleave(damage: float, radius: float) -> void:
 		var push := _lmb("knockback") * (1.6 if combo_step == 2 else 1.0)
 		_enemies.hit(targets, damage, push, PackedVector2Array([_player_flat()]), true) # Frontschild halbiert
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
+		if Settings.extras:
+			momentum = mini(momentum + 1, Balance.get_int("sword.momentum.max"))
+			if combo_step == 2: # Blutdurst: Der Abschluss der Serie gibt Leben zurück
+				_player.health.heal(minf(_lmb("finisher_heal_max"), _lmb("finisher_heal") * targets.size()))
+	if (combo_step == 2 and Settings.extras) or _has("sword_crescent"):
+		_launch_crescent()
+	if _has("sword_echo"):
+		_echoes.append({"left": _transform("sword_echo.delay"), "damage": damage * _transform("sword_echo.damage_factor"), "radius": radius})
+
+
+## Sichelwelle (Fabi 2026-12-28: Das Schwert soll so viel können wie der Hammer): Der dritte Schwung
+## schickt eine breite Klinge aus Licht durch die Menge.
+func _launch_crescent() -> void:
+	crescents += 1
+	acted.emit("crescent")
+	waves.launch({
+		"kind": "crescent", "arc": Balance.get_float("sword.crescent.arc_deg"),
+		"range": Balance.get_float("sword.crescent.range") + _card("cleave_radius"), "speed": Balance.get_float("sword.crescent.speed"),
+		"damage": lmb_damage() * Balance.get_float("sword.crescent.damage_factor"),
+		"knockback": Balance.get_float("sword.crescent.knockback"), "stun": Balance.get_float("sword.crescent.stun"),
+		"steal": "cleave", "color": Balance.get_color("sword.crescent.color"),
+	})
+
+
+## Echo Blade: Der Geist der Klinge trifft kurz danach noch einmal, rundherum im selben Bogen.
+func _update_echoes(delta: float) -> void:
+	for k in range(_echoes.size() - 1, -1, -1):
+		var echo := _echoes[k]
+		echo["left"] -= delta
+		if echo["left"] > 0.0:
+			continue
+		_echoes.remove_at(k)
+		acted.emit("echo")
+		var targets := _enemies.find_in_arc(_player_flat(), _forward_flat(), echo["radius"], _lmb("arc_deg"))
+		if not targets.is_empty():
+			echo_hits += targets.size()
+			_enemies.hit(targets, echo["damage"], 0.4, PackedVector2Array([_player_flat()]), true)
+			_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
 
 
 # --- Parade und Konter (Leertaste) ---
@@ -569,8 +657,13 @@ func _start_parry() -> void:
 	_parry_left = Balance.get_float("parry.window") * _player.favor.parry_window_factor() # Geschenk "Trauben"
 	if weapon == "schild":
 		_parry_left *= Balance.get_float("shield.parry_window_factor") # Parade mit Schild ist stärker
+	_stance_left = _parry_left
+	var incoming := _enemies.get_incoming_time(_player_flat())
+	if incoming > 0.0:
+		_parry_left = maxf(_parry_left, minf(incoming, Balance.get_float("parry.hold_max")) + 0.1)
 	_play(_anim("parry"), 0.03)
 	acted.emit("parry")
+	_enemies.parry_glowing(_player_flat()) # wer jetzt golden leuchtet, ist sofort pariert
 
 
 ## Druckwelle einer gelungenen Parade: Wer ganz nah steht, ist betäubt und bricht seinen Angriff ab.
@@ -618,11 +711,36 @@ func _try_counter() -> bool:
 	return true
 
 
+## Der Riese kniet (seine Haltung ist gebrochen): Der nächste Linksklick aus der Nähe ist der Gnadenstoß.
+func _try_execute() -> bool:
+	if not _enemies.can_execute_boss():
+		return false
+	var offset := _enemies.get_positions()[_enemies.get_boss_index()] - _player_flat()
+	if offset.length() > Balance.get_float("giant.execute.reach") or absf(_forward_flat().angle_to(offset)) > 1.3:
+		return false
+	executions += 1
+	_start_swing(_anim("counter"), Balance.get_float("giant.execute.duration"), Balance.get_float("giant.execute.hit_time"), _hit_execution)
+	_countering = true
+	var contact := Balance.get_float("player.body_radius") + _enemies.get_radius(_enemies.get_boss_index()) + 0.5
+	var lunge := minf(offset.length() - Balance.get_float("giant.execute.distance"), 3.0) # nah dran, aber nicht in ihm drin
+	if lunge > 0.05:
+		_player.start_dash(Vector3(offset.x, 0.0, offset.y), lunge, lunge / (Balance.get_float("giant.execute.hit_time") * 0.8))
+	return true
+
+
+func _hit_execution() -> void:
+	acted.emit("execute")
+	_enemies.execute_boss(counter_damage(Balance.get_float("sword.counter.damage")))
+	_rage().on_damage_dealt(_enemies.last_damage_dealt * 0.2, "counter")
+
+
 func _hit_counter(id: int) -> void:
 	acted.emit("counter_hit")
 	var index := _enemies.index_of_id(id)
+	if index >= 0 and index == _enemies.get_boss_index():
+		_enemies.shake_boss(Balance.get_float("giant.stance.counter"))
 	if index >= 0:
-		_counter_kills += _enemies.hit(PackedInt32Array([index]), _damage(Balance.get_float("sword.counter.damage")), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
+		_counter_kills += _enemies.hit(PackedInt32Array([index]), counter_damage(Balance.get_float("sword.counter.damage")), Balance.get_float("sword.counter.knockback"), PackedVector2Array([_player_flat()]))
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "counter")
 	# Die goldene Welle. Karte "Art of the Counter": rundherum statt nur nach vorne.
 	waves.launch({
@@ -630,12 +748,17 @@ func _hit_counter(id: int) -> void:
 		"arc": 360.0 if _has("counter_art") else Balance.get_float("sword.counter.wave.arc_deg"),
 		"range": Balance.get_float("sword.counter.wave.range"),
 		"speed": Balance.get_float("sword.counter.wave.speed"),
-		"damage": _damage(Balance.get_float("sword.counter.wave.damage")),
+		"damage": counter_damage(Balance.get_float("sword.counter.wave.damage")),
 		"knockback": Balance.get_float("sword.counter.wave.knockback"),
 		"stun": Balance.get_float("sword.counter.wave.stun"),
 		"steal": "counter_wave",
 		"hit": {id: true},
 	})
+
+
+## Schaden des Konters mit der Karte Riposte (counter_damage): Am Anfang braucht ein Rekrut zwei Konter.
+func counter_damage(base: float) -> float:
+	return _damage(base) * (1.0 + _card("counter_damage"))
 
 
 func _on_wave_finished(wave: Dictionary) -> void:
@@ -687,6 +810,7 @@ func _try_rmb() -> bool:
 	_thrust_damage = _damage(_rmb("damage")) * (1.0 + _card("thrust_damage"))
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_hit.clear()
+	_thrust_kills = 0
 	_thrust_ended = false
 	_thrust_recover = _rmb("recover_time") / _rage().attack_speed()
 	_player.start_dash(Vector3(_thrust_direction.x, 0.0, _thrust_direction.y), distance, speed)
@@ -745,7 +869,10 @@ func _pierce_hits() -> void:
 		origins.append(_side_origin(_enemies.get_positions()[i], center, _thrust_direction, ids[i]))
 	if targets.is_empty():
 		return
-	_enemies.hit(targets, _thrust_damage, _rmb("side_push"), origins)
+	_thrust_kills += _enemies.hit(targets, _thrust_damage, _rmb("side_push"), origins)
+	if _has("sword_rush") and _thrust_kills >= int(_transform("sword_rush.kills")) and not cooldowns.is_ready("rmb"):
+		cooldowns.finish("rmb") # Karte Bloodrush: gleich noch einmal
+		rushes += 1
 	_rage().on_damage_dealt(_enemies.last_damage_dealt, "thrust")
 	thrust_hits += targets.size()
 
@@ -855,6 +982,8 @@ func _land_leap(damage: float) -> void:
 	_enemies.hit(targets, damage, _transform("sword_leap.knockback"), PackedVector2Array([center]))
 	_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
 	leap_hits += targets.size()
+	if _has("sword_crescent"):
+		_launch_crescent()
 
 
 ## Schockwelle: ein Ring am Boden um den Gladiator, der sich in look.shockwave_ring_time Sekunden auf

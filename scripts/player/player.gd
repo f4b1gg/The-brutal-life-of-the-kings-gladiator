@@ -25,6 +25,8 @@ extends CharacterBody3D
 @onready var upgrades: Upgrades = $Upgrades
 ## Kill-Serie (Tempo-Bonus), per Code angehängt.
 var streak := Streak.new()
+## Karten, die bei Kills etwas auslösen (explodierende Leichen, Blitze, Heilung).
+var kill_powers := KillPowers.new()
 @onready var sword: Sword = $CameraRig/Pitch/Camera3D/Viewmodel
 
 var _walk_speed: float
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_create_collision_shape()
 	camera_rig.follow(self)
 	add_child(streak)
+	add_child(kill_powers)
 	_move_to_spawn()
 
 
@@ -67,6 +70,7 @@ func setup_combat(enemies: EnemyManager) -> void:
 	favor.upgrades = upgrades
 	upgrades.setup(health)
 	streak.setup(enemies)
+	kill_powers.setup(self, enemies)
 	rage.streak = streak
 	sword.parried.connect(rage.on_parried)
 	sword.parried.connect(cooldowns.on_parried)
@@ -86,6 +90,7 @@ func reset_for_run() -> void:
 	cooldowns.reset()
 	rage.reset()
 	streak.reset()
+	kill_powers.reset()
 	camera_rig.stand_up()
 	curses.reset()
 	favor.reset()

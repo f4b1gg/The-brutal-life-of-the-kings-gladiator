@@ -44,3 +44,16 @@ crowd_favorite,card_crowd_favorite,verhalten,alle,0.2,3,8
 sword_bloodtrail,card_sword_bloodtrail,verhalten,schwert,1,1,8
 shield_shockwave,card_shield_shockwave,verhalten,schild,1,1,8
 hammer_tremor,card_hammer_tremor,verhalten,hammer,1,1,8
+counter_damage,card_counter_damage,waffe,alle,0.3,5,8
+tornado_radius,card_tornado_radius,waffe,alle,1,3,6
+tornado_cooldown,card_tornado_cooldown,waffe,alle,0.15,4,6
+tornado_fire,card_tornado_fire,verhalten,alle,1,1,7
+tornado_burst,card_tornado_burst,verhalten,alle,1,1,7
+corpse_blast,card_corpse_blast,verhalten,alle,0.12,3,8
+jupiter,card_jupiter,verhalten,alle,3,3,8
+blood_harvest,card_blood_harvest,verhalten,alle,0.5,3,8
+sword_crescent,card_sword_crescent,verhalten,schwert,1,1,8
+sword_echo,card_sword_echo,verhalten,schwert,1,1,8
+sword_rush,card_sword_rush,verhalten,schwert,1,1,8
+shield_burst,card_shield_burst,verhalten,schild,1,1,8
+shield_twin,card_shield_twin,verhalten,schild,1,1,8

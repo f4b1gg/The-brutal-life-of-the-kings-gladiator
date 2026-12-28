@@ -1,7 +1,7 @@
 extends Control
-## Leisten unten links (KONZEPT §4 HUD): HP-Leiste (rot), darunter die Ulti-Leiste (Fabi 2026-12-09, vierte Runde,
-## statt der Ausdauer: grau, solange die Ulti abklingt, gold mit Taste und Name, sobald sie bereit ist),
-## darüber die Rage-Leiste (Experiment 2026-12-03, statt der Frustration-Leiste):
+## Unten links (KONZEPT §4 HUD): HP-Leiste (rot). Ulti und Rage zeichnet seit 2026-12-28 die
+## Fähigkeiten-Leiste unten in der Mitte (AbilityBar), die Funktionen hier liefern nur noch ihren Zustand
+## für die Checks. Zustände der Rage:
 ##  - bereit: voll, dunkelrot, Schrift "RAGE ready [E]" (Fabi 2026-12-28: E geht jederzeit)
 ##  - aktiv: leuchtend rot, läuft in 8 s ab
 ##  - Abklingen: grau, füllt sich wieder, Schrift zeigt die restlichen Sekunden
@@ -18,8 +18,6 @@ var _player: Player
 var _margin: float
 var _width: float
 var _hp_height: float
-var _ult_height: float
-var _spacing: float
 var _hp_color: Color
 var _back_color: Color
 
@@ -31,8 +29,6 @@ func _ready() -> void:
 	_margin = Balance.get_float("hud.bar_margin_px")
 	_width = Balance.get_float("hud.bar_width_px")
 	_hp_height = Balance.get_float("hud.hp_bar_height_px")
-	_ult_height = Balance.get_float("hud.ult_bar_height_px")
-	_spacing = Balance.get_float("hud.bar_spacing_px")
 	_hp_color = Balance.get_color("hud.hp_color")
 	_back_color = Balance.get_color("hud.bar_back_color")
 
@@ -85,8 +81,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _health == null or _cooldowns == null:
 		return
-	var ult_rect := Rect2(_margin, size.y - _margin - _ult_height, _width, _ult_height)
-	var hp_rect := Rect2(_margin, ult_rect.position.y - _spacing - _hp_height, _width, _hp_height)
+	var hp_rect := Rect2(_margin, size.y - _margin - _hp_height - 6.0, _width, _hp_height + 6.0)
 	var hp_color := _hp_color
 	if _danger():
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * Balance.get_float("hud.rage.danger_pulse_hz"))
@@ -97,18 +92,9 @@ func _draw() -> void:
 	var hp_pos := Vector2(hp_rect.end.x - hp_width - 8.0, hp_rect.end.y - 3.5)
 	draw_string_outline(ThemeDB.fallback_font, hp_pos, hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, 4, Color(0.0, 0.0, 0.0, 0.8))
 	draw_string(ThemeDB.fallback_font, hp_pos, hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 0.95, 0.88))
-	_draw_ult_bar(ult_rect)
-	if _rage == null:
-		return
-	var rage_height := Balance.get_float("hud.rage.bar_height_px")
-	var rage_rect := Rect2(_margin, hp_rect.position.y - _spacing - rage_height, _width, rage_height)
-	_draw_bar(rage_rect, _rage_fill(), Balance.get_color("hud.rage.%s_color" % _rage_look()))
 	var font := ThemeDB.fallback_font
-	var font_size := Balance.get_int("hud.rage.font_size")
-	var text_pos := Vector2(rage_rect.position.x, rage_rect.position.y - Balance.get_float("hud.rage.label_gap_px"))
-	draw_string_outline(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.rage.text_outline_px"), Balance.get_color("hud.rage.text_outline_color"))
-	draw_string(font, text_pos, _rage_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_color("hud.rage.text_color"))
-	# Flüche über der Rage-Schrift, der neueste oben.
+	var text_pos := Vector2(hp_rect.position.x, hp_rect.position.y + 10.0)
+	# Flüche über der HP-Leiste, der neueste oben.
 	var curse_size := Balance.get_int("hud.spells.curse_font_size")
 	var curse_pos := text_pos
 	for line in get_curse_lines():
@@ -120,18 +106,6 @@ func _draw() -> void:
 		curse_pos.y -= Balance.get_float("hud.spells.curse_gap_px")
 		draw_string_outline(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_int("hud.spells.text_outline_px"), Balance.get_color("hud.spells.text_outline_color"))
 		draw_string(font, curse_pos, gift_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, curse_size, Balance.get_color("hud.favor.gift_color"))
-
-
-## Ulti-Leiste mit Text rechts daneben: "Q  Bladestorm" (bereit) oder "Bladestorm 12s".
-func _draw_ult_bar(rect: Rect2) -> void:
-	var ready := _cooldowns.is_ready("ult")
-	_draw_bar(rect, _ult_fill(), Balance.get_color("hud.ult_ready_color") if ready else Balance.get_color("hud.ult_cooldown_color"))
-	var font := ThemeDB.fallback_font
-	var font_size := Balance.get_int("hud.ult_font_size")
-	var text_pos := Vector2(rect.end.x + Balance.get_float("hud.ult_label_gap_px"), rect.end.y)
-	var color := Balance.get_color("hud.ult_ready_color") if ready else Balance.get_color("hud.rage.text_color")
-	draw_string_outline(font, text_pos, _ult_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Balance.get_int("hud.rage.text_outline_px"), Balance.get_color("hud.rage.text_outline_color"))
-	draw_string(font, text_pos, _ult_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
 
 
 func _ult_fill() -> float:

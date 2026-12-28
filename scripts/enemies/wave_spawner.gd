@@ -163,7 +163,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not enabled or _manager == null or _gates.is_empty() or _wave_count == 0:
+	if not enabled or Settings.mode != "arena" or _manager == null or _gates.is_empty() or _wave_count == 0:
 		return
 	if wave == 0:
 		start_wave(first_wave_of_phase(Settings.start_phase))

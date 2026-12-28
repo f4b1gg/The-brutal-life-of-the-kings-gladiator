@@ -7,11 +7,12 @@ extends Node3D
 const ROCKS := 140
 const CRACKS := 40
 const BOLTS := 14
-const WAVES := 8
+const WAVES := 14
 
 var _wave_mesh: ArrayMesh
 var _waves: Array[Dictionary] = [] # {"node", "material", "wave" (von ShockWaves) oder "speed", "range", "front", "fade"}
 var _spare_waves: Array[MeshInstance3D] = []
+var _discs: Array[MeshInstance3D] = []
 var _rocks: MultiMesh
 var _rock_data: Array[Dictionary] = []
 var _next_rock := 0
@@ -81,12 +82,16 @@ func show_wave(wave: Dictionary) -> void:
 	if wave["kind"] == "fissure":
 		_waves.append({"wave": wave, "last": 0.0, "fade": 1.0})
 		return
+	if wave["kind"] == "disc":
+		_waves.append({"wave": wave, "disc": _take_disc()})
+		return
 	var center: Vector2 = wave["center"]
 	var dir: Vector2 = wave["dir"]
-	var entry := _take_wave(Vector3(center.x, 0.0, center.y), dir, wave["arc"], Color(1.0, 0.66, 0.2))
+	var entry := _take_wave(Vector3(center.x, 0.0, center.y), dir, wave["arc"], wave.get("color", Color(1.0, 0.66, 0.2)))
 	if not entry.is_empty():
 		entry["wave"] = wave
-		_flash(Vector3(center.x, 1.2, center.y) + Vector3(dir.x, 0.0, dir.y) * 2.0, Color(1.0, 0.7, 0.3), 9.0)
+		if wave["kind"] == "counter":
+			_flash(Vector3(center.x, 1.2, center.y) + Vector3(dir.x, 0.0, dir.y) * 2.0, Color(1.0, 0.7, 0.3), 9.0)
 
 
 ## Ein Ring, der sich von selbst ausbreitet (Parade, Himmelsfall): rein zur Schau.
@@ -115,7 +120,29 @@ func _take_wave(center: Vector3, dir: Vector2, arc_deg: float, color: Color) -> 
 	return entry
 
 
+## Geisterschild (Karte Twin Shields): durchscheinender Schild, der mit seiner Welle mitfliegt.
+func _take_disc() -> MeshInstance3D:
+	for disc in _discs:
+		if not disc.visible:
+			disc.visible = true
+			return disc
+	var disc := MeshInstance3D.new()
+	disc.mesh = WeaponModels.flying_shield()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = Color(0.45, 0.65, 1.0, 0.55)
+	disc.material_override = material
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(disc)
+	_discs.append(disc)
+	return disc
+
+
 func _end_wave(k: int) -> void:
+	if _waves[k].has("disc"):
+		(_waves[k]["disc"] as MeshInstance3D).visible = false
 	if _waves[k].has("node"):
 		var node: MeshInstance3D = _waves[k]["node"]
 		node.visible = false
@@ -145,6 +172,14 @@ func _update_wave(k: int, delta: float) -> void:
 		var wave: Dictionary = entry["wave"]
 		front = wave["front"]
 		reach = wave["range"]
+		if wave["kind"] == "disc":
+			var disc: MeshInstance3D = entry["disc"]
+			var at: Vector2 = wave["center"] + (wave["dir"] as Vector2) * front
+			disc.position = Vector3(at.x, 1.3, at.y)
+			disc.rotate_y(delta * 20.0)
+			if front >= reach:
+				_end_wave(k)
+			return
 		if wave["kind"] == "fissure":
 			_grow_fissure(entry, wave)
 			if front >= reach:

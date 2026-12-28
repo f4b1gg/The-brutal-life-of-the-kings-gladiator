@@ -1,5 +1,18 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-28)
+- **Neu (2026-12-28 abends): Umbau nach Fabis zweitem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem zweiten Playtest“, Fabi gibt das ganze Spiel frei).
+  - **Parade sofort:** Leuchtet ein Gegner golden, zählt die Leertaste im selben Moment. Man kann in Gegner hineinrennen und direkt parieren.
+  - **Konter schwächer:** Zwei Konter auf dieselben Gegner töten, einer noch nicht. Karte Riposte macht ihn wieder stark.
+  - **Tornado (F oder Maustaste 4):** zieht die Menge auf einen Haufen, dann draufhauen. 4 eigene Karten.
+  - **Schwert und Schild auf Hammer-Niveau:** Sichelwelle, Momentum und Heilung beim Schwert, platzender Schild. 13 neue Karten, jetzt 58.
+  - **Speerkämpfer** stürmen sehr schnell und treffen immer, außer man pariert oder dasht währenddessen weg. **Alarmton und „!“** für Speere und Pfeile.
+  - **Riese mit Haltungs-Leiste:** brechen, dann Linksklick = Gnadenstoß. Neue Angriffe: goldene Bodenwelle, Sprung, zweiter Schwung. Felsen kann man zurückwerfen.
+  - **Endlos-Modus** im Hauptmenü: Late-Game-Karten, immer mehr Gegner bis 300 gleichzeitig.
+  - **Fähigkeiten-Leiste** unten in der Mitte und großer Hinweis, wenn Q oder F bereit ist (Q wurde bisher nie benutzt).
+  - **Gemessen:** 36 ganze Runs mit dem Bot: „neu“ gewinnt 0 von 12, „normal“ 4 von 12, „gut“ 11 von 12. Alle drei Waffen gewinnen jetzt (Schwert 4, Schild 7, Hammer 4 von 12, vorher Schwert 0). Der meiste Schaden kommt von Speerkämpfern (46 %) und dem Riesen (23 %). Endlos-Modus: Ein schwacher Bot starb beim Einstieg in Sekunde 150 nach 30 s, die besseren hielten die gemessenen 65 s durch und schafften rund 30 Kills pro Sekunde. 300 Gegner: 104 Bilder pro Sekunde, während ein anderes Spiel offen war. Alle 17 Checks bestanden (714 Prüfungen), M1 mit Fenster: 240 Bilder pro Sekunde bei 100 Gegnern. Neu: `tests/storm_check.tscn` und `tests/endless_check.tscn`. Ein Check, der mittendrin mit einem Skriptfehler abbricht, fällt jetzt durch (vorher meldete er „bestanden“). Bilder: `docs/screenshots/2026-12-28_abend_*.png`.
+  - **Testen:** Projekt in Godot neu laden (wichtig, neue Dateien), F5. 1. „Endless“: F in die Menge, dann Linksklick oder Q. 2. „Enter the Arena“: in Gegner hineinrennen, beim goldenen Leuchten Leertaste, dann LMB. 3. F5 im Spiel = Riese: goldene Schläge und Felsen parieren, bis er kniet, dann Linksklick.
+  - **Beobachten:** Ist der Konter jetzt richtig? Ist der Riese spannend oder zu schwer? Ab wann ruckelt der Endlos-Modus (F4 zeigt Bilder pro Sekunde)? Sind die Alarmtöne nervig?
+  - **Nächster Schritt:** Fabi testet alle drei Waffen und den Endlos-Modus. Danach: Merge in `main` (F-002)?
 - **Neu (2026-12-28): Umbau nach Fabis erstem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem ersten Playtest“). Fabis drei Runs endeten in Welle 4–5, zusammen nur 4 geglückte Paraden.
   - **Rage** geht jetzt immer mit E, egal wie viel Leben. Heilt sofort 30 HP und danach pro Treffer, 8 s lang. Danach 32 s Abklingzeit.
   - **Parade** verzeiht viel mehr: Fenster 0,5 s (vorher 0,25), aus jeder Richtung, rettet auch noch 0,12 s nach dem Treffer, geht mitten im eigenen Schlag und mit dem Schild in der Luft. Danach 0,6 s unverwundbar, wer nah steht, ist betäubt.

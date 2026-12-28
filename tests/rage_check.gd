@@ -217,7 +217,7 @@ func _check_counter_stab() -> void:
 	await wait(0.4)
 	var lunge := (_flat(_player.global_position) - start).dot(toward)
 	check("Ausfallschritt zum Gegner hin (höchstens %.1f m)" % Balance.get_float("sword.counter.lunge_max"), lunge > 0.2 and lunge <= Balance.get_float("sword.counter.lunge_max") + 0.05, "%.2f m" % lunge)
-	check("Konter-Stich tötet den Rekruten (Early: %.0f Schaden)" % Balance.get_float("sword.counter.damage"), _hp_of(target) < 0.0)
+	check("Konter-Stich trifft den Rekruten (Early: %.0f Schaden, tötet noch nicht)" % Balance.get_float("sword.counter.damage"), is_equal_approx(_hp_of(target), Balance.get_float("enemies.recruit.hp") - Balance.get_float("sword.counter.damage")), "%.0f HP" % _hp_of(target))
 	await wait(Balance.get_float("sword.counter.duration") + Balance.get_float("parry.counter_iframes"))
 	check("Danach wieder verwundbar", not _sword.is_invulnerable())
 

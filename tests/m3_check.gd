@@ -252,13 +252,14 @@ func _run() -> void:
 	var counters_before := _sword.counters
 	await _click()
 	await wait(0.3)
-	check("LMB im Konterfenster: Konter (%.0f Schaden) tötet den Rekruten (%.0f HP) mit einem Schlag" % [COUNTER, RECRUIT_HP], _sword.counters == counters_before + 1 and _manager.index_of_id(id) < 0)
+	# Fabi 2026-12-28 (zweiter Playtest): Ein Konter tötet früh im Spiel noch keinen, zwei auf dieselben schon.
+	check("LMB im Konterfenster: Konter macht %.0f Schaden, der Rekrut (%.0f HP) überlebt den ersten knapp" % [COUNTER, RECRUIT_HP], _sword.counters == counters_before + 1 and is_equal_approx(_manager.get_healths()[_manager.index_of_id(id)], RECRUIT_HP - COUNTER))
 	check("Konterfenster danach zu", _sword.get_counter_time() <= 0.0)
 	# Die goldene Welle räumt die Reihen dahinter (Fabi 2026-12-28: Flächenschaden auf die hinteren Gegner).
 	await _reset_scene()
 	id = _spawn_polar(CONTACT, 0.0)
 	var rows: Array[int] = []
-	for distance in [3.0, 5.0, 7.5]:
+	for distance in [3.0, 4.5, 6.0]:
 		for angle in [-30.0, 0.0, 30.0]:
 			rows.append(_spawn_polar(distance, angle))
 	var behind := _spawn_polar(3.5, 180.0)
@@ -269,10 +270,15 @@ func _run() -> void:
 	await wait(0.1)
 	await _click()
 	await wait(0.9)
+	var wave := Balance.get_float("sword.counter.wave.damage")
+	var hurt := rows.filter(func(r: int) -> bool: return _manager.index_of_id(r) >= 0 and is_equal_approx(_manager.get_healths()[_manager.index_of_id(r)], RECRUIT_HP - wave)).size()
+	check("Erster Konter: Die Welle trifft alle 9 in den Reihen dahinter (%.0f Schaden), tötet aber keinen" % wave, hurt == 9 and kills == [0], "%d von 9, Kills %s" % [hurt, kills])
+	check("Wer im Rücken steht, bleibt verschont", is_equal_approx(_manager.get_healths()[_manager.index_of_id(behind)], RECRUIT_HP))
+	_sword._counter_left = Balance.get_float("parry.counter_window")
+	await _click()
+	await wait(0.9)
 	var fallen := rows.filter(func(r: int) -> bool: return _manager.index_of_id(r) < 0).size()
-	check("Konter: Die Welle tötet alle 9 in den Reihen dahinter", fallen == 9, "%d von 9" % fallen)
-	check("Wer im Rücken steht, bleibt verschont", _manager.index_of_id(behind) >= 0)
-	check("Der Konter meldet 10 Kills (für den großen Ruf im Bild)", kills == [10], str(kills))
+	check("Zweiter Konter auf dieselben: alle 9 tot, der Konter meldet 10 Kills", fallen == 9 and kills == [0, 10], "%d von 9, Kills %s" % [fallen, kills])
 	await _reset_scene()
 	id = _spawn_polar(CONTACT, 0.0)
 	await _wait_windup_left(id, 0.1)

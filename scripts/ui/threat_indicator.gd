@@ -4,6 +4,9 @@ extends Control
 ##    (oben = vor dir, unten = hinter dir, rechts = rechts). Golden = parierbar: umdrehen und parieren.
 ##    Rot = nicht parierbar (ab M4, Magier). Er pulsiert, bis der Schlag kommt, und verschwindet,
 ##    sobald der Gegner im Bild ist (dann sieht man ihn golden aufblitzen).
+##  - Goldenes Ausrufezeichen über dem Kopf (Fabi 2026-12-28, "wie ein Missile-Alarm"): Dieser Schütze
+##    schießt gleich, dieser Speerkämpfer stürmt. Um einen Pfeil, der auf dich zufliegt, zieht sich ein
+##    goldener Kreis zusammen. Dazu der Alarmton (GameAudio).
 ##  - Kleiner grüner Pfeil: Dort liegt ein Geschenk des Publikums außerhalb des Bilds.
 ##  - Roter Bogen: Von dort kam gerade ein Treffer. Verblasst in hit_show_time Sekunden.
 ## Den passenden Warnton spielt AttackWarningSounds (scripts/audio/attack_warning_sounds.gd).
@@ -87,6 +90,7 @@ func _draw() -> void:
 	if _manager == null:
 		return
 	var center := size * 0.5
+	_draw_alarms()
 	for hit in _hits:
 		_draw_hit_arc(center, hit)
 	# Geschenke zuerst, damit die Warnpfeile darüber liegen.
@@ -99,6 +103,49 @@ func _draw() -> void:
 	for threat in _manager.get_threats():
 		if not _view.is_in_view(threat["position"]):
 			_draw_arrow(center, threat)
+
+
+## Für Tests: Bildpunkte der Ausrufezeichen, die gerade zu sehen sind.
+func get_alarm_marks() -> Array[Vector2]:
+	var marks: Array[Vector2] = []
+	if _manager == null:
+		return marks
+	var camera := _view.get_camera()
+	for alarm in _manager.get_alarms():
+		if not camera.is_position_behind(alarm["position"]) and _view.is_in_view(alarm["position"]):
+			marks.append(camera.unproject_position(alarm["position"]))
+	return marks
+
+
+func _draw_alarms() -> void:
+	var camera := _view.get_camera()
+	var gold := Balance.get_color("hud.threats.parryable_color")
+	var now := Time.get_ticks_msec() * 0.001
+	for alarm in _manager.get_alarms():
+		var pos: Vector3 = alarm["position"]
+		if camera.is_position_behind(pos) or not _view.is_in_view(pos):
+			continue
+		var spot := camera.unproject_position(pos)
+		# Größe: nah groß, fern noch gut zu lesen. Pulst schneller, je knapper es wird.
+		var share: float = alarm["share"]
+		var high := clampf(620.0 / maxf(1.0, camera.global_position.distance_to(pos)), 44.0, 110.0) * (1.0 + 0.14 * sin(now * lerpf(18.0, 46.0, share)))
+		var wide := high * 0.17
+		var points := PackedVector2Array([spot + Vector2(-wide, -high), spot + Vector2(wide, -high), spot + Vector2(wide * 0.5, -high * 0.34), spot + Vector2(-wide * 0.5, -high * 0.34)])
+		var dark := Color(0.0, 0.0, 0.0, 0.75)
+		var outline := points.duplicate()
+		outline.append(points[0])
+		draw_polyline(outline, dark, 9.0, true)
+		draw_circle(spot + Vector2(0.0, -high * 0.12), wide * 0.72 + 4.0, dark)
+		draw_colored_polygon(points, gold)
+		draw_circle(spot + Vector2(0.0, -high * 0.12), wide * 0.72, gold)
+	for arrow in _manager.archers.get_arrows():
+		var at: Vector2 = arrow["pos"]
+		var pos := Vector3(at.x, Archers.HEIGHT, at.y)
+		if camera.is_position_behind(pos) or not _view.is_in_view(pos):
+			continue
+		var gap := camera.global_position.distance_to(pos)
+		var radius := clampf(gap * 5.0, 16.0, 90.0)
+		draw_circle(camera.unproject_position(pos), radius, Color(gold, clampf(1.4 - gap * 0.05, 0.35, 1.0)), false, 4.0, true)
 
 
 ## Richtung auf dem Bildschirm: vorne = oben, rechts = rechts (von oben auf die Arena geschaut).

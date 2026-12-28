@@ -74,10 +74,18 @@ func _fill(result: Dictionary, scar: String, records: Array[String]) -> void:
 	grid.add_theme_constant_override("v_separation", 5)
 	panel.add_child(grid)
 	var seconds := int(result["time"])
-	for row: Array in [
-		["end_wave", str(result["wave"]), "wave"], ["end_time", "%d:%02d" % [seconds / 60, seconds % 60], ""], ["end_kills", str(result["kills"]), "kills"],
+	var endless: bool = result.get("mode", "arena") == "endless"
+	var clock := "%d:%02d" % [seconds / 60, seconds % 60]
+	var rows: Array = [
+		["end_wave", str(result["wave"]), "wave"], ["end_time", clock, ""], ["end_kills", str(result["kills"]), "kills"],
 		["end_streak", str(result["streak"]), "streak"], ["end_parries", str(result["parries"]), ""], ["end_level", str(result["level"]), ""],
-	]:
+	]
+	if endless:
+		rows = [
+			["end_time", clock, "time"], ["end_kills", str(result["kills"]), "kills"], ["end_surge", str(result["surge"]), ""],
+			["end_peak", str(result["peak"]), ""], ["end_streak", str(result["streak"]), ""], ["end_parries", str(result["parries"]), ""], ["end_level", str(result["level"]), ""],
+		]
+	for row: Array in rows:
 		var key := _label(Texts.t(row[0]), 20, Color("#cbbd9f"))
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		key.custom_minimum_size.x = 210.0
@@ -86,10 +94,12 @@ func _fill(result: Dictionary, scar: String, records: Array[String]) -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.custom_minimum_size.x = 90.0
 		grid.add_child(value)
-		var tag := _label(Texts.t("end_record") if records.has(row[2]) and Save.runs > 1 else "", 16, Color("#ffd76a"))
+		var tag := _label(Texts.t("end_record") if records.has(row[2]) and (Save.runs > 1 or endless) else "", 16, Color("#ffd76a"))
 		tag.custom_minimum_size.x = 100.0
 		grid.add_child(tag)
 	_details.add_child(panel)
+	if endless:
+		return
 	if not scar.is_empty():
 		_details.add_child(_label(Texts.t("end_scar").format({"name": Texts.t("scar_" + scar)}), 26, Color("#ff7a5c")))
 		_details.add_child(_label(Texts.t("end_scar_effect").format({"type": Texts.t("enemy_" + scar), "percent": roundi((1.0 - Save.damage_factor(scar)) * 100.0)}), 18, Color("#eadfc8")))

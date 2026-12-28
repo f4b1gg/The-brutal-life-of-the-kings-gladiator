@@ -202,12 +202,14 @@ controls_key4,Space
 controls_text4,"Parry. Press it when an enemy flashes GOLD, from any side. Then counter. RED attacks cannot be parried."
 controls_key5,Q
 controls_text5,Ultimate. Strong and long cooldown.
-controls_key6,E
-controls_text6,"RAGE, any time. Heals you at once, then every hit heals. Faster and stronger. Long cooldown."
-controls_key7,Crowd
-controls_text7,"Keep the favor bar up by hitting, killing and parrying. Empty = the King executes you. Overfull = a gift (green arrow)."
-controls_key8,Streak
-controls_text8,Kill without pause to get faster and faster.
+controls_key6,F  /  Mouse 4
+controls_text6,Tornado. Drags the whole crowd into one pile. Then smash the pile.
+controls_key7,E
+controls_text7,"RAGE, any time. Heals you at once, then every hit heals. Faster and stronger. Long cooldown."
+controls_key8,Crowd
+controls_text8,"Keep the favor bar up by hitting, killing and parrying. Empty = the King executes you. Overfull = a gift (green arrow)."
+controls_key9,Streak
+controls_text9,Kill without pause to get faster and faster.
 death_unknown,You died
 victory_title,THE GIANT HAS FALLEN
 end_cause_recruit,Cut down by a recruit
@@ -245,7 +247,7 @@ hint_attack,Attack. Hold it to keep attacking.
 hint_parry_key,SPACE
 hint_parry,Parry when an enemy flashes gold.
 hint_counter_key,LEFT MOUSE
-hint_counter,"Now! Your counter wipes out the whole row."
+hint_counter,"Now! Your counter hits the whole row. Two of them kill."
 hint_rmb_key,RIGHT MOUSE
 hint_rmb,Special move
 hint_rmb_schwert,Thrust through the crowd. Also a dodge.
@@ -261,6 +263,49 @@ hint_favor,The crowd is getting bored. Hit, kill and parry to keep your favor up
 hint_gift_key,
 hint_gift,The crowd threw you a gift. Follow the green arrow and walk over it.
 hint_archer_key,
-hint_archer,Archers! Parry an arrow to send it back - or dash in and end them.
+hint_archer,Archers! When the alarm beeps and the ! glows: parry. The arrow flies back and kills him.
 hint_spear_key,
-hint_spear,Spearman! His charge hunts you. Parry it or dodge with the right mouse button.
+hint_spear,"Spearman! You cannot outrun his charge. Parry it, or dash away with the right mouse button."
+card_counter_damage,Riposte
+card_counter_damage_desc,+{percent}% counter damage (hit and golden wave)
+card_tornado_radius,Wide Tornado
+card_tornado_radius_desc,Your tornado pulls from {value} m further away
+card_tornado_cooldown,Storm Caller
+card_tornado_cooldown_desc,-{percent}% tornado cooldown
+card_tornado_fire,Fire Tornado
+card_tornado_fire_desc,Your tornado burns: {damage} damage to everyone in it every 0.4 s
+card_tornado_burst,Thunderclap
+card_tornado_burst_desc,"Your tornado ends in a blast ({damage} damage, {radius} m)"
+card_corpse_blast,Volatile Corpses
+card_corpse_blast_desc,"+{percent}% chance that a killed enemy explodes ({damage} damage, {radius} m). Chain reactions included."
+card_jupiter,Wrath of Jupiter
+card_jupiter_desc,Every {kills} kills a lightning bolt strikes the crowd ({damage} damage). Each level needs {value} kills less.
+card_blood_harvest,Blood Harvest
+card_blood_harvest_desc,Every kill heals {value} HP
+card_sword_crescent,Crescent Moon
+card_sword_crescent_desc,Every swing sends a blade of light through the crowd (not just every third)
+card_sword_echo,Echo Blade
+card_sword_echo_desc,A ghost blade repeats every swing a moment later
+card_sword_rush,Bloodrush
+card_sword_rush_desc,A thrust that kills {kills} enemies is ready again at once
+card_shield_burst,Shatterpoint
+card_shield_burst_desc,Every shield throw bursts at its farthest point (not just every third)
+card_shield_twin,Twin Shields
+card_shield_twin_desc,Two ghost shields fly left and right of your throw
+tornado_name,Tornado
+prompt_ability,{name}
+boss_execute,LEFT CLICK - EXECUTE!
+boss_stance,STANCE
+callout_break,STANCE BROKEN!
+callout_execute,EXECUTED!
+callout_rock_back,RIGHT BACK AT YOU!
+menu_endless,Endless
+menu_endless_record,"Endless record: {time}, {kills} kills"
+hint_tornado_key,F
+hint_tornado,"Tornado! It drags the crowd into one pile. Then smash the pile."
+hint_giant_key,
+hint_giant,"Break his golden stance bar: parry his gold attacks, throw rocks back. Then execute him."
+endless_label,Endless {time}   {alive} alive   +{rate}/s
+endless_banner,SURGE {surge}
+end_surge,Surge reached
+end_peak,Most enemies at once

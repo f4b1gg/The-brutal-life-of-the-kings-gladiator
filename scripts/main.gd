@@ -20,6 +20,9 @@ extends Node3D
 @onready var _player: Player = $Player
 @onready var _death_screen = $DeathScreen
 
+## Endlos-Modus (Knopf im Hauptmenü).
+var endless := EndlessMode.new()
+
 var _run_over := false
 var _run_number := 0 # damit ein alter Todessturz keinen neuen Run beendet
 var _was_invulnerable := false
@@ -33,6 +36,10 @@ func _ready() -> void:
 	$XpOrbs.setup(_enemy_manager, _player)
 	$CrowdGifts.setup(_player, $Arena)
 	$EndlessSpawner.setup(_enemy_manager, $Arena)
+	endless.name = "EndlessMode"
+	add_child(endless)
+	endless.setup(_enemy_manager, _player, $Arena)
+	endless.surged.connect(_on_surge)
 	$BossFight.setup(_enemy_manager, $WaveSpawner, $Arena)
 	$HUD/BossBar.setup(_enemy_manager)
 	$BossFight.started.connect(func() -> void: Sfx.play("horn_boss"))
@@ -40,6 +47,7 @@ func _ready() -> void:
 	_enemy_manager.set_combat(_player.sword, _player.camera_rig)
 	$HUD/DebugStats.enemy_manager = _enemy_manager
 	$HUD/StatusBars.setup(_player.health, _player.cooldowns, _player.rage, _player.curses, _player.favor, _player)
+	$HUD/AbilityBar.setup(_player, _enemy_manager)
 	$HUD/RageVignette.setup(_player.rage)
 	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/HurtVignette.setup(_player.health)
@@ -48,7 +56,7 @@ func _ready() -> void:
 	$HUD/CurseVignette.setup(_player.curses)
 	$HUD/MageStatus.setup(_enemy_manager)
 	$HUD/FavorBar.setup(_player.favor)
-	$HUD/WaveDisplay.setup($WaveSpawner)
+	$HUD/WaveDisplay.setup($WaveSpawner, endless)
 	$HUD/XpBar.setup(_player.experience)
 	$LevelUpScreen.setup(_player.experience, _player.upgrades)
 	$WeaponSelect.setup(_player)
@@ -59,6 +67,7 @@ func _ready() -> void:
 	$AttackWarningSounds.setup(_enemy_manager)
 	# RunStats zählt vor dem Schaden mit, sonst kennt der Todesbildschirm den letzten Treffer nicht.
 	$RunStats.setup(_player, _enemy_manager, $WaveSpawner, $CrowdGifts)
+	$RunStats.endless = endless
 	# Narben härten gegen genau diesen Gegnertyp ab (Save.damage_factor).
 	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage * Save.damage_factor(XpOrbs.TYPE_KEYS.get(from_type, "")), from_type))
 	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
@@ -76,7 +85,14 @@ func _ready() -> void:
 	_death_screen.menu_requested.connect(open_menu)
 	var hud_parts: Array[Node] = [$HUD, _player.sword]
 	$MainMenu.setup(hud_parts)
-	$MainMenu.fight_requested.connect(start_run)
+	$MainMenu.fight_requested.connect(func() -> void:
+		Settings.mode = "arena"
+		start_run())
+	$MainMenu.endless_requested.connect(start_endless)
+	# Endlos-Modus: Erst die Waffe wählen, dann gibt es die passenden Karten.
+	$WeaponSelect.weapon_chosen.connect(func(_id: String) -> void:
+		if Settings.mode == "endless":
+			endless.begin())
 	$MainMenu.settings_requested.connect($PauseMenu.open.bind(true))
 	$PauseMenu.menu_requested.connect(open_menu)
 	# Neue Test-Spielphase im Pausenmenü: frischer Run mit den Werten dieser Phase.
@@ -96,13 +112,21 @@ func open_menu() -> void:
 func start_run() -> void:
 	_reset_run()
 	# Test-Phase Mid/Late: so viele Kartenwahlen, wie man bis dahin ungefähr gehabt hätte.
-	if $XpOrbs.enabled:
+	if $XpOrbs.enabled and Settings.mode == "arena":
 		_player.experience.grant_level_ups(Balance.get_int("phases.%s.start_level_ups" % Settings.start_phase))
 	get_tree().paused = false
 	if not Settings.autotest:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		# Waffenwahl pausiert gleich wieder. Die Start-Kartenwahlen der Test-Phase warten, bis gewählt ist.
 		$WeaponSelect.open()
+
+
+## Endlos-Modus (Fabi 2026-12-28): Gegner ohne Ende, immer schneller, mit Late-Game-Karten.
+func start_endless() -> void:
+	Settings.mode = "endless"
+	start_run()
+	if Settings.autotest:
+		endless.begin() # Tests und Bot wählen ihre Waffe selbst
 
 
 func _reset_run() -> void:
@@ -117,12 +141,14 @@ func _reset_run() -> void:
 	_enemy_manager.clear()
 	$WaveSpawner.reset()
 	$BossFight.reset()
+	endless.reset()
 	$EndlessSpawner.reset()
 	$XpOrbs.clear()
 	$LevelUpScreen.reset()
 	_player.reset_for_run()
 	$CrowdGifts.clear() # nach dem Zurücksetzen, sonst zählt der Sprung zum Start als Weg zum Geschenk
 	$HUD/KillCounter.reset()
+	$HUD/AbilityBar.reset()
 	$CombatFx.clear()
 	$HUD/ImpactOverlay.clear()
 	$GameAudio.reset()
@@ -145,7 +171,7 @@ func _finish_run(cause: String, title: String) -> void:
 		cause = "unknown"
 	var result: Dictionary = $RunStats.result(cause)
 	var records := Save.finish_run(result)
-	var scar := cause if Save.add_scar(cause, result["wave"]) else ""
+	var scar := cause if Settings.mode == "arena" and Save.add_scar(cause, result["wave"]) else ""
 	result["new_scar"] = scar
 	Save.save()
 	Save.log_run(result)
@@ -186,6 +212,21 @@ func _on_wave_started(number: int) -> void:
 	var king: King = $Arena.colosseum.king
 	king.mood = King.Mood.PLEASED if number <= 2 else (King.Mood.NERVOUS if number <= 6 else King.Mood.FURIOUS)
 	$Arena.colosseum.cheer(0.5)
+
+
+## Neue Stufe im Endlos-Modus: alle XP her, Jubel, der Tag schreitet voran.
+func _on_surge(number: int) -> void:
+	_player.favor.start_grace()
+	$XpOrbs.gather()
+	var progress := minf(1.0, (number - 1) / 8.0)
+	if number == 1:
+		$DayCycle.jump_to(0.0)
+	else:
+		$DayCycle.move_to(progress)
+	var king: King = $Arena.colosseum.king
+	king.mood = King.Mood.PLEASED if number <= 2 else (King.Mood.NERVOUS if number <= 5 else King.Mood.FURIOUS)
+	$Arena.colosseum.cheer(0.6)
+	Sfx.play("horn_boss" if number > 1 and (number - 1) % Balance.get_int("endless.giant_every") == 0 else "horn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

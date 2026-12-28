@@ -6,23 +6,26 @@ extends "res://tests/check_base.gd"
 ##
 ## Mit Fenster und Bildern: ... <waffe> <koennen> <startzahl> 1 <welle oder 0> <Ordner> [Sekunden zwischen Bildern]
 ##
+## Statt der Welle "endlos": Er spielt den Endlos-Modus, bis er fällt.
+##
 ## Können: "neu" (sieht wenig, pariert selten), "normal", "gut". Der Bot benutzt dieselben Eingaben wie
 ## ein Mensch (Bewegungstasten, Maus-Tasten, Leertaste, Q, E) und sieht nur, was gerade passiert.
 ## Er ist kein Mensch: Die Zahlen zeigen, ob eine Änderung leichter oder schwerer macht, mehr nicht.
 
-const SKILLS := {
+var SKILLS := {
 	# parry = Anteil der Schläge, auf die er reagiert (außerhalb des Bilds halb so oft), late = so viele
 	# Sekunden streut sein Timing, dodge = Anteil der roten Angriffe, denen er ausweicht, turn = Grad pro
 	# hunt = wie oft er mit dem Rechtsklick auf Schützen und Magier losgeht, rage = zündet Rage unter diesem
 	# Anteil Leben, turn und think wie folgt: turn = Grad pro
 	# Sekunde, think = Sekunden zwischen zwei Entscheidungen, smart = wählt Schadens-Karten.
-	"neu": {"parry": 0.12, "late": 0.13, "dodge": 0.35, "turn": 260.0, "think": 0.7, "smart": false, "keep": 0.35, "hunt": 0.1, "rage": 0.4},
-	"normal": {"parry": 0.32, "late": 0.08, "dodge": 0.65, "turn": 420.0, "think": 0.4, "smart": false, "keep": 0.7, "hunt": 0.3, "rage": 0.5},
-	"gut": {"parry": 0.6, "late": 0.045, "dodge": 0.88, "turn": 640.0, "think": 0.22, "smart": true, "keep": 1.0, "hunt": 0.6, "rage": 0.6},
+	"neu": {"parry": 0.12, "late": 0.13, "dodge": 0.35, "turn": 260.0, "think": 0.7, "smart": false, "keep": 0.35, "hunt": 0.1, "rage": 0.4, "tornado": 0.15},
+	"normal": {"parry": 0.32, "late": 0.08, "dodge": 0.65, "turn": 420.0, "think": 0.4, "smart": false, "keep": 0.7, "hunt": 0.3, "rage": 0.5, "tornado": 0.5},
+	"gut": {"parry": 0.6, "late": 0.045, "dodge": 0.88, "turn": 640.0, "think": 0.22, "smart": true, "keep": 1.0, "hunt": 0.6, "rage": 0.6, "tornado": 1.0},
 }
 const RANGE := {"schwert": 2.9, "schild": 5.5, "hammer": 2.6}
 const REACH := {"schwert": 4.4, "schild": 12.0, "hammer": 4.0}
 const MAX_TIME := 1500.0
+const MAX_ENDLESS := 300.0
 
 var _main: Node
 var _player: Player
@@ -87,7 +90,21 @@ func _ready() -> void:
 		if run > 0:
 			_main.start_run()
 			_player.equip(_weapon)
-		if args.size() > 4 and int(args[4]) > 0:
+		if args.size() > 4 and args[4] == "endlos":
+			_main.start_endless()
+			# Zum Eingrenzen von Fehlern: BOT_START = mit dieser Sekunde beginnen, BOT_OFF = Teile abschalten.
+			_main.endless.time = float(OS.get_environment("BOT_START"))
+			var off := OS.get_environment("BOT_OFF")
+			if off.contains("riese"):
+				Balance._data["endless"]["giant_every"] = 100000.0
+			if off.contains("tornado"):
+				_skill["tornado"] = 0.0
+			if off.contains("karten"):
+				_player.upgrades.reset()
+			if off.contains("effekte"):
+				for part: Node in [_main.get_node("CombatFx"), _main.get_node("GameAudio")]:
+					part.process_mode = Node.PROCESS_MODE_DISABLED
+		elif args.size() > 4 and int(args[4]) > 0:
 			_skip_to(int(args[4]))
 		await _play()
 		var result: Dictionary = _stats.result("")
@@ -113,8 +130,13 @@ func _skip_to(wave: int) -> void:
 
 func _play() -> void:
 	var end := _main.get_node("DeathScreen")
-	while not end.is_open() and _stats.time < MAX_TIME:
+	var endless: EndlessMode = _main.endless
+	var next_line := 0.0
+	while not end.is_open() and _stats.time < (MAX_ENDLESS if endless.active else MAX_TIME):
 		await get_tree().physics_frame
+		if endless.active and _stats.time >= next_line:
+			next_line += 20.0
+			print("  %3d s: %3d da, +%.0f/s, %4d Kills, Leben %3.0f/%3.0f, Level %d, %d Treffer, Takt %.1f ms, wirklich %d s" % [roundi(_stats.time), _manager.get_count(), endless.rate(), _stats.kills, _player.health.current, _player.health.maximum, _player.experience.level, _stats.hits_taken, _manager.last_update_ms, Time.get_ticks_msec() / 1000])
 		if _folder != "" and _stats.time >= _photo_next:
 			_photo_next = _stats.time + _photo_gap
 			await RenderingServer.frame_post_draw
@@ -170,7 +192,7 @@ func _pick_card() -> void:
 		for k in choices.size():
 			var id := choices[k]
 			var value := _rng.randf()
-			for word: Array in [["cleave_damage", 5.0], ["throw_damage", 5.0], ["attack_speed", 4.0], ["max_hp", 3.0], ["cooldown", 2.0], ["leap", 3.0], ["ricochet", 4.0], ["fan", 5.0], ["ult", 1.5], ["hammer_damage", 5.0], ["hammer_radius", 4.0], ["fissure", 4.0], ["pickup", -1.0]]:
+			for word: Array in [["cleave_damage", 5.0], ["throw_damage", 5.0], ["attack_speed", 4.0], ["max_hp", 3.0], ["cooldown", 2.0], ["leap", 3.0], ["ricochet", 4.0], ["fan", 5.0], ["ult", 1.5], ["hammer_damage", 5.0], ["hammer_radius", 4.0], ["fissure", 4.0], ["pickup", -1.0], ["crescent", 4.0], ["echo", 4.0], ["burst", 4.0], ["twin", 4.0], ["tornado_fire", 3.0], ["corpse", 3.5], ["jupiter", 3.0], ["harvest", 2.5], ["counter_damage", 2.0]]:
 				if id.contains(word[0]):
 					value += word[1]
 			if value > score:
@@ -214,7 +236,7 @@ func _step(delta: float) -> void:
 		_think_left = _skill["think"] * _rng.randf_range(0.7, 1.3)
 		target = nearest
 		var boss := _manager.get_boss_index()
-		if boss >= 0 and close < 4 and _rng.randf() < 0.75:
+		if boss >= 0 and (_manager.can_execute_boss() or close < 4 and _rng.randf() < 0.75):
 			target = boss
 		_target_id = ids[target] if target >= 0 else -1
 		_decide(nearest_distance, close, target)
@@ -277,6 +299,8 @@ func _decide(nearest_distance: float, close: int, target: int) -> void:
 	var boss: bool = target >= 0 and target == _manager.get_boss_index()
 	if _player.cooldowns.is_ready("ult") and (close >= 6 or (boss and nearest_distance < 4.5)):
 		press_action("ultimate")
+	elif _player.cooldowns.is_ready("tornado") and _manager.find_in_circle(Vector2(_player.global_position.x, _player.global_position.z), 11.0).size() >= 8 and _rng.randf() < _skill["tornado"]:
+		press_action("tornado")
 	elif _player.cooldowns.is_ready("rmb") and _manager.get_boss_index() < 0 and _lunge_left <= 0.0 and close >= 3:
 		press_action("thrust")
 
@@ -302,7 +326,7 @@ func _react(delta: float, here: Vector2) -> void:
 		var id := ids[i]
 		alive[id] = true
 		var distance := positions[i].distance_to(here)
-		var time_left := _manager._attack_timers[i] if state == EnemyManager.AttackState.WINDUP else maxf(0.0, distance - 1.6) / 13.0
+		var time_left := _manager._attack_timers[i] if state == EnemyManager.AttackState.WINDUP else maxf(0.0, distance - 1.6) / _manager._charge_speed
 		if not _seen.has(id):
 			var chance: float = _skill["parry"]
 			var spot := Vector3(positions[i].x, 1.2, positions[i].y)
@@ -320,9 +344,26 @@ func _react(delta: float, here: Vector2) -> void:
 		alive[key] = true
 		if not _seen.has(key):
 			_seen[key] = 0.1 + _rng.randfn(0.0, _skill["late"]) if _rng.randf() < _skill["parry"] * 1.2 else -1.0
-		if _seen[key] >= 0.0 and (maxf(0.0, (arrow["pos"] as Vector2).distance_to(here) - 0.6)) / 21.0 <= _seen[key]:
+		if _seen[key] >= 0.0 and (maxf(0.0, (arrow["pos"] as Vector2).distance_to(here) - 0.6)) / Balance.get_float("enemies.archer.arrow_speed") <= _seen[key]:
 			press_action("parry")
 			_seen[key] = -1.0
+	# Riese: goldene Bodenwelle und goldene Felsen parieren.
+	var brain: GiantBrain = _manager._giant
+	if _manager.get_boss_index() >= 0:
+		var golden: Array = []
+		for k in brain._rings.size():
+			golden.append([-(brain.throws + brain.stomps + brain.swings) * 10 - 2000001 - k, (here.distance_to(brain._rings[k]["center"]) - float(brain._rings[k]["front"])) / Balance.get_float("giant.wave.speed")])
+		for k in brain._rocks.size():
+			var rock: Dictionary = brain._rocks[k]
+			if not rock.has("back") and here.distance_to(rock["to"]) < Balance.get_float("giant.rock.radius"):
+				golden.append([-brain.throws * 10 - 1000001 - k, rock["length"] - rock["time"]])
+		for entry: Array in golden:
+			alive[entry[0]] = true
+			if not _seen.has(entry[0]):
+				_seen[entry[0]] = 0.1 + _rng.randfn(0.0, _skill["late"]) if _rng.randf() < _skill["parry"] else -1.0
+			if _seen[entry[0]] >= 0.0 and entry[1] <= _seen[entry[0]] and entry[1] > -0.1:
+				press_action("parry")
+				_seen[entry[0]] = -1.0
 	for id: int in _seen.keys():
 		if not alive.has(id):
 			_seen.erase(id)
@@ -347,6 +388,8 @@ func _avoid(here: Vector2) -> Vector2:
 	if brain.act == GiantBrain.Act.STOMP and brain._time < brain._length - _skill["think"] - 0.2:
 		if _rolls("stomp%d" % brain.stomps) and here.distance_to(center) < Balance.get_float("giant.stomp.radius") + 0.8:
 			push += (here - center).normalized() * 6.0
+	if brain.act == GiantBrain.Act.LEAP and _rolls("leap%d" % brain.leaps) and here.distance_to(brain._leap_to) < Balance.get_float("giant.leap.radius") + 0.8:
+		push += (here - brain._leap_to + Vector2(0.01, 0.0)).normalized() * 6.0
 	for k in brain._rocks.size():
 		var rock: Dictionary = brain._rocks[k]
 		var to: Vector2 = rock["to"]

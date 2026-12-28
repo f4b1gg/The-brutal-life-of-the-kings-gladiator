@@ -57,6 +57,11 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 	enemies.player_knocked.connect(func(_d: Vector3, _m: float, _s: float) -> void: Sfx.play("slam", -5.0, 1.3))
 	enemies.enemy_dropped.connect(func(pos: Vector3, force: float) -> void: Sfx.play_at("body_fall", pos, force * 5.0 - 4.0))
 	enemies.arrow_shot.connect(func(pos: Vector3) -> void: Sfx.play_at("bow", pos + Vector3.UP * 1.4))
+	# Alarm (Fabi 2026-12-28: "wie so ein Missile-Alarm"): dicht am Ohr und aus der richtigen Richtung,
+	# damit man mit geschlossenen Augen parieren könnte.
+	enemies.archer_ready.connect(func(pos: Vector3) -> void: Sfx.play_at("arrow_alarm", _near_ear(pos)))
+	enemies.spear_charging.connect(func(pos: Vector3) -> void: Sfx.play_at("spear_alarm", _near_ear(pos)))
+	enemies.charge_bounced.connect(func(pos: Vector3) -> void: Sfx.play_at("block", pos + Vector3.UP * 1.2, 3.0))
 	enemies.arrow_reflected.connect(func(pos: Vector3) -> void: Sfx.play_at("arrow_hit", pos + Vector3.UP * 1.2, 2.0, 1.3))
 	player.sword.countered.connect(func(kills: int) -> void:
 		if kills >= 3:
@@ -67,6 +72,8 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 		if now - _last_thunder > 120: # beim Himmelsfall kommen sieben auf einmal, ein Donner reicht
 			_last_thunder = now
 			Sfx.play_at("thunder", pos + Vector3.UP, 0.0, randf_range(0.95, 1.15)))
+	player.sword.burst.connect(func(pos: Vector3, _radius: float, _color: Color) -> void: Sfx.play_at("smash", pos + Vector3.UP, 0.0, 1.25))
+	player.kill_powers.exploded.connect(func(pos: Vector3, _radius: float) -> void: Sfx.play_at("smash", pos + Vector3.UP, -3.0, randf_range(1.35, 1.6)))
 	player.sword.tremor.connect(func(pos: Vector3, _radius: float) -> void: Sfx.play_at("smash", pos, 0.0, 0.7))
 	player.rage.started.connect(func() -> void:
 		Sfx.play("roar")
@@ -114,6 +121,25 @@ func _on_boss_event(kind: String, pos: Vector3) -> void:
 		"stagger":
 			Sfx.play_at("giant_roar", head, -4.0, 1.1, 1)
 			_cheer(0.5)
+		"break":
+			Sfx.play("stance_break")
+			Sfx.play_at("giant_roar", head, 0.0, 0.85, 1)
+			_cheer(0.9)
+		"execute":
+			Sfx.play("counter", 2.0, 0.85)
+			Sfx.play("slam", 3.0, 0.8)
+			Sfx.play_at("giant_roar", head, 2.0, 1.2, 1)
+			Sfx.play("cheer_big")
+		"wave":
+			Sfx.play_at("slam", pos, 5.0, 0.85)
+			Sfx.play("lift", -4.0, 1.4)
+		"leap":
+			Sfx.play_at("giant_roar", head, -2.0, 1.25, 0)
+		"rock_back":
+			Sfx.play("throw", 4.0, 0.7)
+		"rock_return_hit":
+			Sfx.play_at("rock_hit", head, 3.0, 1.2)
+			Sfx.play_at("giant_grunt", head, 3.0)
 		"fall":
 			Sfx.play_at("giant_fall", pos)
 
@@ -246,6 +272,18 @@ func _on_acted(kind: String) -> void:
 			Sfx.play("thunder", 2.0)
 		"throw":
 			Sfx.play("throw")
+		"crescent":
+			Sfx.play("swing_heavy", 1.0, 1.25)
+		"echo":
+			Sfx.play("swing", -3.0, 1.3)
+		"tornado":
+			Sfx.play("tornado")
+			Sfx.play("dash", -2.0, 0.7)
+		"tornado_burst":
+			Sfx.play("thunder", 1.0)
+			Sfx.play("slam", 1.0)
+		"execute":
+			pass # Ton kommt vom Riesen (boss_event)
 		"dash":
 			Sfx.play("dash")
 		"land", "slam":
@@ -255,6 +293,13 @@ func _on_acted(kind: String) -> void:
 			_cheer(0.3)
 		"catch", "parry_fail":
 			Sfx.play(kind)
+
+
+## Punkt drei Meter neben dem Ohr, in Richtung von "pos".
+func _near_ear(pos: Vector3) -> Vector3:
+	var ear := _player.global_position + Vector3.UP * 1.6
+	var way := pos + Vector3.UP * 1.6 - ear
+	return ear + way.limit_length(3.0)
 
 
 func _on_orb(_value: int) -> void:

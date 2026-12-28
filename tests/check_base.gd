@@ -6,6 +6,7 @@ const SCREENSHOT_DIR := "res://docs/screenshots/"
 const SCREENSHOT_TIMEOUT_MS := 2000
 
 var _failures := 0
+var _script_errors := ErrorCounter.new()
 var _frame_drawn := false
 
 
@@ -31,8 +32,29 @@ func load_main(spawner_enabled: bool = true, invulnerable: bool = false, favor: 
 	return main
 
 
+## Zählt Skriptfehler. Ohne das würde ein Check, der mittendrin abbricht, trotzdem "bestanden" melden,
+## weil die übersprungenen Prüfungen einfach fehlen (so passiert am 2026-12-28 beim Magier-Check).
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
+
+
+func _init() -> void:
+	OS.add_logger(_script_errors)
+
+
+func _exit_tree() -> void:
+	OS.remove_logger(_script_errors)
+
+
 func finish(check_name: String) -> void:
 	print("")
+	if _script_errors.count > 0:
+		_failures += _script_errors.count
+		print("  FEHLER  %d Skriptfehler (siehe oben), ein Teil der Prüfungen fehlt" % _script_errors.count)
 	if _failures == 0:
 		print("%s: BESTANDEN" % check_name)
 	else:

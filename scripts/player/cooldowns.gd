@@ -1,13 +1,13 @@
 class_name Cooldowns
 extends Node
 ## Abklingzeiten (Fabi 2026-12-09, vierte Runde, ersetzt die Ausdauer): Rechtsklick (Slot "rmb") und Ulti (Slot "ult",
-## Taste Q) haben je eine Abklingzeit. Der Linksklick hat keine, ihn bremst nur seine eigene Dauer
+## Taste Q) haben je eine Abklingzeit, seit 2026-12-28 auch der Tornado (Slot "tornado", Taste F). Der Linksklick hat keine, ihn bremst nur seine eigene Dauer
 ## (Schwung, fliegende Waffe). Die Waffe startet die Zeit mit start() und rechnet ihre Karten selbst ein.
 ## Wie schnell die Zeit abläuft (rate()), ändern der Fluch "Erschöpfung" der Magier (langsamer), das
 ## Geschenk "Wein" des Publikums und der Rage (schneller). Die Karte "Cooldown Reduction" kürzt alle
 ## Abklingzeiten (scaled()). Ein neuer Run macht alles sofort bereit, auch die Ulti.
 
-const SLOTS: Array[String] = ["rmb", "ult"]
+const SLOTS: Array[String] = ["rmb", "ult", "tornado"]
 
 ## Flüche, Gunst, Rage und Karten (setzt player.gd), null = keine.
 var curses: Curses

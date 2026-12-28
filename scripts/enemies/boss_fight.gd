@@ -77,12 +77,28 @@ func _physics_process(delta: float) -> void:
 					var points: Dictionary = _arena.get_spawn_points_by_name(Balance.get_float("waves.spawn_inset"))
 					var spot: Vector3 = points[gate]
 					_arena.colosseum.open_gate(gate)
-					var type := EnemyManager.Type.RECRUIT if randf() > 0.12 else EnemyManager.Type.SHIELD
+					var type := _pick_add()
 					_manager.spawn(type, spot, false, spot.normalized() * 2.6)
 
 
+## Wer läuft nach? Nach dem ersten Zusammenbruch wird es bunter.
+func _pick_add() -> EnemyManager.Type:
+	var roll := randf()
+	var info := _manager.get_boss_info()
+	if roll < Balance.get_float("giant.adds_shield"):
+		return EnemyManager.Type.SHIELD
+	roll -= Balance.get_float("giant.adds_shield")
+	if info.is_empty() or _manager._giant.breaks < 1:
+		return EnemyManager.Type.RECRUIT
+	if roll < Balance.get_float("giant.adds_spear"):
+		return EnemyManager.Type.SPEAR
+	if roll < Balance.get_float("giant.adds_spear") + Balance.get_float("giant.adds_archer"):
+		return EnemyManager.Type.ARCHER
+	return EnemyManager.Type.RECRUIT
+
+
 func _on_boss_died(_world_pos: Vector3) -> void:
-	if phase == Phase.OVER:
+	if phase == Phase.OVER or Settings.mode == "endless":
 		return
 	phase = Phase.OVER
 	_manager.rout()

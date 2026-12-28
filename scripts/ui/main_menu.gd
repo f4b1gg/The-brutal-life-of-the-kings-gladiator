@@ -5,6 +5,7 @@ extends CanvasLayer
 ## Pausiert das Spiel, solange es offen ist.
 
 signal fight_requested
+signal endless_requested
 signal settings_requested
 
 enum View { TITLE, SCARS, CONTROLS }
@@ -163,6 +164,14 @@ func _fill_scars() -> void:
 
 
 func _record_text() -> String:
+	var text := _run_record()
+	if int(Save.endless["time"]) > 0:
+		var seconds := int(Save.endless["time"])
+		text += "\n" + Texts.t("menu_endless_record").format({"time": "%d:%02d" % [seconds / 60, seconds % 60], "kills": Save.endless["kills"]})
+	return text
+
+
+func _run_record() -> String:
 	if Save.runs == 0:
 		return Texts.t("menu_first")
 	return Texts.t("menu_record").format({"wave": Save.best["wave"], "kills": Save.best["kills"], "runs": Save.runs, "wins": Save.wins, "scars": Save.hatred()})
@@ -202,6 +211,9 @@ func _build() -> void:
 		close()
 		fight_requested.emit(), 28)
 	column.add_child(_fight)
+	column.add_child(_button(Texts.t("menu_endless"), func() -> void:
+		close()
+		endless_requested.emit()))
 	column.add_child(_button(Texts.t("menu_scars"), show_view.bind(View.SCARS)))
 	column.add_child(_button(Texts.t("menu_controls"), show_view.bind(View.CONTROLS)))
 	column.add_child(_button(Texts.t("menu_settings"), func() -> void: settings_requested.emit()))

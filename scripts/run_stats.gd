@@ -24,6 +24,9 @@ var _player: Player
 # Zählerstand beim Start des Runs (Schwert und Rage zählen seit Spielstart).
 var _counters_before := 0
 var _rages_before := 0
+var _tornados_before := 0
+var _executions_before := 0
+var endless: EndlessMode
 var _spawner: WaveSpawner
 
 
@@ -70,6 +73,8 @@ func reset() -> void:
 	if _player != null:
 		_counters_before = _player.sword.counters
 		_rages_before = _player.rage.activations
+		_tornados_before = _player.sword.tornado.casts
+		_executions_before = _player.sword.executions
 	gifts = 0
 	cards.clear()
 	last_hit = ""
@@ -87,5 +92,7 @@ func result(cause: String) -> Dictionary:
 		"parries": parries, "parry_tries": parry_tries, "arrows_back": arrows_back, "counters": _player.sword.counters - _counters_before, "best_counter": best_counter,
 		"ults": ults, "gifts": gifts, "level": _player.experience.level, "weapon": Settings.weapon,
 		"cards": _player.upgrades.get_picked(), "hits_taken": hits_taken, "damage_taken": roundi(damage_taken), "damage_by_type": damage_by_type,
-		"rages": _player.rage.activations - _rages_before,
+		"rages": _player.rage.activations - _rages_before, "tornados": _player.sword.tornado.casts - _tornados_before,
+		"executions": _player.sword.executions - _executions_before,
+		"mode": Settings.mode, "surge": endless.surge if endless != null else 0, "peak": endless.peak if endless != null else 0,
 	}

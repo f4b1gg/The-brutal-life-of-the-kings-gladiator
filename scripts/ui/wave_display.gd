@@ -5,6 +5,7 @@ extends Control
 ## Zahlen in balance.json unter hud.wave, Texte in texts.csv.
 
 var _spawner: WaveSpawner
+var _endless: EndlessMode
 var _label: Label
 var _banner: Label
 var _banner_left := 0.0
@@ -18,8 +19,11 @@ func _ready() -> void:
 	_banner.visible = false
 
 
-func setup(spawner: WaveSpawner) -> void:
+func setup(spawner: WaveSpawner, endless: EndlessMode = null) -> void:
 	_spawner = spawner
+	_endless = endless
+	if endless != null:
+		endless.surged.connect(func(number: int) -> void: _show_banner(Texts.t("endless_banner").format({"surge": number}), Balance.get_color("hud.wave.final_color")))
 	spawner.wave_started.connect(_on_wave_started)
 	spawner.all_waves_cleared.connect(_on_all_cleared)
 
@@ -50,10 +54,15 @@ func _show_banner(text: String, color: Color) -> void:
 
 
 func _process(delta: float) -> void:
-	var active: bool = _spawner != null and _spawner.enabled and _spawner.wave > 0
+	var endless := _endless != null and _endless.active
+	var active: bool = endless or (_spawner != null and _spawner.enabled and _spawner.wave > 0)
 	_label.visible = active
 	if active:
-		if _spawner.all_cleared:
+		if endless:
+			# Endlos-Modus: Zeit, lebende Gegner und Nachschub pro Sekunde.
+			var time := int(_endless.time)
+			_label.text = Texts.t("endless_label").format({"time": "%d:%02d" % [time / 60, time % 60], "alive": _endless._manager.get_count(), "rate": "%.0f" % _endless.rate() if _endless.rate() >= 10.0 else "%.1f" % _endless.rate()})
+		elif _spawner.all_cleared:
 			_label.text = Texts.t("wave_final")
 		else:
 			var seconds := ceili(_spawner.get_time_left())

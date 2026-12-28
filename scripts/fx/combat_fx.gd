@@ -30,6 +30,7 @@ var _hits_in_frame := 0
 var _last_crunch := -10.0
 ## Druckwellen, Erdspalt, Risse und Blitze am Boden.
 var ground := GroundFx.new()
+var tornado := TornadoFx.new()
 
 var _player: Player
 var _enemies: EnemyManager
@@ -53,6 +54,15 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	add_child(_flash)
 	add_child(ground)
 	ground.setup(self)
+	add_child(tornado)
+	tornado.setup(player.sword.tornado, self)
+	player.kill_powers.exploded.connect(_on_corpse_blast)
+	player.sword.burst.connect(func(pos: Vector3, radius: float, color: Color) -> void:
+		ground.ring(pos, radius, 0.18, color)
+		ring_of_dust(pos, radius * 1.2, 16)
+		sparks(pos + Vector3.UP * 1.2, Vector3.UP, 22, color.lightened(0.4))
+		ground.crack(pos, radius * 1.3))
+	enemies.charge_bounced.connect(func(pos: Vector3) -> void: sparks(pos + Vector3.UP * 1.3, (pos - player.global_position).normalized(), 24, Color(1.0, 0.8, 0.4)))
 	player.sword.waves.launched.connect(_on_wave)
 	enemies.enemy_dropped.connect(func(pos: Vector3, force: float) -> void: puff(pos, 2 + int(force * 3.0), 1.0 + force * 0.5))
 	enemies.enemy_struck.connect(_on_struck)
@@ -80,6 +90,7 @@ func clear() -> void:
 	for k in STAINS:
 		_stains.set_instance_custom_data(k, Color(0.0, -1000.0, 0.0, 0.0))
 	ground.clear()
+	tornado.clear()
 
 
 func _process(delta: float) -> void:
@@ -176,6 +187,45 @@ func _on_boss_event(kind: String, pos: Vector3) -> void:
 		"stagger":
 			sparks(pos + Vector3.UP * 2.6, (_player.global_position - pos).normalized(), 40, Color(1.0, 0.8, 0.4))
 			_colosseum.cheer(0.4)
+		"break":
+			# Die Haltung ist gebrochen: der große Moment des Kampfs.
+			sparks(pos + Vector3.UP * 2.8, (_player.global_position - pos).normalized(), 90, Color(1.0, 0.8, 0.35))
+			ground.ring(pos, 8.0, 0.35, Color(1.0, 0.75, 0.25))
+			ring_of_dust(pos, 6.0, 40)
+			rig.shiver(0.5, 1.2)
+			rig.push_fov(-5.0)
+			_player.sword.hitstop(0.35, 0.2)
+			_colosseum.cheer(0.9)
+			_colosseum.king.react(-0.8)
+		"execute":
+			for k in 4:
+				blood(pos + Vector3.UP * (1.4 + 0.5 * k), Vector3(randf_range(-1.0, 1.0), 0.4, randf_range(-1.0, 1.0)), 45, 1.9)
+			sparks(pos + Vector3.UP * 2.2, Vector3.UP, 60, Color(1.0, 0.75, 0.3))
+			stain(pos + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)), 2.6)
+			ground.crack(pos, 8.0, 1.0)
+			ground.ring(pos, 7.0, 0.3, Color(1.0, 0.6, 0.2))
+			rig.kick(-5.0, 2.5)
+			rig.shiver(0.5, 1.5)
+			rig.push_fov(12.0)
+			_player.sword.hitstop(0.45, 0.1)
+			_colosseum.cheer(1.0)
+		"wave":
+			ground.ring(pos, Balance.get_float("giant.wave.range"), Balance.get_float("giant.wave.range") / Balance.get_float("giant.wave.speed"), Color(1.0, 0.72, 0.2))
+			ground.crack(pos, 8.0, 1.0)
+			dirt(pos, 40, 1.4)
+			ring_of_dust(pos, 7.0, 34)
+			rig.kick(-3.5 * near, randf_range(-1.0, 1.0))
+			rig.shiver(0.3, 0.9 * near)
+		"leap":
+			ring_of_dust(pos, 6.0, 30)
+			rig.shiver(0.5, 0.5 * near)
+		"rock_back":
+			sparks(pos + Vector3.UP * 1.6, Vector3.UP, 30, Color(1.0, 0.8, 0.4))
+			_player.sword.hitstop(0.08, 0.1)
+		"rock_return_hit":
+			dirt(pos + Vector3.UP * 2.8, 40, 1.0)
+			sparks(pos + Vector3.UP * 3.2, (_player.global_position - pos).normalized(), 40, Color(1.0, 0.8, 0.4))
+			_colosseum.cheer(0.5)
 		"fall":
 			rig.kick(-7.0 * near, 3.0)
 			rig.shiver(0.6, 1.4 * near)
@@ -230,6 +280,19 @@ func _on_acted(kind: String) -> void:
 			ground.crack(here, 6.0)
 		"throw":
 			rig.kick(-0.5, -0.4)
+		"echo":
+			_start_slash(0.2 / _player.sword.attack_speed(), randf_range(-40.0, 40.0), 1.15, Color(0.55, 0.75, 1.0))
+		"crescent":
+			rig.push_fov(3.0)
+		"tornado":
+			rig.push_fov(5.0)
+			rig.kick(1.2, 1.4)
+		"tornado_burst":
+			var spot := Vector3(_player.sword.tornado.pos.x, 0.0, _player.sword.tornado.pos.y)
+			ground.ring(spot, Balance.get_float("transforms.tornado_burst.radius"), 0.2, Color(0.85, 0.8, 1.0))
+			ring_of_dust(spot, 6.0, 34)
+			dirt(spot, 30, 1.4)
+			rig.shiver(0.25, 0.9)
 		"smash", "smash_heavy":
 			var heavy := kind == "smash_heavy"
 			rig.kick(-3.0 if heavy else -2.0, randf_range(-0.6, 0.6))
@@ -273,6 +336,16 @@ func _on_acted(kind: String) -> void:
 			ring_of_dust(here, 9.0, 50)
 			_player.sword.hitstop(0.14, 0.06)
 			_colosseum.cheer(0.4)
+
+
+## Eine Leiche platzt (Karte Volatile Corpses).
+func _on_corpse_blast(pos: Vector3, radius: float) -> void:
+	ground.ring(pos, radius, 0.16, Color(1.0, 0.25, 0.12))
+	blood(pos + Vector3.UP * 0.9, Vector3.UP * 0.6, 40, 1.9)
+	stain(pos, randf_range(1.8, 2.6))
+	puff(pos, 4, 1.6)
+	var near := clampf(1.0 - pos.distance_to(_player.global_position) / 10.0, 0.0, 1.0)
+	_player.camera_rig.shiver(0.1, 0.35 * near)
 
 
 ## Nachbeben (Karte Tremor): Je näher man steht, desto mehr wackelt es.

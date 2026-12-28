@@ -140,6 +140,7 @@ func _check_interrupts() -> void:
 	print("--- Treffer bricht den Zauber ab ---")
 	await _reset_scene()
 	var mage := _spawn_polar(1.3, 0.0, MAGE)
+	_manager._healths[_manager.index_of_id(mage)] = 90.0 # ein Schwung (30) tötet sonst sofort
 	_manager.start_cast(_manager.index_of_id(mage))
 	await wait(0.3)
 	check("Magier zaubert", _mage(mage)["casting"])

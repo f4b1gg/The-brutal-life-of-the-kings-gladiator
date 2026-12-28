@@ -23,6 +23,9 @@ extends RefCounted
 ##   Shockwave       = Das Ende des Ansturms stößt alle im Umkreis weg und betäubt sie, kein Schaden
 ##                     (_shockwave, Fabi 2026-12-24). Mit Bulldozer: erst wegschleudern, dann die Welle.
 ##   Aftershock      = Das Schildbeben bebt noch aftershocks Mal nach (in physics()).
+##   Shatterpoint    = Jeder Wurf platzt am weitesten Punkt in einen Schockring (sonst nur jeder dritte,
+##                     _burst, Fabi 2026-12-28: Das Schild soll so viel können wie der Hammer).
+##   Twin Shields    = Zwei Geisterschilde fliegen links und rechts mit (ShockWaves, Art "disc").
 
 enum Flight { NONE, OUT, BACK, BOUNCE }
 
@@ -37,6 +40,8 @@ var shockwaves := 0 # Schockwellen am Ende des Ansturms (Shockwave)
 var shockwave_hits := 0
 var quakes := 0 # Beben (Schildbeben und Nachbeben)
 var quake_hits := 0
+var bursts := 0 # Schockringe am weitesten Punkt
+var burst_hits := 0
 var storm_hits := 0 # Treffer des fliegenden Schilds in Phase 2 des Schildbebens
 
 var _sword: Sword
@@ -57,6 +62,7 @@ var _charge_damage := 0.0
 var _charge_stun := 0.0
 var _charge_hit := {}
 var _recover := 0.0
+var _will_burst := false # dieser Wurf platzt am weitesten Punkt
 var _ricochet_count := 0 # getroffene Ziele dieses Wurfs (Ricochet)
 var _bounce_target := -1 # id des nächsten Ziels beim Abprallen
 var _carried: Array[Array] = [] # Bulldozer: [id, seitlicher Abstand zur Bahn]
@@ -107,6 +113,8 @@ func dispose() -> void:
 
 func attack() -> void:
 	var speed := _sword.attack_speed()
+	_sword.next_combo_step()
+	_will_burst = _has("shield_burst") or _sword.combo_step == 2
 	_damage = _sword.lmb_damage()
 	_range = _v("throw.range") * (1.0 + _sword._card("shield_throw_range"))
 	_speed = _v("throw.speed") * speed
@@ -127,6 +135,14 @@ func _launch() -> void:
 	_storm_active = false
 	flight = Flight.OUT
 	_show_flying_shield()
+	_mesh.scale = Vector3.ONE * (1.35 if _will_burst else 1.0)
+	if _has("shield_twin"):
+		for side: float in [-1.0, 1.0]:
+			_sword.waves.launch({
+				"kind": "disc", "dir": Vector2(_dir.x, _dir.z).rotated(deg_to_rad(_t("shield_twin.angle_deg") * side)),
+				"width": _v("throw.width"), "range": _range, "speed": _speed, "damage": _damage * _t("shield_twin.damage_factor"),
+				"knockback": _v("throw.knockback"), "stun": _t("shield_twin.stun"), "steal": "shield_throw",
+			})
 
 
 func physics(delta: float) -> void:
@@ -145,6 +161,7 @@ func physics(delta: float) -> void:
 			_start_bounce()
 		elif _travelled >= _range - 0.001:
 			flight = Flight.BACK
+			_burst()
 	elif flight == Flight.BOUNCE:
 		_update_bounce(delta)
 	else:
@@ -181,6 +198,29 @@ func _hit_along(from: Vector3, to: Vector3, already: Dictionary, outward: bool) 
 	return targets.size()
 
 
+## Schockring am weitesten Punkt: Schaden, Rückstoß und kurze Betäubung für alle rundherum.
+func _burst() -> void:
+	if not _will_burst:
+		return
+	_will_burst = false
+	bursts += 1
+	var enemies := _sword._enemies
+	var center := Vector2(_pos.x, _pos.z)
+	var radius := _v("throw.burst_radius")
+	_sword.burst.emit(Vector3(center.x, 0.0, center.y), radius, Balance.get_color("weapons.colors.schild"))
+	var targets := enemies.find_in_circle(center, radius)
+	if targets.is_empty():
+		return
+	var ids: Array[int] = []
+	for i in targets:
+		ids.append(enemies.get_ids()[i])
+	burst_hits += ids.size()
+	enemies.hit(targets, _damage * _v("throw.burst_damage"), _v("throw.burst_push"), PackedVector2Array([center]))
+	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
+	for id in ids:
+		enemies.stun(enemies.index_of_id(id), _v("throw.burst_stun"), center)
+
+
 # --- Abprallen: Ricochet Shield und Phase 2 des Schildbebens ---
 
 ## Nächstes Ziel suchen. Keins mehr (oder genug getroffen): Der Schild fliegt zurück.
@@ -196,6 +236,8 @@ func _start_bounce() -> void:
 	if _bounce_target < 0:
 		if _storm_active:
 			_hit_back.merge(_hit_out) # Schildbeben: wer schon getroffen wurde, wird auf dem Rückweg nicht noch einmal getroffen
+		else:
+			_burst()
 		flight = Flight.BACK
 		_storm_active = false
 		_flight_time = 0.0 # die Zeit bis zum Fangen zählt ab jetzt
@@ -488,6 +530,7 @@ func _start_storm() -> void:
 	_hit_out.clear()
 	_hit_back.clear()
 	_storm_active = true
+	_will_burst = false
 	_start_bounce()
 	if flight == Flight.BACK:
 		flight = Flight.NONE # alle schon tot: der Schild bleibt in der Hand
