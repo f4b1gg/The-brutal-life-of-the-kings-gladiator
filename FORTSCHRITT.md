@@ -1,5 +1,10 @@
 # Fortschritt
 ## Aktueller Stand (2026-12-29)
+- **ZWISCHENSTAND (2026-12-29): Umbau nach Fabis viertem Playtest, noch nicht fertig geprüft** (Zweig `experiment/vollgas`).
+  - **Fertig und geprüft:** Absturz behoben (`944229f`), echtes Vollbild mit F11 und Tornado zum Zielpunkt (`5ed8cfe`).
+  - **Geschrieben, aber noch nicht fertig getestet:** Level-ups geben nur noch Fähigkeiten, die Werte wachsen von selbst mit (`level_up.growth`). Neue Taste **R** mit einem besonderen Angriff (3 pro Waffe, `scripts/player/weapons/signature.gd`). Neue Q: Tausend Schnitte (`sword_ult.gd`), Geisterlegion (`shield_moves.gd`), Blitzsturm (`hammer_moves.gd`). Geister (`ghosts.gd`), 5 goldene Fusionen, Bilder in `scripts/fx/special_fx.gd`, neue Töne per Code (`tools/make_sounds.py`).
+  - **Tests:** `m0`, `m3`, `m4`, `m7`, `mage`, `rage`, `favor`, `audio`, `giant`, `archer`, `elite`, `storm teil2`, `m6 teil2` bestanden. `m2`, `m5`, `weapons` laden nicht, weil sie die alten Ultis und Werte-Karten erwarten. In `m6 teil1`, `kit`, `endless` und `storm teil1` schlagen einzelne Prüfungen fehl, die meisten aus demselben Grund. **Genau ansehen:** Gravity Well (Landeplatz zieht im Test nicht an, 6,0 m / 6,2 m).
+  - **Offen:** alte Checks anpassen, neuer Check für Taste R, Geister und Fusionen, Bilder ansehen, Bot auf Taste R und die neuen Level-up-Zahlen umstellen und Stärke abstimmen, Bildrate messen, KONZEPT, ENTSCHEIDUNGEN (auch Herkunft der Töne) und CLAUDE.md nachziehen.
 - **Neu (2026-12-29): Umbau nach Fabis drittem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem dritten Playtest“). Fabi hielt im Endlos-Modus 7:05 min durch und konnte „gar nicht sterben“.
   - **Tornado** zieht nur noch: kein Schaden, 11 m Umkreis, alle bleiben am Boden stehen, nach 2,4 s ist er weg.
   - **Hammersprung** hoch, weit und rund 1 s in der Luft. Ein Kreis zeigt die Landung, man lenkt mit dem Blick.

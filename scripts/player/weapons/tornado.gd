@@ -11,7 +11,8 @@ extends RefCounted
 ##   3. Danach sind sie noch hold Sekunden benommen: Zeit für Sprung, Q oder Linksklick mitten hinein.
 ## Karten: tornado_radius (weiter), tornado_cooldown (öfter), tornado_prey (Festgehaltene nehmen mehr
 ## Schaden), tornado_slip (macht den Rechtsklick sofort bereit). Der Riese ist zu schwer, seine Haltung
-## leidet aber etwas.
+## leidet aber etwas. Fusion Tempest (Wrath of Jupiter + Easy Prey): Blitze schlagen in den Wirbel ein.
+## Karte Supercell: Der Blitzsturm des Hammers bringt von selbst einen mit (summon).
 ## Gehört zum Waffen-Knoten (sword.gd), der update() jeden Takt aufruft. Das Bild malt TornadoFx.
 
 var active := false
@@ -22,10 +23,13 @@ var progress := 0.0
 ## Für Tests: Würfe und gezogene Gegner (Höchstzahl eines Wurfs).
 var casts := 0
 var caught := 0
+var bolts := 0
 
+var _bolt_timer := 0.0
 var _sword: Sword
 var _goal := Vector2.ZERO
 var _left := 0.0
+var _total := 1.0
 var _boss_shaken := false
 
 
@@ -56,19 +60,30 @@ func cast() -> bool:
 	if active or not _sword.cooldowns.is_ready("tornado"):
 		return false
 	var goal := _sword.get_leap_target(_v("range"))
-	_goal = _sword._enemies._resolve_walls(Vector2(goal.x, goal.z)) # in der Arena, nicht in einer Säule
+	_begin(Vector2(goal.x, goal.z), _v("time"))
+	_sword.cooldowns.start("tornado", cooldown())
+	if _sword._has("tornado_slip"):
+		_sword.cooldowns.finish("rmb") # Karte Slipstream: gleich hinterherspringen
+	return true
+
+
+## Ein Tornado, der nichts kostet (Karte Supercell).
+func summon(goal: Vector2, seconds: float) -> void:
+	_begin(goal, seconds)
+
+
+func _begin(goal: Vector2, seconds: float) -> void:
+	_goal = _sword._enemies._resolve_walls(goal) # in der Arena, nicht in einer Säule
 	pos = _sword._player_flat() + _sword._forward_flat().normalized() * 1.2
-	_left = _v("time")
+	_left = seconds
+	_total = seconds
+	_bolt_timer = 0.0
 	_boss_shaken = false
 	active = true
 	progress = 0.0
 	casts += 1
 	caught = 0
-	_sword.cooldowns.start("tornado", cooldown())
-	if _sword._has("tornado_slip"):
-		_sword.cooldowns.finish("rmb") # Karte Slipstream: gleich hinterherspringen
 	_sword.acted.emit("tornado")
-	return true
 
 
 ## Dorthin fliegt er (Mitte des Zielkreises am Boden).
@@ -84,7 +99,9 @@ func update(delta: float) -> void:
 	pos = pos.move_toward(_goal, _v("travel_speed") * delta)
 	if not travelling:
 		_left -= delta # die Zeit läuft erst, wenn er da ist
-	progress = clampf(1.0 - _left / _v("time"), 0.0, 1.0)
+	progress = clampf(1.0 - _left / _total, 0.0, 1.0)
+	if _sword._has("fusion_tempest") and not travelling:
+		_storm(delta)
 	var prey := 1.0 + (_sword._transform("tornado_prey.boost") if _sword._has("tornado_prey") else 0.0)
 	caught = maxi(caught, enemies.gather(pos, radius() * (_v("travel_radius") if travelling else 1.0), _v("pull_speed") * delta, _v("turn_speed") * delta, pile_radius(), _v("hold"), prey))
 	var boss := enemies.get_boss_index()
@@ -94,6 +111,18 @@ func update(delta: float) -> void:
 	if _left <= 0.0:
 		active = false
 		_sword.acted.emit("tornado_end")
+
+
+## Fusion Tempest: Blitze schlagen in den Haufen ein.
+func _storm(delta: float) -> void:
+	_bolt_timer -= delta
+	if _bolt_timer > 0.0:
+		return
+	_bolt_timer += _sword._transform("fusion_tempest.interval")
+	bolts += 1
+	var at := pos + Vector2.from_angle(randf() * TAU) * pile_radius() * randf()
+	_sword.lightning.emit(Vector3(at.x, 0.0, at.y))
+	_sword.strike_circle(at, _sword._transform("fusion_tempest.radius"), _sword._damage(_sword._transform("fusion_tempest.damage")), 0.0, _sword._transform("fusion_tempest.stun"), "special", at)
 
 
 ## Taste als Text (für die Anzeige).

@@ -9,6 +9,7 @@ extends CanvasLayer
 ##  - Warten mehrere Level-ups, kommt nach der Wahl gleich die nächste Auswahl.
 ##  - Fähigkeiten (lila) brauchen einen Platz. Sind alle voll, fragt die Wahl danach, welche weichen soll:
 ##    Die Karten zeigen dann die eigenen Fähigkeiten, darunter "Back" (oder Rechtsklick).
+##  - Das erste Level-up jedes Runs ist die Wahl des besonderen Angriffs (Taste R, Fabi 2026-12-29).
 ## Läuft auch bei Pause (process_mode = Always). Aussehen und Zahlen in balance.json unter "level_up".
 
 signal card_chosen(id: String)
@@ -154,8 +155,14 @@ func _roll() -> bool:
 func _show_cards(ids: PackedStringArray) -> void:
 	_choices = ids
 	var swapping := is_swapping()
-	_title.text = Texts.t("level_up_swap_title") if swapping else Texts.t("level_up_title")
+	var signatures := not swapping and not ids.is_empty()
+	for id in ids:
+		signatures = signatures and _upgrades.get_card(id)["category"] == Upgrades.SIGNATURE
+	_title.text = Texts.t("level_up_swap_title") if swapping else Texts.t("level_up_signature_title" if signatures else "level_up_title")
 	_level_label.text = Texts.t("level_up_swap").format({"name": _upgrades.get_title(_swap_for)}) if swapping else Texts.t("level_up_level").format({"level": _experience.level - _experience.pending + 1})
+	if signatures:
+		_level_label.text = Texts.t("level_up_signature").format({"key": Sword.key_name_of("special")})
+	_slots_label.visible = not signatures
 	_slots_label.text = Texts.t("level_up_slots").format({"count": _upgrades.get_skills().size(), "max": _upgrades.skill_slots()})
 	_back.visible = swapping
 	_hint.text = Texts.t("level_up_hint").format({"keys": " / ".join(range(1, _choices.size() + 1).map(func(n: int) -> String: return str(n)))})
@@ -198,8 +205,14 @@ func _fill_card(button: Button, index: int, id: String) -> void:
 	elif _upgrades.needs_swap(id):
 		rank.text = Texts.t("level_up_replaces")
 		rank.add_theme_color_override("font_color", color)
+	elif category == Upgrades.SIGNATURE and not _upgrades.has(id) and not _upgrades.get_signature().is_empty():
+		rank.text = Texts.t("level_up_signature_swap").format({"name": _upgrades.get_title(_upgrades.get_signature())})
+		rank.add_theme_color_override("font_color", color)
+	elif category == Upgrades.FUSION:
+		rank.text = ""
 	var icon: Control = button.get_node("VBox/Icon")
-	icon.visible = category == Upgrades.SKILL
+	icon.visible = category in [Upgrades.SKILL, Upgrades.SIGNATURE, Upgrades.FUSION]
+	icon.set_meta(&"tint", color)
 	icon.set_meta(&"skill", id)
 	icon.queue_redraw()
 	(button.get_node("VBox/Key") as Label).text = "[%d]" % (index + 1)
@@ -281,7 +294,7 @@ func _create_card() -> Button:
 			icon.name = "Icon"
 			icon.custom_minimum_size = Vector2(0.0, 58.0)
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			icon.draw.connect(func() -> void: SkillIcons.draw_skill(icon, icon.get_meta(&"skill", ""), icon.size * 0.5, 27.0, Balance.get_color("level_up.verhalten_color").lightened(0.15)))
+			icon.draw.connect(func() -> void: SkillIcons.draw_skill(icon, icon.get_meta(&"skill", ""), icon.size * 0.5, 27.0, (icon.get_meta(&"tint", Color.WHITE) as Color).lightened(0.15)))
 			box.add_child(icon)
 		if part[0] == "Text":
 			label.size_flags_vertical = Control.SIZE_EXPAND_FILL

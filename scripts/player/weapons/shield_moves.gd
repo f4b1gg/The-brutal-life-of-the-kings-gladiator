@@ -10,10 +10,10 @@ extends RefCounted
 ##         Solange er fliegt, ist die Hand leer. LMB halten = gleich wieder werfen, sobald er zurück ist.
 ##   RMB = Schildansturm (start_rmb): Dash, hält nicht an. Jeder Gegner auf dem Weg wird zur Seite
 ##         geschoben, getroffen und betäubt (stun, Karte "Shield Charge Stun"). Keine Unverwundbarkeit.
-##   Q   = Schildbeben (start_ult), zwei Phasen: Phase 1 schlägt den Schild auf den Boden, alle im Umkreis
-##         bekommen Schaden und sind betäubt (so lange unverwundbar). Phase 2: Der Schild fliegt von
-##         selbst von betäubtem Gegner zu betäubtem Gegner (Flug BOUNCE mit fester Ziel-Liste) und kommt
-##         dann zurück.
+##   Q   = Geisterlegion (start_ult, Fabi 2026-12-29: jede Waffe mit eigener Fantasie, ersetzt den
+##         springenden Schild): Er rammt den Schild in den Boden, alle im Umkreis bekommen Schaden und sind
+##         betäubt (so lange unverwundbar). Dann steigen Reihen riesiger Geisterschilde aus dem Sand und
+##         marschieren nach außen, sie fegen alle vor sich her (ShockWaves, Art "legion").
 ## Werte in balance.json unter shield.throw, shield.charge und shield.ult.
 ## Verwandlungs-Karten (Werte unter transforms):
 ##   Ricochet Shield = Der Wurf springt beim ersten Treffer von Gegner zu Gegner (Flug BOUNCE), bis
@@ -22,10 +22,11 @@ extends RefCounted
 ##                     sie am Ende weg (fling, end_damage) und betäubt sie lange (end_stun, Fabi 2026-12-09, vierte Runde).
 ##   Shockwave       = Das Ende des Ansturms stößt alle im Umkreis weg und betäubt sie, kein Schaden
 ##                     (_shockwave, Fabi 2026-12-24). Mit Bulldozer: erst wegschleudern, dann die Welle.
-##   Aftershock      = Das Schildbeben bebt noch aftershocks Mal nach (in physics()).
+##   Endless Legion  = aftershocks weitere Reihen Geisterschilde (Karte shield_aftershock).
 ##   Shatterpoint    = Jeder Wurf platzt am weitesten Punkt in einen Schockring (sonst nur jeder dritte,
 ##                     _burst, Fabi 2026-12-28: Das Schild soll so viel können wie der Hammer).
 ##   Twin Shields    = Zwei Geisterschilde fliegen links und rechts mit (ShockWaves, Art "disc").
+## Fusion Sunshatter (Twin Shields + Shatterpoint): Auch die Geisterschilde platzen am Ziel.
 
 enum Flight { NONE, OUT, BACK, BOUNCE }
 
@@ -38,11 +39,11 @@ var bounces := 0 # Treffer durch Abprallen (Ricochet Shield)
 var flung := 0 # weggeschleuderte Gegner (Bulldozer)
 var shockwaves := 0 # Schockwellen am Ende des Ansturms (Shockwave)
 var shockwave_hits := 0
-var quakes := 0 # Beben (Schildbeben und Nachbeben)
+var quakes := 0 # Schläge auf den Boden (Geisterlegion)
 var quake_hits := 0
 var bursts := 0 # Schockringe am weitesten Punkt
 var burst_hits := 0
-var storm_hits := 0 # Treffer des fliegenden Schilds in Phase 2 des Schildbebens
+var ranks := 0 # losmarschierte Reihen
 
 var _sword: Sword
 var _mesh: MeshInstance3D
@@ -67,18 +68,18 @@ var _ricochet_count := 0 # getroffene Ziele dieses Wurfs (Ricochet)
 var _bounce_target := -1 # id des nächsten Ziels beim Abprallen
 var _carried: Array[Array] = [] # Bulldozer: [id, seitlicher Abstand zur Bahn]
 var _flung_done := false
-# Schildbeben
+# Geisterlegion
 var _ult_active := false
 var _ult_left := 0.0
 var _ult_hit_done := false
-var _storm: Array[int] = [] # Phase 2: ids der betäubten Gegner, nächster zuerst
-var _storm_active := false
-var _aftershocks_left := 0
-var _aftershock_timer := 0.0
+var _ranks_left := 0
+var _rank_timer := 0.0
+var _legion_from := Vector2.ZERO
 
 
 func _init(sword: Sword) -> void:
 	_sword = sword
+	_sword.waves.finished.connect(_on_wave_finished)
 
 
 func is_away() -> bool:
@@ -96,14 +97,13 @@ func reset() -> void:
 	_recover = 0.0
 	_carried.clear()
 	_ult_active = false
-	_storm.clear()
-	_storm_active = false
-	_aftershocks_left = 0
+	_ranks_left = 0
 	if _mesh != null:
 		_mesh.visible = false
 
 
 func dispose() -> void:
+	_sword.waves.finished.disconnect(_on_wave_finished)
 	if _mesh != null:
 		_mesh.queue_free()
 		_mesh = null
@@ -132,7 +132,6 @@ func _launch() -> void:
 	_hit_back.clear()
 	_ricochet_count = 0
 	_bounce_target = -1
-	_storm_active = false
 	flight = Flight.OUT
 	_show_flying_shield()
 	_mesh.scale = Vector3.ONE * (1.35 if _will_burst else 1.0)
@@ -146,7 +145,7 @@ func _launch() -> void:
 
 
 func physics(delta: float) -> void:
-	_update_aftershocks(delta)
+	_update_legion(delta)
 	if flight == Flight.NONE:
 		return
 	_flight_time += delta
@@ -203,43 +202,32 @@ func _burst() -> void:
 	if not _will_burst:
 		return
 	_will_burst = false
+	_burst_at(Vector2(_pos.x, _pos.z), _damage)
+
+
+func _burst_at(center: Vector2, damage: float) -> void:
 	bursts += 1
-	var enemies := _sword._enemies
-	var center := Vector2(_pos.x, _pos.z)
 	var radius := _v("throw.burst_radius")
 	_sword.burst.emit(Vector3(center.x, 0.0, center.y), radius, Balance.get_color("weapons.colors.schild"))
-	var targets := enemies.find_in_circle(center, radius)
-	if targets.is_empty():
-		return
-	var ids: Array[int] = []
-	for i in targets:
-		ids.append(enemies.get_ids()[i])
-	burst_hits += ids.size()
-	enemies.hit(targets, _damage * _v("throw.burst_damage") * (1.0 + _t("shield_burst.boost")), _v("throw.burst_push"), PackedVector2Array([center]))
-	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
-	for id in ids:
-		enemies.stun(enemies.index_of_id(id), _v("throw.burst_stun"), center)
+	burst_hits += _sword.strike_circle(center, radius, damage * _v("throw.burst_damage") * (1.0 + _t("shield_burst.boost")), _v("throw.burst_push"), _v("throw.burst_stun"), "shield_throw", center)
 
 
-# --- Abprallen: Ricochet Shield und Phase 2 des Schildbebens ---
+## Fusion Sunshatter: Ist ein Geisterschild am Ziel, platzt er auch.
+func _on_wave_finished(wave: Dictionary) -> void:
+	if wave["kind"] == "disc" and _has("fusion_sunshatter"):
+		_burst_at((wave["center"] as Vector2) + (wave["dir"] as Vector2) * float(wave["front"]), wave["damage"])
+
+
+# --- Abprallen: Ricochet Shield ---
 
 ## Nächstes Ziel suchen. Keins mehr (oder genug getroffen): Der Schild fliegt zurück.
 func _start_bounce() -> void:
 	_bounce_target = -1
-	if _storm_active:
-		while not _storm.is_empty() and _bounce_target < 0:
-			var id: int = _storm.pop_front()
-			if _sword._enemies.index_of_id(id) >= 0:
-				_bounce_target = id
-	elif _ricochet_count < int(_t("shield_ricochet.targets")):
+	if _ricochet_count < int(_t("shield_ricochet.targets")):
 		_bounce_target = _nearest_unhit(Vector2(_pos.x, _pos.z), _t("shield_ricochet.radius"))
 	if _bounce_target < 0:
-		if _storm_active:
-			_hit_back.merge(_hit_out) # Schildbeben: wer schon getroffen wurde, wird auf dem Rückweg nicht noch einmal getroffen
-		else:
-			_burst()
+		_burst()
 		flight = Flight.BACK
-		_storm_active = false
 		_flight_time = 0.0 # die Zeit bis zum Fangen zählt ab jetzt
 	else:
 		flight = Flight.BOUNCE
@@ -254,7 +242,7 @@ func _update_bounce(delta: float) -> void:
 	var p := enemies.get_positions()[index]
 	var goal := Vector3(p.x, _v("throw.height"), p.y)
 	var offset := goal - _pos
-	var step := (_u("storm_speed") if _storm_active else _t("shield_ricochet.speed")) * delta
+	var step := _t("shield_ricochet.speed") * delta
 	if offset.length() > step:
 		_pos += offset.normalized() * step
 		return
@@ -262,13 +250,9 @@ func _update_bounce(delta: float) -> void:
 	_pos = goal
 	_hit_out[_bounce_target] = true
 	enemies.hit(PackedInt32Array([index]), _damage, _v("throw.knockback"), PackedVector2Array([Vector2(from.x, from.z)]))
-	if _storm_active:
-		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_ult")
-		storm_hits += 1
-	else:
-		_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
-		bounces += 1
-		_ricochet_count += 1
+	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
+	bounces += 1
+	_ricochet_count += 1
 	_start_bounce()
 
 
@@ -292,8 +276,8 @@ func _nearest_unhit(center: Vector2, radius: float) -> int:
 ## Parade, während der Schild fliegt: Er ist sofort wieder in der Hand (Fabi 2026-12-28, die Parade
 ## muss immer gehen).
 func recall() -> void:
-	if flight == Flight.NONE or _storm_active:
-		return # beim Schildsturm geht die Parade auch ohne ihn
+	if flight == Flight.NONE:
+		return
 	_sword.acted.emit("catch")
 	flight = Flight.NONE
 	if _mesh != null:
@@ -304,7 +288,6 @@ func recall() -> void:
 func _catch() -> void:
 	_sword.acted.emit("catch")
 	flight = Flight.NONE
-	_storm_active = false
 	if _mesh != null:
 		_mesh.visible = false
 	_sword._on_weapon_back()
@@ -447,9 +430,9 @@ func _shockwave() -> void:
 	shockwave_hits += _sword._enemies.roar(_sword._player_flat(), radius, _t("shield_shockwave.push"), _t("shield_shockwave.stun"))
 
 
-# --- Schildbeben (Ulti, Taste Q) ---
+# --- Geisterlegion (Ulti, Taste Q) ---
 
-## Das Schildbeben geht immer (auch ohne Gegner in der Nähe).
+## Geht immer (auch ohne Gegner in der Nähe).
 func can_ult() -> bool:
 	return true
 
@@ -458,100 +441,62 @@ func start_ult() -> void:
 	_ult_active = true
 	_ult_left = _u("slam_time")
 	_ult_hit_done = false
-	_storm.clear()
 	_sword.set_ult_invulnerable(true)
-	_sword._play_stretched(_sword._anim("tap"), _u("slam_time")) # Schild von oben auf den Boden
+	_sword._play_stretched(_sword._anim("legion"), _u("slam_time") + 0.12)
 
 
-## true = Phase 1 (Schlag auf den Boden) läuft noch. Phase 2 fliegt danach von selbst (Waffe weg).
+## true = er rammt den Schild noch in den Boden. Die Reihen marschieren danach von selbst.
 func update_ult(delta: float) -> bool:
 	if not _ult_active:
 		return false
 	_ult_left -= delta
 	if not _ult_hit_done and _u("slam_time") - _ult_left >= _u("hit_time"):
 		_ult_hit_done = true
-		_storm = _quake(1.0)
-		if _has("shield_aftershock"):
-			_aftershocks_left = int(_t("shield_aftershock.aftershocks"))
-			_aftershock_timer = _t("shield_aftershock.interval")
+		_quake()
+		_legion_from = _sword._player_flat()
+		_ranks_left = int(_u("ranks")) + (int(_t("shield_aftershock.aftershocks")) if _has("shield_aftershock") else 0)
+		_rank_timer = 0.05
 	if _ult_left > 0.0:
 		return true
 	_ult_active = false
 	_sword.set_ult_invulnerable(false)
-	_start_storm()
+	_sword.protect(0.3)
 	return false
 
 
-## Radius des Bebens mit der Karte "Quake Radius".
+## Radius des Schlags mit der Karte "Ghost Legion Radius" (die Reihen kommen genauso viel weiter).
 func quake_radius() -> float:
 	return _u("radius") + _sword._card("shield_ult_radius")
 
 
-## Ein Beben um den Gladiator: Schaden (× factor), Rückstoß, Betäubung. Gibt die ids der Getroffenen
-## zurück, nach Abstand sortiert (nächster zuerst) und höchstens targets viele (für Phase 2).
-func _quake(factor: float) -> Array[int]:
+## Der Schlag auf den Boden: Schaden, Rückstoß und lange Betäubung für alle rundherum.
+func _quake() -> void:
 	_sword.acted.emit("slam")
-	var enemies := _sword._enemies
-	var center := _sword._player_flat()
-	var radius := quake_radius()
-	_sword.show_ring(radius)
+	_sword.show_ring(quake_radius())
 	quakes += 1
-	var result: Array[int] = []
-	var targets := enemies.find_in_circle(center, radius)
-	if targets.is_empty():
-		return result
-	var order: Array = []
-	for i in targets:
-		order.append([enemies.get_positions()[i].distance_squared_to(center), enemies.get_ids()[i]])
-	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	enemies.hit(targets, ult_damage(_u("damage")) * factor, _u("knockback"), PackedVector2Array([center]))
-	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_ult")
-	quake_hits += targets.size()
-	for entry in order:
-		var index := enemies.index_of_id(entry[1])
-		if index < 0:
-			continue
-		enemies.stun(index, _u("stun"), center)
-		if result.size() < int(_u("targets")):
-			result.append(entry[1])
-	return result
+	var center := _sword._player_flat()
+	quake_hits += _sword.strike_circle(center, quake_radius(), ult_damage(_u("damage")), _u("knockback"), _u("stun"), "shield_ult", center)
 
 
-## Phase 2: Der Schild fliegt von betäubtem Gegner zu betäubtem Gegner, dann zurück.
-func _start_storm() -> void:
-	if _storm.is_empty() or flight != Flight.NONE:
+## Eine Reihe nach der anderen steigt aus dem Sand und marschiert nach außen.
+func _update_legion(delta: float) -> void:
+	if _ranks_left <= 0:
 		return
-	var forward := _sword._rig.get_view_forward()
-	_dir = Vector3(forward.x, 0.0, forward.z).normalized()
-	_pos = _sword._player.global_position + Vector3(0.0, _v("throw.height"), 0.0) + _dir * 0.6
-	_damage = ult_damage(_u("storm_damage"))
-	_return_speed = _v("throw.return_speed") * _sword.attack_speed()
-	_flight_time = 0.0
-	_hit_out.clear()
-	_hit_back.clear()
-	_storm_active = true
-	_will_burst = false
-	_start_bounce()
-	if flight == Flight.BACK:
-		flight = Flight.NONE # alle schon tot: der Schild bleibt in der Hand
-		_storm_active = false
+	_rank_timer -= delta
+	if _rank_timer > 0.0:
 		return
-	_show_flying_shield()
+	_rank_timer += _u("rank_gap")
+	_ranks_left -= 1
+	ranks += 1
+	_sword.acted.emit("legion")
+	_sword.waves.launch({
+		"kind": "legion", "center": _legion_from, "arc": 360.0, "range": _u("march_range") + _sword._card("shield_ult_radius"), "speed": _u("march_speed"),
+		"damage": ult_damage(_u("march_damage")), "knockback": _u("march_push"), "stun": _u("march_stun"), "steal": "shield_ult",
+		"count": 12, "color": Color(0.5, 0.75, 1.0),
+	})
 
 
-## Nachbeben (Verwandlungs-Karte Aftershock): weitere Beben im Abstand von interval Sekunden.
-func _update_aftershocks(delta: float) -> void:
-	if _aftershocks_left <= 0:
-		return
-	_aftershock_timer -= delta
-	if _aftershock_timer > 0.0:
-		return
-	_aftershocks_left -= 1
-	_aftershock_timer = _t("shield_aftershock.interval")
-	_quake(_t("shield_aftershock.damage_factor"))
-
-
-## Schaden der Ulti mit Geschenk, Rage und der Karte "Quake Damage".
+## Schaden der Ulti mit Geschenk, Rage und der Karte "Ghost Legion Damage".
 func ult_damage(base: float) -> float:
 	return _sword._damage(base) * (1.0 + _sword._card("shield_ult_damage"))
 

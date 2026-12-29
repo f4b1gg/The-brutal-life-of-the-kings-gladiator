@@ -43,12 +43,14 @@
       "_hinweis": "RMB = Stoß-Dash durch die Menge (Fabi 2026-12-09, vierte Runde: das Schwert bleibt eine Flächenwaffe, vorher Verwandlungs-Karte Piercing Thrust). Geht sofort beim Drücken los, fliegt distance Meter mit speed m/s und trifft jeden Gegner auf der Bahn einmal (damage, schiebt ihn side_push Meter zur Seite, sonst schiebt man ihn vor sich her). Danach cooldown Sekunden Abklingzeit (Karte Thrust Cooldown −20 % pro Stufe, auf Höchststufe 0: dann ist der Stoß ein Ausweichen ohne Pause). Keine Unverwundbarkeit. hit_reach = so weit vor dem Körper trifft der Stich (zusätzlich zur Berührung).",
       "distance": 7.0, "speed": 28.0, "damage": 48.0,
       "hit_reach": 0.4, "hit_arc_deg": 70.0, "side_push": 0.6,
-      "cooldown": 2.5, "recover_time": 0.18
+      "cooldown": 2.5, "recover_time": 0.18,
+      "_schnitt": "Fabi 2026-12-29: cut_delay Sekunden nach dem Stoß öffnen sich die Schnitte: Alle auf der ganzen Bahn (halbe Breite cut_width) bekommen noch einmal cut_damage.",
+      "cut_delay": 0.24, "cut_width": 1.8, "cut_damage": 26.0
     },
     "ult": {
-      "_hinweis": "Q = Klingensturm (Fabi 2026-12-09, vierte Runde). Phase 1: spin_time Sekunden wirbeln (Karte Bladestorm Duration +), alle tick Sekunden bekommt jeder Gegner im Umkreis radius tick_damage Schaden und knockback Meter Rückstoß (klein, damit er im Wirbel bleibt). Laufen geht dabei normal. Phase 2: Abschluss-Schlag mit Schockwelle (slam_radius, slam_damage, slam_knockback), danach slam_recover Sekunden. Karte Bladestorm Damage gilt für beides. Während der ganzen Ulti unverwundbar.",
-      "cooldown": 30.0, "spin_time": 2.5, "tick": 0.25, "radius": 3.8, "tick_damage": 15.0, "knockback": 0.15,
-      "slam_radius": 6.0, "slam_damage": 50.0, "slam_knockback": 3.0, "slam_recover": 0.35
+      "_hinweis": "Q = Tausend Schnitte (Fabi 2026-12-29: das Schwert soll sich so besonders anfühlen wie der Hammer, vorher Klingensturm). draw_time Sekunden holt er aus, dann erscheinen cut_time Sekunden lang alle tick Sekunden Schnitte quer durch die Menge: immer durch den, der am seltensten getroffen wurde (Umkreis radius), Länge cut_length, halbe Breite cut_width, cut_damage. Er selbst läuft normal weiter. Am Ende ein kurzer Moment Stille (final_delay), dann öffnen sich alle Schnitte: final_damage für alle im Umkreis. Die ganze Zeit unverwundbar. Karten: sword_ult_damage, sword_ult_duration (cut_time).",
+      "cooldown": 30.0, "draw_time": 0.25, "cut_time": 1.7, "tick": 0.06, "radius": 9.0, "cut_length": 6.5, "cut_width": 0.8, "cut_damage": 24.0, "cut_push": 0.05,
+      "final_delay": 0.32, "final_damage": 115.0, "final_push": 1.6, "recover_time": 0.3
     }
   },
 
@@ -84,9 +86,9 @@
       "hit_reach": 0.5, "arc_deg": 160.0, "knockback": 2.2, "cooldown": 3.0, "recover_time": 0.2
     },
     "ult": {
-      "_hinweis": "Q = Schildbeben (Fabi 2026-12-09, vierte Runde). Phase 1: Der Gladiator schlägt den Schild auf den Boden (Treffer nach hit_time, so lange slam_time unverwundbar): jeder Gegner im Umkreis radius (Karte Quake Radius +) bekommt damage Schaden, wird knockback Meter weggestoßen und stun Sekunden betäubt. Phase 2: Der Schild fliegt von selbst von betäubtem Gegner zu betäubtem Gegner (die nächsten zuerst, höchstens targets, Flug mit storm_speed m/s), jeder bekommt storm_damage Schaden, dann kommt er zurück. Karte Quake Damage gilt für beides.",
+      "_hinweis": "Q = Geisterlegion (Fabi 2026-12-29: jede Waffe mit eigener Fantasie, vorher Schildbeben mit springendem Schild). Der Gladiator rammt den Schild in den Boden (Treffer nach hit_time, slam_time lang unverwundbar): alle im Umkreis radius bekommen damage und sind stun Sekunden betäubt. Dann marschieren ranks Reihen riesiger Geisterschilde im Abstand von rank_gap Sekunden von ihm weg nach außen (march_range Meter weit, march_speed m/s) und fegen alle vor sich her: march_damage, march_push Meter, march_stun Sekunden betäubt.",
       "cooldown": 30.0, "slam_time": 0.3, "hit_time": 0.15, "radius": 7.0, "damage": 25.0, "knockback": 1.0, "stun": 2.5,
-      "targets": 8, "storm_speed": 50.0, "storm_damage": 35.0
+      "ranks": 2, "rank_gap": 0.4, "march_range": 12.0, "march_speed": 16.0, "march_damage": 55.0, "march_push": 3.2, "march_stun": 1.4
     }
   },
 
@@ -96,17 +98,43 @@
     "fissure": { "range": 10.0, "width": 0.9, "speed": 24.0, "damage_factor": 0.9, "knockback": 1.0, "stun": 0.6 },
     "leap": {
       "_hinweis": "RMB = Hammersprung (Fabi 2026-12-28, dritter Playtest: höher, weiter und in der Luft zielen). rise_time Sekunden hoch auf height Meter, dann höchstens hang_time Sekunden schweben (der Zielkreis folgt dem Fadenkreuz, ein Klick stürzt sofort), dann in dive_time Sekunden hinunter. Höchstens range Meter vom Absprung (Karte Leap Range +). Beim Steigen gleitet er mit höchstens glide_speed auf das Ziel zu und bleibt keep_back Meter davor, der Blick neigt sich höchstens tilt_max (Bogenmaß) nach unten. In der Luft unverwundbar. Einschlag: damage im Umkreis radius (Karte Leap Damage +), Rückstoß, stun.",
-      "range": 14.0, "rise_time": 0.36, "hang_time": 0.8, "dive_time": 0.2, "height": 6.2, "glide_speed": 13.0, "keep_back": 3.5, "tilt_max": 0.9, "radius": 3.8, "damage": 60.0, "knockback": 2.2, "stun": 0.9, "cooldown": 4.5, "recover_time": 0.22
+      "range": 14.0, "rise_time": 0.36, "hang_time": 0.8, "dive_time": 0.2, "height": 6.2, "glide_speed": 13.0, "keep_back": 3.5, "tilt_max": 0.9, "radius": 3.8, "damage": 60.0, "knockback": 2.2, "stun": 0.9, "cooldown": 4.5, "recover_time": 0.22,
+      "_blitz": "Fabi 2026-12-29 (Thor): bolt_delay Sekunden nach der Landung schlägt ein Blitz genau dort ein, bolt_damage im Umkreis bolt_radius, betäubt bolt_stun Sekunden.",
+      "bolt_delay": 0.13, "bolt_radius": 4.4, "bolt_damage": 35.0, "bolt_stun": 1.2
     },
     "ult": {
-      "_hinweis": "Q = Himmelsfall. Phase 1 (lift_time): Alle im Umkreis radius (Karte Skyfall Radius +) schweben height Meter hoch in der Luft. Phase 2: Der Hammer schmettert sie zu Boden, damage (Karte Skyfall Damage +), dazu bolts Blitze (nur Optik), die Überlebenden sind stun Sekunden betäubt. Die ganze Zeit unverwundbar.",
-      "cooldown": 30.0, "lift_time": 0.95, "radius": 10.0, "height": 3.0, "damage": 130.0, "knockback": 1.5, "stun": 1.5, "recover_time": 0.55, "bolts": 7
+      "_hinweis": "Q = Blitzsturm (Fabi 2026-12-29: 'mach die Q einfach zu einem Blitzsturm', vorher Himmelsfall). raise_time Sekunden reckt er den Hammer in den Himmel (unverwundbar), dann kämpft er normal weiter, und time Sekunden lang schlägt alle interval Sekunden ein Blitz im Umkreis radius um ihn ein: immer bei dem, der am seltensten getroffen wurde, bolt_damage und bolt_stun für alle im Umkreis bolt_radius. So trifft es jeden. Am Ende ein Riesenblitz auf ihn selbst: final_damage für alle im Umkreis, betäubt stun Sekunden.",
+      "cooldown": 30.0, "raise_time": 0.6, "time": 3.0, "interval": 0.07, "radius": 10.0, "bolt_damage": 38.0, "bolt_radius": 2.0, "bolt_stun": 1.2, "final_damage": 80.0, "knockback": 1.5, "stun": 1.5
     }
   },
 
   "transforms": {
     "_alle": "Karten für alle Waffen (Fabi 2026-12-24, FRAGEN F-013), Wert pro Stufe in upgrades.csv. blood_frenzy (Blutrausch): Jeder Kill im Rage verlängert ihn, höchstens max_extra Sekunden pro Rage. counter_art (Konterkunst): Die goldene Welle des Konters läuft in alle Richtungen statt nur nach vorne. retribution (Vergeltung, RMB-Abklingzeit pro abgewehrtem Schlag) und crowd_favorite (Liebling der Massen, Gunst) brauchen hier keine Zahlen.",
     "blood_frenzy": { "max_extra": 6.0 },
+    "_signatur": "Besondere Angriffe auf Taste R (Fabi 2026-12-29: einzigartige Fähigkeiten statt Werte, jede Waffe mit eigener Fantasie). Beim ersten Level-up wählt man eine der drei seiner Waffe. cooldown = Abklingzeit, range = so weit reicht das Zielen. Ablauf in scripts/player/weapons/signature.gd.",
+    "hammer_throw": {"cooldown": 9.0, "range": 20.0, "speed": 46.0, "return_speed": 52.0, "width": 1.4, "damage": 85.0, "stun": 0.6, "knockback": 0.8, "hover": 0.35, "burst_radius": 4.2, "burst_damage": 90.0, "rank": {"damage": 30.0, "burst_damage": 40.0, "burst_radius": 0.5}},
+    "thunder_step": {"cooldown": 6.5, "range": 18.0, "width": 1.6, "damage": 70.0, "radius": 3.4, "stun": 0.8, "safe": 0.4, "rank": {"damage": 30.0, "radius": 0.5, "cooldown": -1.0}},
+    "storm_rod": {"cooldown": 16.0, "range": 18.0, "time": 7.0, "interval": 0.3, "reach": 8.5, "radius": 1.7, "damage": 55.0, "stun": 0.5, "rank": {"time": 1.5, "damage": 20.0, "reach": 1.0}},
+    "sword_throw": {"cooldown": 8.0, "range": 22.0, "speed": 60.0, "return_speed": 55.0, "width": 1.1, "damage": 75.0, "radius": 4.4, "slash_damage": 95.0, "stun": 0.5, "wait": 1.2, "safe": 0.45, "rank": {"damage": 25.0, "slash_damage": 35.0, "radius": 0.4}},
+    "blade_rain": {"cooldown": 13.0, "range": 20.0, "radius": 5.5, "time": 1.4, "tick": 0.2, "damage": 30.0, "stun": 0.35, "rank": {"radius": 0.8, "damage": 10.0, "time": 0.2}},
+    "blade_halo": {"cooldown": 18.0, "time": 7.0, "blades": 8, "radius": 3.4, "tick": 0.25, "damage": 22.0, "shots": 12, "shot_range": 15.0, "shot_damage": 45.0, "rank": {"time": 1.0, "damage": 8.0, "shot_damage": 15.0}},
+    "phalanx": {"cooldown": 13.0, "range": 18.0, "speed": 13.0, "half_width": 4.6, "damage": 45.0, "end_damage": 70.0, "fling": 3.0, "stun": 1.4, "rank": {"half_width": 0.9, "damage": 15.0, "end_damage": 25.0}},
+    "shield_surf": {"cooldown": 12.0, "time": 3.2, "speed": 15.0, "radius": 1.9, "damage": 55.0, "again": 0.7, "end_radius": 4.5, "end_damage": 80.0, "stun": 0.8, "rank": {"time": 0.5, "damage": 18.0, "end_damage": 30.0}},
+    "aegis": {"cooldown": 20.0, "time": 3.2, "radius": 4.4, "push": 1.0, "stun": 0.4, "nova_range": 12.0, "nova_speed": 24.0, "nova_damage": 60.0, "per_hit": 6.0, "most": 30, "nova_stun": 1.2, "rank": {"time": 0.5, "per_hit": 2.0, "nova_damage": 25.0}},
+    "_playtest4": "Neue lila Fähigkeiten vom 2026-12-29. sword_phantoms: Jeder dritte Schwung ruft count Geisterklingen, die delay Sekunden hinter ihm schweben und dann selbst Ziele suchen. shield_retaliation: Jede Parade wirft count Geisterschilde auf die Nächsten. hammer_chain: Von jedem Bodenschlag springt ein Blitz auf jumps weitere Gegner (Abstand höchstens reach). hammer_thunderfall: bolts Blitze im Kreis (Abstand ring) um die Landung. souls: Aus Getöteten steigt mit der Chance aus upgrades.csv eine Seele auf, die den nächsten Gegner jagt. knives: Jeder Rechtsklick wirft count Messer in alle Richtungen. undying: Der tödliche Treffer tötet nicht, stattdessen heilt er heal (Anteil) und eine Druckwelle macht Platz, danach cooldown Sekunden Pause.",
+    "sword_phantoms": {"count": 3, "damage": 48.0, "speed": 26.0, "delay": 0.35, "reach": 18.0, "stun": 0.2, "rank": {"count": 1, "damage": 10.0}},
+    "shield_retaliation": {"count": 4, "damage": 45.0, "speed": 30.0, "delay": 0.05, "reach": 16.0, "stun": 0.5, "rank": {"count": 2, "damage": 10.0}},
+    "hammer_chain": {"jumps": 4, "reach": 6.5, "damage": 40.0, "stun": 0.35, "rank": {"jumps": 2, "damage": 10.0}},
+    "hammer_thunderfall": {"bolts": 6, "ring": 4.6, "radius": 2.1, "damage": 50.0, "stun": 0.8, "rank": {"bolts": 2, "damage": 15.0}},
+    "souls": {"damage": 45.0, "speed": 17.0, "reach": 20.0, "stun": 0.2},
+    "knives": {"count": 14, "damage": 34.0, "range": 11.0, "speed": 26.0, "width": 0.5, "rank": {"count": 4, "damage": 10.0}},
+    "undying": {"cooldown": 90.0, "heal": 0.4, "radius": 6.0, "push": 4.0, "stun": 1.5, "safe": 1.5, "rank": {"cooldown": -20.0, "heal": 0.15}},
+    "_fusionen": "Fusionen (goldene Karten, 2026-12-29): Wer beide Fähigkeiten aus needs hat, bekommt sie beim nächsten Level-up sicher angeboten. Sie brauchen keinen Platz. fusion_moonstorm: Sichelwellen laufen in alle Richtungen. fusion_sunshatter: Auch die Geisterschilde platzen. fusion_worldbreaker: drei Erdspalten im Fächer (angle_deg), in jede schlagen bolts Blitze ein. fusion_plague: Jede platzende Leiche lässt souls Seelen frei. fusion_tempest: In den Tornado schlagen alle interval Sekunden Blitze ein.",
+    "fusion_moonstorm": {"needs": ["sword_crescent", "sword_echo"]},
+    "fusion_sunshatter": {"needs": ["shield_twin", "shield_burst"]},
+    "fusion_worldbreaker": {"needs": ["hammer_fissure", "hammer_chain"], "angle_deg": 32.0, "bolts": 3, "damage": 55.0, "radius": 1.9, "stun": 0.5},
+    "fusion_plague": {"needs": ["corpse_blast", "souls"], "souls": 2},
+    "fusion_tempest": {"needs": ["jupiter", "tornado_prey"], "interval": 0.25, "damage": 60.0, "radius": 2.4, "stun": 0.6},
     "_neu": "Karten vom 2026-12-28 (Fabi: AOE, Massen, jede Karte soll sich lohnen). Für alle Waffen: tornado_prey (wer im Tornado festhängt, nimmt so viel mehr Schaden), corpse_blast (Leichen platzen mit der Chance aus upgrades.csv), jupiter (alle kills Kills ein Blitz, pro Stufe weniger). Schwert: sword_echo (zweiter Treffer nach delay Sekunden), sword_rush (Stoß tötet kills Gegner: sofort wieder bereit). Schild: shield_twin (zwei Geisterschilde im Winkel angle_deg).",
     "_stufen": "rank (Fabi 2026-12-28, dritter Playtest: Entscheidungen sollen zählen): So viel kommt pro weiterer Stufe der Karte dazu. Man kann nur level_up.skill_slots Fähigkeiten (lila Karten) gleichzeitig haben, dafür lassen sie sich ausbauen. boost = Schaden als Anteil.",
     "tornado_prey": { "boost": 0.4, "rank": { "boost": 0.2 } },
@@ -128,14 +156,14 @@
     "_schild": "shield_ricochet: Der Schildwurf springt beim ersten getroffenen Gegner zum nächsten noch nicht getroffenen (höchstens radius Meter weiter, Flug mit speed m/s), bis targets Ziele getroffen sind, dann fliegt er zurück. shield_bulldozer: Der Schildansturm schiebt die Gegner vor sich her (direkt vor dem Spieler, Abstand carry_gap, seitlich höchstens carry_width Meter neben der Bahn) statt zur Seite. Am Ende des Ansturms fliegen sie fling Meter weg, bekommen end_damage Schaden und sind end_stun Sekunden betäubt (Fabi 2026-12-09, vierte Runde: damit sie nach dem Ansturm nicht sofort zuschlagen, Zeit für einen Schildwurf hinterher). shield_aftershock (Nachbeben): Das Schildbeben bebt aftershocks weitere Male im Abstand von interval Sekunden um den Gladiator, jedes Mal damage_factor des Beben-Schadens und neue Betäubung.",
     "shield_ricochet": { "targets": 5, "radius": 8.0, "speed": 45.0, "rank": { "targets": 3 } },
     "shield_bulldozer": { "carry_gap": 0.15, "carry_width": 1.0, "fling": 2.5, "end_damage": 20.0, "end_stun": 2.0, "rank": { "end_damage": 18.0, "carry_width": 0.4 } },
-    "shield_aftershock": { "aftershocks": 2, "interval": 1.0, "damage_factor": 0.6, "rank": { "aftershocks": 1, "damage_factor": 0.1 } },
+    "shield_aftershock": { "aftershocks": 2, "rank": { "aftershocks": 1 } },
     "_schwert": "sword_leap (Sprungschlag, KONZEPT §3): Jeder Cleave wird zum Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance Meter, Flug mindestens min_time Sekunden) mit Schockwelle bei der Landung (radius, damage mal Karte Cleave Damage, Rückstoß knockback). sword_whirl (Wirbelstoß, Fabi 2026-12-09, vierte Runde, ersetzt Piercing Thrust, das jetzt Grundregel ist): Am Ende des Stoß-Dashs dreht sich der Gladiator einmal um sich selbst, jeder Gegner im Umkreis radius bekommt damage_factor × Stoß-Schaden und knockback Meter Rückstoß. sword_vortex (Sog): Während des Klingensturms werden Gegner im Umkreis radius mit pull_speed m/s zum Gladiator gezogen, damit der Abschluss-Schlag alle erwischt.",
     "sword_leap": { "max_distance": 6.0, "speed": 9.0, "min_time": 0.4, "radius": 4.0, "damage": 40.0, "knockback": 2.0, "recover_time": 0.2, "rank": { "damage": 14.0, "radius": 0.4 } },
     "sword_whirl": { "radius": 3.5, "damage_factor": 1.0, "knockback": 1.5, "rank": { "damage_factor": 0.4, "radius": 0.5 } },
     "sword_vortex": { "radius": 9.0, "pull_speed": 5.0, "rank": { "radius": 2.0, "pull_speed": 1.5 } },
-    "_hammer": "hammer_fissure (Earthsplitter): Jeder Bodenschlag reißt den Erdspalt auf (Werte unter hammer.fissure). hammer_gravity (Gravity Well): Während des Sprungs zieht der Landeplatz alle Gegner im Umkreis radius mit pull_speed m/s an. hammer_tremor (Tremor, oben bei den RMB-Karten): Die Landestelle bebt noch pulses Mal nach, damage_factor des Sprung-Schadens. hammer_storm (Thunderstorm): Nach dem Himmelsfall schlagen bolts Blitze ein, einer alle interval Sekunden, in zufällige Gegner bis range Meter, Umkreis radius.",
+    "_hammer": "hammer_fissure (Earthsplitter): Jeder Bodenschlag reißt den Erdspalt auf (Werte unter hammer.fissure). hammer_gravity (Gravity Well): Während des Sprungs zieht der Landeplatz alle Gegner im Umkreis radius mit pull_speed m/s an. hammer_tremor (Tremor, oben bei den RMB-Karten): Die Landestelle bebt noch pulses Mal nach, damage_factor des Sprung-Schadens. hammer_storm (Supercell): Der Blitzsturm bringt einen Tornado mit, der alle in die Blitze zieht.",
     "hammer_gravity": { "radius": 8.0, "pull_speed": 9.0, "rank": { "radius": 2.0, "pull_speed": 2.0 } },
-    "hammer_storm": { "bolts": 10, "interval": 0.3, "range": 12.0, "radius": 1.6, "damage": 60.0, "stun": 0.6, "rank": { "bolts": 6, "damage": 15.0 } }
+    "hammer_storm": {"rank": {"time": 0.8, "radius": 1.5}}
   },
 
   "enemy_attacks": {
@@ -267,7 +295,7 @@
     "move_factor": 1.15,
     "cooldown_rate": 2.0,
     "_lebensraub": "Anteil des verursachten Schadens, der im Rage heilt (pro Treffer, Cleave pro getroffenem Gegner). Einzelziel heilt mehr, Fläche weniger (Schildwurf, Schildansturm und die Flächen-Ultis treffen viele).",
-    "lifesteal": { "cleave": 0.15, "thrust": 0.3, "counter": 0.5, "counter_wave": 0.1, "blood_trail": 0.15, "sword_ult": 0.15, "shield_throw": 0.15, "shield_charge": 0.15, "shield_ult": 0.15, "hammer_smash": 0.15, "hammer_leap": 0.15, "hammer_ult": 0.1 },
+    "lifesteal": { "cleave": 0.15, "thrust": 0.3, "counter": 0.5, "counter_wave": 0.1, "blood_trail": 0.15, "sword_ult": 0.15, "shield_throw": 0.15, "shield_charge": 0.15, "shield_ult": 0.15, "hammer_smash": 0.15, "hammer_leap": 0.15, "hammer_ult": 0.1, "special": 0.1, "ghost": 0.1 },
     "_heilgrenze": "Fabi 2026-12-28, dritter Playtest: 'Ich glaube, ich kann gar nicht sterben.' Lebensraub heilt höchstens lifesteal_max (Anteil vom Maximum) pro Sekunde, egal wie viele man trifft.",
     "lifesteal_max": 0.11,
     "_schrei": "Beim Ausbruch: Gegner im Umkreis roar_radius fliegen roar_push Meter weg und sind roar_stun Sekunden betäubt. Gibt Luft, um loszulegen.",
@@ -511,12 +539,14 @@
       "champions": { "at_once": 2 },
       "blood": { "speed": 1.2, "damage": 1.3, "healing": 0.5 }
     },
-    "free_choices": 3,
+    "free_choices": 4,
+    "_start": "Seit 2026-12-29 nur noch Fähigkeiten: loadout = feste Start-Fähigkeiten, start_growth = so viele Level sind die Werte schon mitgewachsen, dazu free_choices Kartenwahlen (die erste ist der besondere Angriff für R).",
+    "start_growth": 8,
     "loadout": {
-      "alle": { "max_hp": 3, "attack_speed": 2, "cooldown": 2, "move_speed": 1, "pickup_radius": 2, "counter_damage": 2, "tornado_radius": 1, "corpse_blast": 1 },
-      "schwert": { "cleave_damage": 3, "cleave_radius": 2, "sword_crescent": 1 },
-      "schild": { "shield_throw_damage": 3, "shield_throw_range": 1, "shield_burst": 1 },
-      "hammer": { "hammer_damage": 3, "hammer_radius": 2, "hammer_fissure": 1 }
+      "alle": { "corpse_blast": 1 },
+      "schwert": { "sword_crescent": 1 },
+      "schild": { "shield_burst": 1 },
+      "hammer": { "hammer_fissure": 1 }
     }
   },
 
@@ -566,8 +596,8 @@
   "xp": {
     "_hinweis": "M5 (KONZEPT §3 Level-up): Tote Gegner lassen XP-Kugeln fallen (per_enemy). Kugeln im Sammelradius (pickup_radius, Karte \"Sammelradius\" +0,8 m pro Stufe) fliegen zum Spieler (fly_speed_start, beschleunigt mit fly_acceleration bis fly_speed_max) und zählen ab collect_distance. Ein Level-up kostet level_base + level_step × (Level − 1) XP. KONZEPT nennt 5 + 4 × (L − 1); mit 4 gäben alle 8 Wellen (588 XP) ca. 16 Level-ups, mit 6 sind es 13 (bis Welle 6: 10), passend zum Ziel 10–12 pro Run.",
     "per_enemy": {"recruit": 1, "shield": 4, "spear": 3, "mage": 3, "archer": 1, "giant": 0, "champion": 14},
-    "level_base": 5.0,
-    "level_step": 9.0,
+    "level_base": 10.0,
+    "level_step": 13.0,
     "pickup_radius": 2.0,
     "collect_distance": 0.6,
     "fly_speed_start": 4.0,
@@ -586,7 +616,13 @@
     "_hinweis": "Kartenwahl beim Level-up (M5): 3 Karten aus data/upgrades.csv, das Spiel pausiert. Mindestens eine Karte der Kategorie werte und eine waffe (oder verhalten, ab M6), der Rest nach gewicht zufällig. Ausgeschöpfte Karten (max_stufe erreicht) kommen nicht mehr. input_delay: so lange nach dem Öffnen zählen Klicks und Tasten noch nicht (wer gerade kämpft, wählt sonst aus Versehen). fade_time = Einblenden.",
     "cards": 3,
     "_plaetze": "Fabi 2026-12-28, dritter Playtest: Höchstens skill_slots Fähigkeiten (lila Karten) gleichzeitig. Sind alle Plätze voll, kommen neue mit swap_weight mal Gewicht und ersetzen eine alte.",
-    "skill_slots": 5, "swap_weight": 0.35,
+    "skill_slots": 5, "swap_weight": 0.35, "known_weight": 0.9,
+    "_wachsen": "Fabi 2026-12-29: 'die Stats sind scheißegal'. Zur Wahl stehen nur noch Fähigkeiten. Die alten Werte-Karten wachsen von selbst mit: pro Level so viele Stufen (1 = eine ganze Karte), höchstens bis zu ihrer Höchststufe.",
+    "growth": {"max_hp": 0.4, "cooldown": 0.25, "attack_speed": 0.25, "move_speed": 0.15, "pickup_radius": 0.3, "counter_damage": 0.3, "tornado_radius": 0.15, "tornado_cooldown": 0.25, "rage_duration": 0.2, "rage_cooldown": 0.3, "rage_power": 0.2,
+      "cleave_damage": 0.35, "cleave_radius": 0.25, "thrust_damage": 0.3, "thrust_distance": 0.2, "thrust_cooldown": 0.3, "sword_ult_damage": 0.3, "sword_ult_duration": 0.2,
+      "shield_throw_damage": 0.35, "shield_throw_range": 0.25, "shield_charge_distance": 0.2, "shield_charge_stun": 0.2, "shield_charge_cooldown": 0.3, "shield_ult_damage": 0.3, "shield_ult_radius": 0.2,
+      "hammer_damage": 0.35, "hammer_radius": 0.25, "leap_damage": 0.3, "leap_range": 0.15, "leap_cooldown": 0.3, "hammer_ult_damage": 0.3, "hammer_ult_radius": 0.15},
+    "signatur_color": "#59d8e6", "fusion_color": "#ffc53d",
     "input_delay": 0.45,
     "fade_time": 0.2,
     "card_width_px": 260.0, "card_height_px": 290.0, "card_gap_px": 24.0,
@@ -604,8 +640,8 @@
     "game_start": "early",
     "order": ["early", "mid", "late"],
     "early": { "start_level_ups": 0, "max_alive": 8, "spawn_interval": 1.0, "mage_chance": 0.15, "max_mages": 1, "max_tokens": 5 },
-    "mid": { "start_level_ups": 5, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 6 },
-    "late": { "start_level_ups": 13, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 7 }
+    "mid": { "start_level_ups": 4, "max_alive": 30, "spawn_interval": 0.4, "mage_chance": 0.1, "max_mages": 3, "max_tokens": 6 },
+    "late": { "start_level_ups": 9, "max_alive": 60, "spawn_interval": 0.15, "mage_chance": 0.12, "max_mages": 6, "max_tokens": 7 }
   },
 
   "audio": {

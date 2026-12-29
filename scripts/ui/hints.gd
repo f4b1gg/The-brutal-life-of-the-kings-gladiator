@@ -6,7 +6,7 @@ extends Control
 const SHOW_TIME := 9.0
 const PAUSE := 25.0
 const SHOWS := 3
-const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "tornado", "ult", "bellow", "giant", "champion", "favor", "spear", "archer"]
+const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "special", "tornado", "ult", "bellow", "giant", "champion", "favor", "spear", "archer"]
 
 var _player: Player
 var _enemies: EnemyManager
@@ -40,6 +40,8 @@ func setup(player: Player, enemies: EnemyManager, gifts: CrowdGifts, stats: RunS
 
 
 func _on_acted(kind: String) -> void:
+	if kind.begins_with("special_"):
+		_done("special", 2)
 	match kind:
 		"swing", "throw", "smash":
 			_done("attack", 6)
@@ -113,6 +115,8 @@ func _fits(hint: String) -> bool:
 			return _player.sword.get_counter_time() > 0.0
 		"rmb":
 			return _stats.time > 24.0 and _player.cooldowns.is_ready("rmb") and _enemies.get_count() > 0
+		"special":
+			return not _player.sword.special.current().is_empty() and _player.cooldowns.is_ready("special") and _enemies.get_count() >= 3
 		"ult":
 			return _stats.time > 40.0 and _player.cooldowns.is_ready("ult") and _enemies.get_count() >= 4
 		"tornado":

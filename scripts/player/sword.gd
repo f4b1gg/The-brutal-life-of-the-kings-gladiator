@@ -9,9 +9,10 @@ extends Node3D
 ##         Hammer: Bodenschlag vor den Füßen, jeder dritte reißt einen Spalt auf (HammerMoves).
 ##   RMB = Bewegungs-Fähigkeit mit Abklingzeit (Cooldowns, Slot "rmb"). Schwert: Stoß-Dash, trifft jeden
 ##         Gegner auf der Bahn. Schild: Schildansturm (betäubt). Hammer: Sprung zum Fadenkreuz mit Einschlag.
-##   Q   = Ulti mit langer Abklingzeit (Slot "ult"), je zwei Phasen. Schwert: Klingensturm (SwordUlt),
-##         Schild: Schildbeben (ShieldMoves), Hammer: Himmelsfall (HammerMoves). Solange die Ulti
+##   Q   = Ulti mit langer Abklingzeit (Slot "ult"). Schwert: Tausend Schnitte (SwordUlt), Schild:
+##         Geisterlegion (ShieldMoves), Hammer: Blitzsturm (HammerMoves). Solange die Ulti
 ##         set_ult_invulnerable(true) setzt, trifft den Gladiator nichts.
+##   R   = besonderer Angriff (Slot "special"), beim ersten Level-up aus dreien gewählt (Signature).
 ##   F   = Tornado (alle Waffen, Tornado): zieht die Menge auf einen Haufen. Unterbricht nichts, geht
 ##         mitten im Schlagen.
 ##   Leertaste = Parade (großzügig seit Fabi 2026-12-28): Was gerade golden leuchtet und nah genug ist,
@@ -27,7 +28,7 @@ extends Node3D
 ##               Welle, die alle dahinter umwirft (ShockWaves). Unverwundbar bis zum Ende.
 ## Zu frühe Eingaben gehen nicht verloren: Ein Klick während eines Schlags wird danach ausgeführt, ein
 ## Klick kurz bevor die Abklingzeit um ist (oder die Waffe zurück ist) cooldowns.input_buffer Sekunden
-## später (_wants()). Reihenfolge, wenn mehreres wartet: Ulti, dann RMB, dann LMB.
+## später (_wants()). Reihenfolge, wenn mehreres wartet: Ulti, dann R, dann RMB, dann LMB.
 ## Schaden: Werte aus balance.json mal Geschenk "Fleischkeule" mal Rage-Stärke (_damage()).
 ## Rage (scripts/player/rage.gd): schneller schlagen (attack_speed()), Abklingzeiten laufen schneller
 ## (Cooldowns.rate()), jeder Treffer meldet den verursachten Schaden an die Rage (Lebensraub).
@@ -41,7 +42,7 @@ extends Node3D
 ## equip("schwert" / "schild" / "hammer") tauscht Modell, Hände, Animationen (Präfix shield_/hammer_) und
 ## die Abschnitte in balance.json (WEAPONS). Parade, Konter, Abklingzeiten, Eingabe-Puffer und Zustände
 ## sind für alle gleich. Was nur Schild oder Hammer können, steht in scripts/player/weapons/
-## shield_moves.gd und hammer_moves.gd, der Klingensturm in sword_ult.gd. Fliegt der Schild gerade
+## shield_moves.gd und hammer_moves.gd, die Ulti des Schwerts in sword_ult.gd. Fliegt die Waffe gerade
 ## (is_weapon_away()), geht kein Angriff.
 ##
 ## Verwandlungs-Karten (Werte unter transforms in balance.json):
@@ -51,11 +52,14 @@ extends Node3D
 ##   Echo Blade      = jeder Schwung trifft kurz danach ein zweites Mal (_update_echoes)
 ##   Bloodrush       = tötet der Stoß genug Gegner, ist er sofort wieder bereit
 ##   Blood Trail     = der Stoß hinterlässt eine Blutspur, die Schaden macht (SwordTrail, Fabi 2026-12-24)
-##   Vortex          = der Klingensturm zieht Gegner heran (SwordUlt)
+##   Vortex          = die Tausend Schnitte ziehen Gegner heran (SwordUlt)
+##   Phantom Blades  = jeder dritte Schwung ruft Geisterklingen, die von selbst jagen (Ghosts)
+## Seit 2026-12-29 öffnet sich nach jedem Stoß ein Augenblick später ein Schnitt auf der ganzen Bahn
+## (_late_cuts, sword.thrust.cut_*, in den alten Checks aus wie alle Settings.extras).
 ## Für jede Waffe: Art of the Counter = die goldene Welle des Konters läuft in alle Richtungen.
 ## Betäubt (Player.is_stunned(), Speer-Treffer): keine neuen Angriffe, keine Parade.
 
-enum State { READY, SWINGING, THRUSTING, PARRYING, PARRY_RECOVER, ULTING }
+enum State { READY, SWINGING, THRUSTING, PARRYING, PARRY_RECOVER, ULTING, SPECIAL }
 
 ## Eine Parade hat geklappt (für später: Frustration +5 %, Gunst +5, KONZEPT §3).
 signal parried
@@ -69,6 +73,10 @@ signal lightning(world_pos: Vector3)
 signal tremor(world_pos: Vector3, radius: float)
 ## Druckring in der Farbe "color" (Schild-Schockring, Karte Echo Blade): nur für Bild und Ton.
 signal burst(world_pos: Vector3, radius: float, color: Color)
+## Ein Schnitt in der Luft von "from" nach "to" (Schwert), power = wie groß er aussieht.
+signal cut(from: Vector3, to: Vector3, power: float)
+## Ein Blitz springt von hier nach da (Kettenblitz, Blitzableiter).
+signal arced(from: Vector3, to: Vector3)
 
 const ANIMATION_BLEND := 0.05
 const NEVER := -1000000
@@ -116,6 +124,12 @@ var _moves: RefCounted # ShieldMoves oder HammerMoves, beim Schwert null
 var waves: ShockWaves
 ## Tornado (Taste F).
 var tornado: Tornado
+## Besonderer Angriff auf Taste R.
+var special: Signature
+## Geisterklingen, Geisterschilde und Seelen, die von selbst jagen.
+var ghosts: Ghosts
+## Für Tests und die Zählung: So viele hat der letzte strike() getötet.
+var last_kills := 0
 var _sword_ult: SwordUlt
 var _trail: SwordTrail
 var _player: Player
@@ -127,8 +141,8 @@ var _swing_duration := 0.0
 var _hit_time := 0.0
 var _pending_hit := Callable()
 ## Eingabe-Puffer: wann wurde die Aktion zuletzt gedrückt, und wartet sie auf das Ende eines Schlags?
-var _press_ms := {"attack": NEVER, "thrust": NEVER, "ultimate": NEVER}
-var _queued := {"attack": false, "thrust": false, "ultimate": false}
+var _press_ms := {"attack": NEVER, "thrust": NEVER, "ultimate": NEVER, "special": NEVER}
+var _queued := {"attack": false, "thrust": false, "ultimate": false, "special": false}
 var _buffered_parry := false
 var _thrust_damage := 0.0
 var _thrust_direction := Vector2.ZERO
@@ -151,6 +165,8 @@ var _combo_until := -1.0
 var momentum := 0
 var _echoes: Array[Dictionary] = [] # Karte Echo Blade: {"left", "damage", "radius"}
 var _thrust_kills := 0
+var _thrust_from := Vector2.ZERO
+var _late_cuts: Array[Dictionary] = [] # {"left", "from", "to"}
 var _tornado_ms := NEVER
 var _counter_kills := 0
 var _base_position := Vector3.ZERO
@@ -158,6 +174,11 @@ var _sway := Vector2.ZERO
 var _last_look := Vector2.ZERO
 var _bob := 0.0
 var _land_dip := 0.0
+## Feder im Arm: Jeder Schlag und jeder Treffer stößt die Waffe an, sie schwingt weich zurück (nudge).
+var _spring := Vector3.ZERO
+var _spring_speed := Vector3.ZERO
+var _twist := Vector3.ZERO
+var _twist_speed := Vector3.ZERO
 var _ult_invulnerable := false # setzt die Ulti
 ## Für Tests: erfolgreiche Paraden, ausgeführte Konter, begonnene Schläge, Ultis und Treffer.
 var parries := 0
@@ -189,6 +210,8 @@ func _init() -> void:
 	waves = ShockWaves.new(self)
 	waves.finished.connect(_on_wave_finished)
 	tornado = Tornado.new(self)
+	special = Signature.new(self)
+	ghosts = Ghosts.new(self)
 
 
 func _ready() -> void:
@@ -235,9 +258,10 @@ func equip(id: String) -> void:
 	reset()
 
 
-## Fliegt die Waffe gerade (Schildwurf)? Dann geht kein Angriff (die Parade holt sie sofort zurück).
+## Fliegt die Waffe gerade (Schildwurf, Hammerwurf, Schwertwurf)? Dann geht kein Angriff (die Parade
+## holt sie sofort zurück).
 func is_weapon_away() -> bool:
-	return _moves != null and bool(_moves.call("is_away"))
+	return special.is_away() or (_moves != null and bool(_moves.call("is_away")))
 
 
 ## Für Tests und Anzeigen: Zustand der Spezial-Bewegungen von Schild und Hammer.
@@ -272,8 +296,11 @@ func reset() -> void:
 	_echoes.clear()
 	_stance_left = 0.0
 	_tornado_ms = NEVER
+	_late_cuts.clear()
 	waves.reset()
 	tornado.reset()
+	special.reset()
+	ghosts.reset()
 	_ult_invulnerable = false
 	Engine.time_scale = 1.0
 	_thrust_hit.clear()
@@ -297,9 +324,19 @@ func get_counter_time() -> float:
 
 
 ## Während des Konters, der Ulti und kurz nach einer Parade (i-frames) trifft den Gladiator nichts, und
-## mit dem Hammer in der Luft auch nicht (die Gegner fragen das beim Zuschlagen).
+## mit dem Hammer in der Luft oder unter der Kuppel auch nicht (die Gegner fragen das beim Zuschlagen).
 func is_invulnerable() -> bool:
-	return _countering or _ult_invulnerable or _safe_left > 0.0 or is_airborne()
+	return _countering or _ult_invulnerable or _safe_left > 0.0 or is_airborne() or special.is_safe()
+
+
+## "seconds" lang trifft ihn nichts.
+func protect(seconds: float) -> void:
+	_safe_left = maxf(_safe_left, seconds)
+
+
+## Läuft die Ulti noch? Der Blitzsturm tobt weiter, während der Gladiator schon wieder zuschlägt.
+func is_ult_active() -> bool:
+	return _state == State.ULTING or (_moves is HammerMoves and (_moves as HammerMoves).is_storming())
 
 
 ## Fliegt der Gladiator gerade beim Hammersprung? Er ist dann über den Köpfen der Gegner.
@@ -341,6 +378,9 @@ func try_parry(from: Vector2) -> bool:
 		_state = State.READY
 		_play(_anim("parry_hit"), 0.02)
 	_hitstop()
+	nudge(Vector3(0.0, 0.03, 0.09), Vector3(0.14, 0.0, 0.1))
+	if _has("shield_retaliation"):
+		ghosts.summon_fan(Ghosts.Kind.SHIELD, int(_transform("shield_retaliation.count")), _ghost_values("shield_retaliation"))
 	parried.emit()
 	return true
 
@@ -384,7 +424,12 @@ func ult_name() -> String:
 
 ## Taste der Ulti als Text (für die Anzeige), z. B. "Q".
 static func ult_key_name() -> String:
-	for event in InputMap.action_get_events("ultimate"):
+	return key_name_of("ultimate")
+
+
+## Taste einer Aktion als Text, z. B. "R" für "special".
+static func key_name_of(action: String) -> String:
+	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:
 			return OS.get_keycode_string((event as InputEventKey).physical_keycode)
 	return "?"
@@ -405,10 +450,15 @@ func _physics_process(delta: float) -> void:
 	_trail.update(delta)
 	waves.update(delta)
 	tornado.update(delta)
+	special.physics(delta)
+	ghosts.update(delta)
 	_update_echoes(delta)
+	_update_late_cuts(delta)
 	_note_presses()
 	# Betäubt (Speer-Ansturm getroffen): kein neuer Angriff, keine Parade. Was schon läuft, läuft zu Ende.
 	var stunned := _player.is_stunned()
+	if not stunned and Input.is_action_just_pressed("special") and special.again():
+		_consume("special") # zum Schwert springen, Kranz loslassen, vom Schild abspringen
 	if Input.is_action_just_pressed("tornado"):
 		_tornado_ms = Time.get_ticks_msec()
 	if not stunned and Time.get_ticks_msec() - _tornado_ms <= int(Balance.get_float("cooldowns.input_buffer") * 1000.0) and tornado.cast():
@@ -425,6 +475,8 @@ func _physics_process(delta: float) -> void:
 			_update_thrusting(delta)
 		State.ULTING:
 			_update_ult(delta)
+		State.SPECIAL:
+			_update_special(delta)
 		State.PARRYING:
 			if _counter_left > 0.0 and not stunned and (_wants("attack") or Input.is_action_pressed("attack")):
 				_state = State.READY # noch einmal Leertaste gedrückt, der Konter wartet aber noch: LMB geht vor
@@ -507,6 +559,8 @@ func _run_wanted_input() -> void:
 			_press_ms[action] = Time.get_ticks_msec() # ab jetzt läuft der normale Puffer
 	if _wants("ultimate") and cooldowns.is_ready("ult") and _try_ult():
 		return
+	if _wants("special") and _try_special():
+		return
 	if _wants("thrust") and cooldowns.is_ready("rmb") and _try_rmb():
 		return
 	if _wants("attack") or Input.is_action_pressed("attack"):
@@ -588,6 +642,7 @@ func _update_swinging(delta: float) -> void:
 func _hit_cleave(damage: float, radius: float) -> void:
 	var targets := _enemies.find_in_arc(_player_flat(), _forward_flat(), radius, _lmb("arc_deg"))
 	if not targets.is_empty():
+		nudge(Vector3(0.012, 0.0, 0.03), Vector3(0.0, -0.06, 0.03)) # die Klinge beißt sich kurz fest
 		var push := _lmb("knockback") * (1.6 if combo_step == 2 else 1.0)
 		_enemies.hit(targets, damage, push, PackedVector2Array([_player_flat()]), true) # Frontschild halbiert
 		_rage().on_damage_dealt(_enemies.last_damage_dealt, "cleave")
@@ -597,6 +652,8 @@ func _hit_cleave(damage: float, radius: float) -> void:
 				_player.health.heal(minf(_lmb("finisher_heal_max"), _lmb("finisher_heal") * targets.size()) * Settings.healing)
 	if (combo_step == 2 and Settings.extras) or _has("sword_crescent"):
 		_launch_crescent()
+	if combo_step == 2:
+		_summon_phantoms()
 	if _has("sword_echo"):
 		_echoes.append({"left": _transform("sword_echo.delay"), "damage": damage * _transform("sword_echo.damage_factor"), "radius": radius})
 
@@ -607,12 +664,32 @@ func _launch_crescent() -> void:
 	crescents += 1
 	acted.emit("crescent")
 	waves.launch({
-		"kind": "crescent", "arc": Balance.get_float("sword.crescent.arc_deg"),
+		"kind": "crescent", "arc": 360.0 if _has("fusion_moonstorm") else Balance.get_float("sword.crescent.arc_deg"),
 		"range": Balance.get_float("sword.crescent.range") + _card("cleave_radius"), "speed": Balance.get_float("sword.crescent.speed"),
 		"damage": lmb_damage() * Balance.get_float("sword.crescent.damage_factor") * (1.0 + _transform("sword_crescent.boost")),
 		"knockback": Balance.get_float("sword.crescent.knockback"), "stun": Balance.get_float("sword.crescent.stun"),
 		"steal": "cleave", "color": Balance.get_color("sword.crescent.color"),
 	})
+
+
+## Phantom Blades: Geisterklingen schweben neben ihm und suchen sich dann selbst ihre Opfer.
+func _summon_phantoms() -> void:
+	if not _has("sword_phantoms"):
+		return
+	acted.emit("phantoms")
+	ghosts.summon_fan(Ghosts.Kind.BLADE, int(_transform("sword_phantoms.count")), _ghost_values("sword_phantoms"))
+
+
+## Werte für einen Geist aus transforms.<id>, Schaden schon mit Geschenk und Rage.
+func _ghost_values(id: String) -> Dictionary:
+	var delay := "transforms.%s.delay" % id
+	return {"damage": _damage(_transform(id + ".damage")), "speed": _transform(id + ".speed"), "reach": _transform(id + ".reach"),
+		"stun": _transform(id + ".stun"), "delay": Balance.get_float(delay) if Balance.has_value(delay) else 0.4}
+
+
+## Vengeful Souls: Aus einem Toten steigt eine Seele auf und jagt den Nächsten (ruft KillPowers).
+func release_soul(at: Vector2) -> void:
+	ghosts.summon(Ghosts.Kind.SOUL, Vector3(at.x, 1.0, at.y), _ghost_values("souls"), Vector3(0.0, 1.6, 0.0))
 
 
 ## Echo Blade: Der Geist der Klinge trifft kurz danach noch einmal, rundherum im selben Bogen.
@@ -637,7 +714,9 @@ func _update_echoes(delta: float) -> void:
 ## (der Schwerthieb trifft dabei noch), der fliegende Schild ist sofort wieder in der Hand. Während
 ## Dash, Sprung und Konter wartet die Parade bis zum Ende, sie geht nie verloren. Nur in der Ulti nicht.
 func _request_parry() -> void:
-	if is_weapon_away():
+	if special.is_away():
+		special.recall()
+	elif is_weapon_away():
 		_moves.call("recall")
 	match _state:
 		State.READY:
@@ -654,6 +733,8 @@ func _request_parry() -> void:
 				_buffered_parry = true
 			else:
 				_start_parry()
+		State.SPECIAL:
+			_buffered_parry = true
 		State.PARRY_RECOVER:
 			_buffered_parry = true
 
@@ -810,6 +891,8 @@ func _try_rmb() -> bool:
 	cooldowns.start("rmb", rmb_cooldown())
 	_state = State.THRUSTING
 	acted.emit("leap" if weapon == "hammer" else "dash")
+	if _has("knives"):
+		_throw_knives()
 	if _moves != null:
 		_moves.call("start_rmb") # Schildansturm bzw. Hammersprung
 		return true
@@ -819,6 +902,7 @@ func _try_rmb() -> bool:
 	_thrust_damage = _damage(_rmb("damage")) * (1.0 + _card("thrust_damage"))
 	_thrust_direction = _forward_flat().normalized()
 	_thrust_hit.clear()
+	_thrust_from = _player_flat()
 	_thrust_kills = 0
 	_thrust_ended = false
 	_thrust_recover = _rmb("recover_time") / _rage().attack_speed()
@@ -843,6 +927,8 @@ func _update_thrusting(delta: float) -> void:
 			_thrust_ended = true
 			_pierce_hits()
 			_trail.extend_to(_player.global_position)
+			if Settings.extras:
+				_late_cuts.append({"left": _rmb("cut_delay"), "from": _thrust_from, "to": _player_flat()})
 			if _has("sword_whirl"):
 				_whirl()
 		if _buffered_parry and not _player.is_stunned():
@@ -859,6 +945,38 @@ func _update_thrusting(delta: float) -> void:
 		_start_parry()
 		return
 	_run_wanted_input()
+
+
+## Fan of Knives (Fabi 2026-12-29, aus dem alten Kettenmesser gerettet): Jeder Rechtsklick schleudert
+## Messer in alle Richtungen. Sie laufen als Ring nach außen (ShockWaves).
+func _throw_knives() -> void:
+	acted.emit("knives")
+	waves.launch({"kind": "knives", "arc": 360.0, "range": _transform("knives.range"), "speed": _transform("knives.speed"), "count": int(_transform("knives.count")),
+		"damage": _damage(_transform("knives.damage")), "knockback": 0.4, "stun": 0.15, "steal": "special"})
+
+
+## Einen Augenblick nach dem Stoß öffnen sich die Schnitte auf der ganzen Bahn.
+func _update_late_cuts(delta: float) -> void:
+	for k in range(_late_cuts.size() - 1, -1, -1):
+		var late := _late_cuts[k]
+		late["left"] -= delta
+		if late["left"] > 0.0:
+			continue
+		_late_cuts.remove_at(k)
+		var from: Vector2 = late["from"]
+		var to: Vector2 = late["to"]
+		var way := to - from
+		if way.length() < 0.5:
+			continue
+		acted.emit("late_cut")
+		var steps := maxi(3, int(way.length() / 1.3))
+		for s in steps:
+			var middle := from + way * (s + 0.5) / steps
+			var across := way.normalized().rotated(randf_range(0.5, 1.2) * (1.0 if s % 2 == 0 else -1.0)) * randf_range(1.5, 2.2)
+			var height := randf_range(0.8, 1.6)
+			var tilt := randf_range(-0.6, 0.6)
+			cut.emit(Vector3(middle.x - across.x, height - tilt, middle.y - across.y), Vector3(middle.x + across.x, height + tilt, middle.y + across.y), 0.8)
+		strike(_enemies.find_near_segment(from, to, _rmb("cut_width")), _damage(_rmb("cut_damage")) * (1.0 + _card("thrust_damage")), 0.1, 0.25, "thrust", from)
 
 
 ## Der Stoß läuft durch die Menge (Fabi 2026-12-09, vierte Runde, vorher die Karte Piercing Thrust): Jeder Gegner auf
@@ -945,6 +1063,40 @@ func _update_ult(delta: float) -> void:
 		_run_wanted_input()
 
 
+# --- Besonderer Angriff (R) ---
+
+## Startet den Angriff auf R, wenn man einen hat, er bereit ist und die Waffe in der Hand liegt.
+func _try_special() -> bool:
+	if special.current().is_empty() or is_weapon_away() or not cooldowns.is_ready("special"):
+		return false
+	_consume("special")
+	cooldowns.start("special", special.cooldown())
+	begin_special()
+	special.start()
+	return true
+
+
+## Ab jetzt bestimmt der besondere Angriff, was der Körper tut.
+func begin_special() -> void:
+	_pending_hit = Callable()
+	_countering = false
+	_parry_left = 0.0
+	_state = State.SPECIAL
+
+
+func _update_special(delta: float) -> void:
+	if special.update(delta):
+		return
+	_state = State.READY
+	_play(_anim("rest"), 0.12)
+	if _player.is_stunned():
+		return
+	if _buffered_parry:
+		_start_parry()
+		return
+	_run_wanted_input()
+
+
 # --- Sprungschlag (Verwandlungs-Karte sword_leap) ---
 
 ## Sprung zum Punkt unter dem Fadenkreuz (höchstens max_distance), Schockwelle bei der Landung.
@@ -960,6 +1112,7 @@ func _start_leap() -> void:
 	var damage := _damage(_transform("sword_leap.damage")) * (1.0 + _card("cleave_damage"))
 	var recover := _transform("sword_leap.recover_time") / attack_speed()
 	leaps += 1
+	next_combo_step()
 	_start_swing("leap", time + recover, time, _land_leap.bind(damage))
 
 
@@ -982,6 +1135,8 @@ func get_leap_target(max_distance: float) -> Vector3:
 
 func _land_leap(damage: float) -> void:
 	acted.emit("land")
+	if combo_step == 2:
+		_summon_phantoms()
 	var center := _player_flat()
 	var radius := _transform("sword_leap.radius")
 	var targets := _enemies.find_in_circle(center, radius)
@@ -1035,6 +1190,51 @@ func _update_ring(delta: float) -> void:
 
 # --- Hilfen ---
 
+## Trifft diese Gegner: Schaden, Rückstoß weg von "origin", Betäubung, Lebensraub im Rage (steal =
+## Name aus rage.lifesteal). Gibt zurück, wie viele es waren.
+func strike(targets: PackedInt32Array, damage: float, knockback: float, stun: float, steal: String, origin: Vector2) -> int:
+	last_kills = 0
+	if targets.is_empty():
+		return 0
+	var ids := _enemies.get_ids()
+	var struck: Array[int] = []
+	for i in targets:
+		struck.append(ids[i])
+	last_kills = _enemies.hit(targets, damage, knockback, PackedVector2Array([origin]))
+	_rage().on_damage_dealt(_enemies.last_damage_dealt, steal)
+	if stun > 0.0:
+		for id in struck:
+			_enemies.stun(_enemies.index_of_id(id), stun, origin)
+	return struck.size()
+
+
+## Dasselbe für alle im Umkreis von "center".
+func strike_circle(center: Vector2, radius: float, damage: float, knockback: float, stun: float, steal: String, origin: Vector2) -> int:
+	return strike(_enemies.find_in_circle(center, radius), damage, knockback, stun, steal, origin)
+
+
+## Wen trifft der nächste Blitz oder Schnitt? Den, der bisher am seltensten dran war ("struck": id ->
+## wie oft), damit am Ende jeder im Umkreis etwas abbekommt. −1 = keiner da.
+func pick_victim(center: Vector2, radius: float, struck: Dictionary) -> int:
+	var found := _enemies.find_in_circle(center, radius)
+	if found.is_empty():
+		return -1
+	var ids := _enemies.get_ids()
+	var best := -1
+	var least := 1000000
+	var offset := randi() % found.size()
+	for k in found.size():
+		var i := found[(k + offset) % found.size()]
+		var count: int = struck.get(ids[i], 0)
+		if count < least:
+			least = count
+			best = i
+			if count == 0:
+				break
+	struck[ids[best]] = least + 1
+	return best
+
+
 ## Hat der Spieler die Verwandlungs-Karte "id"?
 func _has(id: String) -> bool:
 	return _player.upgrades != null and _player.upgrades.has(id)
@@ -1086,16 +1286,20 @@ func _anim(base: String) -> String:
 ## Nur das Modell der Waffe in der Hand zeigen, Hände an ihren Griff.
 func _show_model() -> void:
 	for model in ["Sword", "Shield", "Hammer"]:
-		($Pivot.get_node(model) as Node3D).visible = model == _w["model"] and not is_weapon_away()
+		($Pivot.get_node(model) as Node3D).visible = model == _w["model"] and not is_weapon_away() and not special.surfing
 	_right_hand.position = _w["right_hand"]
-	_left_hand.position = _w["left_hand"]
+	_left_hand.position = _w["left_hand"] if not special.is_away() else Vector3(-0.34, -0.42, 0.12) # geworfen: nur die rechte Hand ruft sie zurück
+	if special.surfing: # er steht auf dem Schild, die Arme halten das Gleichgewicht
+		_right_hand.position = Vector3(0.44, 0.0, 0.05)
+		_left_hand.position = Vector3(-0.44, 0.0, 0.05)
 	_blade_material = ($Pivot.get_node(_w["glow"]) as MeshInstance3D).get_surface_override_material(0)
 
 
-## Der Schild ist zurück in der Hand (ruft ShieldMoves). Wartende Eingaben
+## Die Waffe ist zurück in der Hand (ruft ShieldMoves und Signature). Wartende Eingaben
 ## (Klick, solange die Waffe flog) gehen sofort los, LMB halten wirft gleich wieder.
 func _on_weapon_back() -> void:
 	_show_model()
+	nudge(Vector3(0.02, -0.02, 0.12), Vector3(0.12, 0.05, -0.08)) # der Fang zieht den Arm zurück
 	if _state != State.READY:
 		return
 	if not _player.is_stunned():
@@ -1105,7 +1309,7 @@ func _on_weapon_back() -> void:
 	_play(_anim("rest"), 0.12)
 
 
-## Der Schild verlässt die Hand (Wurf).
+## Die Waffe verlässt die Hand (Wurf).
 func _on_weapon_thrown() -> void:
 	_show_model()
 
@@ -1157,8 +1361,24 @@ func _update_sway(delta: float) -> void:
 	_bob += delta * 8.6 * maxf(walking, 0.12)
 	var size := Balance.get_float("look.bob_amount") * maxf(walking, 0.18)
 	_land_dip = move_toward(_land_dip, 0.0, delta * 0.55)
-	position = _base_position + Vector3(_sway.x + sin(_bob) * size, -_sway.y - absf(cos(_bob)) * size * 0.8 - _land_dip, 0.0)
-	rotation = Vector3(-_sway.y * 0.6, _sway.x * 0.5, _sway.x * 0.8 + sin(_bob) * size * 0.6)
+	# Feder im Arm, in kleinen Schritten gerechnet, damit sie bei wenig Bildern ruhig bleibt.
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var step := minf(left, 0.008)
+		_spring_speed += (-_spring * 260.0 - _spring_speed * 20.0) * step
+		_spring += _spring_speed * step
+		_twist_speed += (-_twist * 230.0 - _twist_speed * 18.0) * step
+		_twist += _twist_speed * step
+		left -= step
+	position = _base_position + _spring + Vector3(_sway.x + sin(_bob) * size, -_sway.y - absf(cos(_bob)) * size * 0.8 - _land_dip, 0.0)
+	rotation = _twist + Vector3(-_sway.y * 0.6, _sway.x * 0.5, _sway.x * 0.8 + sin(_bob) * size * 0.6)
+
+
+## Stößt die Waffe in der Hand an: "push" in Metern, "turn" im Bogenmaß (so weit schwingt sie etwa aus).
+func nudge(push: Vector3, turn := Vector3.ZERO) -> void:
+	if Settings.extras:
+		_spring_speed += push * 26.0
+		_twist_speed += turn * 24.0
 
 
 ## Wucht einer Landung oder eines schweren Schlags: Arme sacken kurz durch.

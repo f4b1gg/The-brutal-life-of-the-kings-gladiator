@@ -77,6 +77,7 @@ func setup_combat(enemies: EnemyManager) -> void:
 	rage.upgrades = upgrades
 	favor.upgrades = upgrades
 	upgrades.setup(health)
+	experience.leveled_up.connect(func(_level: int) -> void: upgrades.grow())
 	streak.setup(enemies)
 	kill_powers.setup(self, enemies)
 	rage.streak = streak

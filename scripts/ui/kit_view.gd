@@ -3,10 +3,12 @@ extends Control
 ## Das "Kit" einer Waffe (Fabi 2026-12-28: "Wir können das wirklich wie so ein Kit verkaufen, diese
 ## Waffen"): pro Fähigkeit eine Zeile mit Bild, Taste, Name und einem kurzen Satz. Q trägt das Schild
 ## ULTIMATE. Für die Waffenwahl. weapon = "" zeigt, was jede Waffe kann (Parade, Tornado, Rage),
-## nebeneinander statt untereinander.
+## nebeneinander statt untereinander. Unter der Waffe steht noch, welche drei besonderen Angriffe (R) man
+## beim ersten Level-up zur Wahl hat.
 
 const ROW := 86.0
 const ICON := 28.0
+const SPECIALS := 92.0 # Höhe der Zeile mit den drei besonderen Angriffen
 const SHARED: Array[String] = ["parry", "tornado", "rage"]
 const OWN: Array[String] = ["lmb", "rmb", "ult"]
 
@@ -20,7 +22,7 @@ var color := Color.WHITE
 func _init(id := "") -> void:
 	weapon = id
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(0.0, ROW * OWN.size()) if id != "" else Vector2(1190.0, ROW)
+	custom_minimum_size = Vector2(0.0, ROW * OWN.size() + SPECIALS) if id != "" else Vector2(1190.0, ROW)
 
 
 ## Für Tests: [{"slot", "key", "name", "text"}] in der Reihenfolge auf der Karte.
@@ -73,3 +75,24 @@ func _draw() -> void:
 			draw_rect(plate, tint)
 			draw_string(font, plate.position + Vector2(5.0, 13.0), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.12, 0.08, 0.02))
 		draw_multiline_string(font, Vector2(x, tag.end.y + 17.0), row["text"], HORIZONTAL_ALIGNMENT_LEFT, origin.x + width - x - 6.0, 15, 2, Color(0.86, 0.83, 0.78))
+	if not across:
+		_draw_specials(font, ROW * rows.size())
+
+
+## "R – choose one": drei Bilder mit Namen.
+func _draw_specials(font: Font, top: float) -> void:
+	var tint: Color = AbilityBar.COLORS["special"]
+	draw_line(Vector2(0.0, top + 2.0), Vector2(size.x, top + 2.0), Color(tint, 0.35), 1.0)
+	var key := AbilityBar.key_of("special")
+	var tag := Rect2(2.0, top + 9.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0, 21.0)
+	draw_rect(tag, Color(1.0, 1.0, 1.0, 0.12))
+	draw_rect(tag, Color(1.0, 1.0, 1.0, 0.45), false, 1.0)
+	draw_string(font, tag.position + Vector2(6.0, 16.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	draw_string(font, Vector2(tag.end.x + 9.0, tag.position.y + 16.0), Texts.t("kit_special_choose"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tint.lightened(0.2))
+	var ids: Array = Signature.BY_WEAPON[weapon]
+	for k in ids.size():
+		var middle := size.x * (k + 0.5) / ids.size()
+		SkillIcons.draw_skill(self, ids[k], Vector2(middle, top + 51.0), 17.0, tint)
+		var title := Texts.t("card_" + ids[k])
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string(font, Vector2(middle - width * 0.5, top + 86.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.84))

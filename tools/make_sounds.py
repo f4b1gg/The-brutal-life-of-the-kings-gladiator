@@ -324,6 +324,91 @@ def ready(k):
     return finish(room(mix((pluck(587.3, 0.5, 0.8), 0.6, 0), (pluck(880, 0.6, 0.8), 0.7, 0.07)), 0.4, 0.2), 0.5)
 
 
+def cut(k):
+    """Ein Schnitt der Geisterklinge: kurzes, hohes Zischen mit etwas Stahl."""
+    air = sweep_noise(0.22, [1800 + 300 * k, 5200 + 400 * k, 3000], 900) * bell(0.22, 0.05, 0.03)
+    ring = metal(0.35, 2600 + 260 * k, 8, 0.07, 0.9)
+    return finish(mix((unit(air), 1, 0), (unit(ring), 0.3, 0.02)), 0.75)
+
+
+def cuts_open(k):
+    """Alle Schnitte öffnen sich: ein Riss, viele Klingen, dann ein tiefer Schlag."""
+    parts = [(unit(cut(j % 3)), 0.5, 0.012 * j) for j in range(9)]
+    boom = thump(1.1, 150, 32, 0.05, 0.26)
+    glass = metal(1.4, 1900, 16, 0.4, 0.95)
+    tear = sweep_noise(0.5, [6000, 2500, 700], 1500) * env(0.5, 0.004, 0.09)
+    return finish(room(mix(*parts, (unit(boom), 1, 0.05), (unit(glass), 0.35, 0.03), (unit(tear), 0.8, 0.02)), 0.8, 0.22, 100, 6000), 0.97, 1.8)
+
+
+def hush(k):
+    """Stille vor dem Schnitt: ein einzelner, singender Ton, der angesaugt wird."""
+    d = 0.42
+    suck = sweep_noise(d, [900, 2200, 4800], 700) * np.interp(t(d), [0, d * 0.92, d], [0, 1, 0]) ** 2
+    ring = np.sin(2 * np.pi * 1760 * t(d)) * np.interp(t(d), [0, d * 0.9, d], [0.05, 0.6, 0])
+    return finish(mix((unit(suck), 1, 0), (ring, 0.35, 0)), 0.6)
+
+
+def legion(k):
+    """Eine Reihe Geisterschilde marschiert los: Schritt, Schildschlag und ein tiefer Chor."""
+    step_ = mix(*[(thump(0.3, 110, 45, 0.02, 0.07), 0.9, 0.02 * j) for j in range(3)])
+    clang = metal(0.9, 420, 12, 0.2, 0.9)
+    choir = voice(1.1, [110, 110, 104], "o", 0.1, 0.15, 1.2) * np.interp(t(1.1), [0, 0.08, 0.5, 1.1], [0, 1, 0.6, 0])
+    choir2 = voice(1.1, [165, 165, 156], "o", 0.1, 0.15, 1.1) * np.interp(t(1.1), [0, 0.08, 0.5, 1.1], [0, 1, 0.6, 0])
+    return finish(room(mix((unit(step_), 1, 0), (unit(clang), 0.45, 0), (unit(choir), 0.4, 0.02), (unit(choir2), 0.3, 0.02)), 0.8, 0.3, 80, 4000), 0.92, 1.5)
+
+
+def zap(k):
+    """Kleiner Blitz: Knistern und ein kurzer Knall."""
+    d = 0.28
+    crackle = band(noise(d), 1500, 11000) * (rng.random(int(RATE * d)) > 0.55) * env(d, 0.001, 0.05)
+    buzz = np.sign(np.sin(2 * np.pi * (96 + 20 * k) * t(d))) * band(noise(d), 400, 3500) * env(d, 0.001, 0.06)
+    return finish(mix((unit(crackle), 1, 0), (unit(buzz), 0.7, 0), (thump(0.2, 220, 70, 0.015, 0.04), 0.6, 0)), 0.8, 1.6)
+
+
+def blink(k):
+    """Blitzschritt: ein Sog und ein peitschender Knall."""
+    d = 0.4
+    whip = sweep_noise(d, [500, 3800, 1200, 300], 900) * bell(d, 0.09, 0.05)
+    crackle = band(noise(d), 2500, 12000) * (rng.random(int(RATE * d)) > 0.6) * env(d, 0.02, 0.07)
+    return finish(room(mix((unit(whip), 1, 0), (unit(crackle), 0.5, 0.02), (thump(0.3, 160, 50, 0.03, 0.08), 0.6, 0.05)), 0.4, 0.15), 0.88, 1.4)
+
+
+def storm(k):
+    """Blitzsturm: langes Donnergrollen, das anschwillt."""
+    d = 3.6
+    x = t(d)
+    low = unit(band(noise(d), 28, 170))
+    mid = unit(band(noise(d), 170, 900)) * (0.4 + 0.6 * np.abs(unit(band(noise(d), 0, 5))))
+    shape = np.interp(x, [0, 0.5, d - 0.9, d], [0, 1, 0.9, 0])
+    return finish(mix((low * shape, 1, 0), (mid * shape, 0.45, 0)), 0.85, 1.6)
+
+
+def dome(k):
+    """Kuppel: ein warmer, glasiger Klang geht auf."""
+    d = 1.3
+    x = t(d)
+    tone = sum(np.sin(2 * np.pi * f * x + j) * g for j, (f, g) in enumerate([(220, 1), (330, 0.7), (440, 0.55), (661, 0.3), (883, 0.2)]))
+    shape = np.interp(x, [0, 0.07, 0.35, d], [0, 1, 0.55, 0])
+    air = sweep_noise(0.6, [400, 1800, 900], 500) * bell(0.6, 0.16, 0.12)
+    return finish(room(mix((unit(tone) * shape, 1, 0), (unit(air), 0.5, 0)), 0.8, 0.25), 0.75)
+
+
+def soul(k):
+    """Seele: ein kurzer, heller Hauch."""
+    d = 0.7
+    sigh = voice(d, [520 + 60 * k, 640 + 60 * k, 430], "u", 0.0, 0.9, 0.8) * bell(d, 0.22, 0.13)
+    return finish(room(unit(sigh), 0.8, 0.4, 500, 5000), 0.55)
+
+
+def surf(k):
+    """Schild auf Sand: langes Zischen mit Knirschen."""
+    d = 3.0
+    hiss = unit(band(noise(d), 900, 7500)) * (0.75 + 0.25 * unit(band(noise(d), 0, 9)))
+    grit = unit(band(noise(d), 120, 600))
+    shape = np.interp(t(d), [0, 0.1, d - 0.5, d], [0, 1, 0.8, 0])
+    return finish(mix((hiss * shape, 0.7, 0), (grit * shape, 0.7, 0), (metal(0.6, 700, 8, 0.12, 0.9), 0.12, 0)), 0.7, 1.2)
+
+
 def body_fall(k):
     sand = band(noise(0.3), 500, 4000) * env(0.3, 0.004, 0.05)
     return finish(mix((thump(0.3, 130 - 10 * k, 50, 0.02, 0.06), 1, 0), (unit(sand), 0.5, 0.005)), 0.8, 1.3)
@@ -798,6 +883,8 @@ ALL = {
     "rock_hit": (rock_hit, 1), "spell": (spell, 1), "curse": (curse, 1), "orb": (orb, 1), "level_up": (level_up, 1),
     "card_hover": (card_hover, 1), "card_pick": (card_pick, 1), "click": (click, 1), "gift": (gift, 2), "combo": (combo, 5),
     "arrow_alarm": (arrow_alarm, 1), "spear_alarm": (spear_alarm, 1), "tornado": (tornado, 1), "stance_break": (stance_break, 1), "ready": (ready, 1),
+    "cut": (cut, 3), "cuts_open": (cuts_open, 1), "hush": (hush, 1), "legion": (legion, 1), "zap": (zap, 2), "blink": (blink, 1),
+    "storm": (storm, 1), "dome": (dome, 1), "soul": (soul, 2), "surf": (surf, 1),
     "low_favor": (low_favor, 1), "music_calm": (music_calm, 1), "music_battle": (music_battle, 1), "music_boss": (music_boss, 1),
 }
 

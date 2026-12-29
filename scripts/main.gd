@@ -58,6 +58,7 @@ func _ready() -> void:
 	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/HurtVignette.setup(_player.health)
 	$CombatFx.setup(_player, _enemy_manager, $Arena.colosseum)
+	$CombatFx.darkened.connect(func(amount: float) -> void: $DayCycle.gloom_goal = amount)
 	$GameAudio.setup(_player, _enemy_manager, $Arena.colosseum, $WaveSpawner, $XpOrbs, $CrowdGifts)
 	$HUD/CurseVignette.setup(_player.curses)
 	$HUD/MageStatus.setup(_enemy_manager)

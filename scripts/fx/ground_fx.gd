@@ -5,9 +5,9 @@ extends Node3D
 ## ShockWaves bzw. HammerMoves. Gehört zu CombatFx.
 
 const ROCKS := 140
-const CRACKS := 40
-const BOLTS := 14
-const WAVES := 14
+const CRACKS := 60
+const BOLTS := 22
+const WAVES := 18
 
 var _wave_mesh: ArrayMesh
 var _waves: Array[Dictionary] = [] # {"node", "material", "wave" (von ShockWaves) oder "speed", "range", "front", "fade"}
@@ -90,7 +90,9 @@ func show_wave(wave: Dictionary) -> void:
 	var entry := _take_wave(Vector3(center.x, 0.0, center.y), dir, wave["arc"], wave.get("color", Color(1.0, 0.66, 0.2)))
 	if not entry.is_empty():
 		entry["wave"] = wave
-		if wave["kind"] == "counter":
+		if wave["kind"] == "legion":
+			entry["fade"] = 0.5 # die Schilde sind das Bild, der Ring nur ein Schein darunter
+		if wave["kind"] == "counter" or wave["kind"] == "nova":
 			_flash(Vector3(center.x, 1.2, center.y) + Vector3(dir.x, 0.0, dir.y) * 2.0, Color(1.0, 0.7, 0.3), 9.0)
 
 
@@ -179,7 +181,9 @@ func _update_wave(k: int, delta: float) -> void:
 	var reach: float
 	if entry.has("wave"):
 		var wave: Dictionary = entry["wave"]
-		front = wave["front"]
+		front = lerpf(wave["before"], wave["front"], Engine.get_physics_interpolation_fraction())
+		if wave["front"] >= wave["range"]:
+			front = wave["range"]
 		reach = wave["range"]
 		if wave["kind"] == "disc":
 			var disc: MeshInstance3D = entry["disc"]

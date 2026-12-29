@@ -38,7 +38,13 @@ var _breath_from := Vector3.ZERO
 ## Druckwellen, Erdspalt, Risse und Blitze am Boden.
 var ground := GroundFx.new()
 var tornado := TornadoFx.new()
+## Geisterklingen, Schilde, Kuppel, geworfene Waffen und alles andere von Taste R und den Ultis.
+var special := SpecialFx.new()
 
+## Der Himmel soll sich verdunkeln (0 bis 1), solange der Blitzsturm tobt.
+signal darkened(amount: float)
+
+var _dark := false
 var _player: Player
 var _enemies: EnemyManager
 var _colosseum: Colosseum
@@ -63,6 +69,15 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	ground.setup(self)
 	add_child(tornado)
 	tornado.setup(player.sword.tornado, self)
+	add_child(special)
+	special.setup(player, self)
+	player.kill_powers.defied.connect(func() -> void:
+		var here := player.global_position
+		ground.ring(here, 6.0, 0.3, Color(1.0, 0.88, 0.55))
+		ground.ring(here, 9.0, 0.5, Color(1.0, 0.7, 0.3))
+		ring_of_dust(here, 7.0, 40)
+		player.camera_rig.shiver(0.5, 1.2)
+		player.sword.hitstop(0.4, 0.15))
 	player.kill_powers.exploded.connect(_on_corpse_blast)
 	player.sword.burst.connect(func(pos: Vector3, radius: float, color: Color) -> void:
 		ground.ring(pos, radius, 0.18, color)
@@ -83,7 +98,9 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	player.sword.lightning.connect(func(pos: Vector3) -> void:
 		ground.bolt(pos)
 		puff(pos, 4, 1.2)
-		sparks(pos + Vector3.UP * 0.3, Vector3.UP, 10, Color(0.8, 0.75, 1.0)))
+		sparks(pos + Vector3.UP * 0.3, Vector3.UP, 10, Color(0.8, 0.75, 1.0))
+		var near := clampf(1.0 - pos.distance_to(player.global_position) / 9.0, 0.0, 1.0)
+		player.camera_rig.kick(-0.9 * near, randf_range(-0.5, 0.5) * near))
 	player.sword.tremor.connect(_on_tremor)
 	player.rage.started.connect(func() -> void:
 		player.camera_rig.kick(2.5, 0.0)
@@ -99,6 +116,10 @@ func clear() -> void:
 		_stains.set_instance_custom_data(k, Color(0.0, -1000.0, 0.0, 0.0))
 	ground.clear()
 	tornado.clear()
+	special.clear()
+	if _dark:
+		_dark = false
+		darkened.emit(0.0)
 
 
 func _process(delta: float) -> void:
@@ -109,6 +130,9 @@ func _process(delta: float) -> void:
 		_breath_left -= delta
 		_suck_in()
 	_stain_material.set_shader_parameter(&"now", _clock)
+	if _dark and not _player.sword.is_ult_active():
+		_dark = false
+		darkened.emit(0.0)
 	if _slash.visible:
 		_slash_time += delta
 		var progress := _slash_time / _slash_length
@@ -325,31 +349,41 @@ func _on_acted(kind: String) -> void:
 			_player.sword.dip(0.08)
 			ring_of_dust(here, 3.0, 20)
 			ground.crack(here, 4.5)
-		"whirl": # Klingensturm: Wind und Klinge laufen im Kreis um ihn herum
+		"flurry": # Tausend Schnitte: zwei Hiebe über Kreuz
 			_whirls += 1
-			_start_slash(Balance.get_float("sword.ult.tick") * 1.05, -10.0 if _whirls % 2 == 0 else 14.0, 1.7, Color(1.0, 0.9, 0.66))
-			ground.ring(here, Balance.get_float("sword.ult.radius"), 0.2, Color(0.85, 0.92, 1.0, 0.6))
-			ring_of_dust(here, 4.2, 14)
-			rig.kick(0.0, 2.2)
-			rig.shiver(0.12, 0.35)
-		"slam": # Abschluss von Klingensturm und Schildbeben
-			var sword: bool = _player.sword.weapon == "schwert"
-			var reach := Balance.get_float("sword.ult.slam_radius" if sword else "shield.ult.radius")
-			var shine := Color(1.0, 0.82, 0.42) if sword else Color(0.55, 0.78, 1.0)
-			_start_slash(0.3, 82.0, 1.2, NORMAL_SLASH)
+			_start_slash(0.16, 38.0 if _whirls % 2 == 0 else -34.0, 1.3, Color(0.75, 0.88, 1.0))
+			rig.kick(randf_range(-0.6, 0.4), 1.1 if _whirls % 2 == 0 else -1.1)
+			rig.shiver(0.1, 0.25)
+		"hush":
+			rig.push_fov(-9.0)
+			_player.sword.hitstop(0.05, 0.35)
+		"cuts_open":
+			_start_slash(0.36, -4.0, 1.9, Color(1.0, 0.9, 0.7))
+			rig.kick(-3.0, 2.4)
+			rig.shiver(0.35, 1.1)
+			rig.push_fov(14.0)
+			ground.ring(here, Balance.get_float("sword.ult.radius"), 0.22, Color(0.75, 0.88, 1.0))
+			ground.ring(here, Balance.get_float("sword.ult.radius") * 0.6, 0.18, Color(1.0, 0.85, 0.6))
+			ring_of_dust(here, 7.0, 40)
+			_player.sword.hitstop(0.12, 0.06)
+			_colosseum.cheer(0.4)
+		"slam": # Geisterlegion: der Schild fährt in den Sand
+			var reach := Balance.get_float("shield.ult.radius")
+			var shine := Color(0.55, 0.78, 1.0)
 			rig.kick(-4.6, 1.5)
 			rig.shiver(0.4, 1.2)
 			rig.push_fov(9.0)
 			_player.sword.dip(0.1)
 			ring_of_dust(here, 7.0, 44)
-			ring_of_dust(here, 3.6, 20)
 			ground.crack(here, reach * 1.4, 0.8)
 			ground.ring(here, reach, 0.26, shine)
-			ground.ring(here, reach * 0.6, 0.2, shine)
 			dirt(here + rig.get_view_forward() * 2.0, 40, 1.4)
-			_rocks_in_front(here, reach * 0.55, 11, 0.7)
 			_player.sword.hitstop(0.09, 0.07)
 			_colosseum.cheer(0.3)
+		"legion":
+			rig.kick(-1.2, randf_range(-0.6, 0.6))
+			rig.shiver(0.25, 0.6)
+			ring_of_dust(here, 5.0, 24)
 		"throw":
 			rig.kick(-0.5, -0.4)
 		"echo":
@@ -397,21 +431,133 @@ func _on_acted(kind: String) -> void:
 			dirt(here + rig.get_view_forward() * 2.2, 46, 1.5)
 			_rocks_in_front(here, Balance.get_float("hammer.leap.radius") * 0.8, 13, 0.85)
 			_player.sword.hitstop(0.07, 0.08)
-		"lift":
+		"storm_call": # der Hammer im Himmel, der erste Blitz lädt ihn auf
+			_dark = true
+			darkened.emit(1.0)
 			rig.kick(2.5, 0.0)
 			rig.shiver(0.9, 0.45)
 			rig.push_fov(7.0)
-			ground.ring(here, 10.0, 0.5, Color(0.7, 0.5, 1.0))
 			ring_of_dust(here, 7.0, 40)
-		"skyfall":
+			_charge_bolts()
+		"storm_start":
+			_dark = true
+			darkened.emit(1.0)
+			rig.kick(-2.0, 0.0)
+			rig.push_fov(6.0)
+			ground.ring(here, 10.0, 0.4, Color(0.7, 0.5, 1.0))
+			_colosseum.cheer(0.3)
+		"storm_end":
 			rig.kick(-5.5, 1.0)
 			rig.shiver(0.5, 1.3)
 			_player.sword.dip(0.12)
 			ground.crack(here, 11.0, 1.0)
 			ground.ring(here, 11.0, 0.35, Color(0.8, 0.65, 1.0))
 			ring_of_dust(here, 9.0, 50)
+			for k in 7:
+				var out := Vector2.from_angle(TAU * k / 7.0 + randf()) * randf_range(2.5, 7.0)
+				ground.bolt(here + Vector3(out.x, 0.0, out.y))
 			_player.sword.hitstop(0.14, 0.06)
 			_colosseum.cheer(0.4)
+		"special_hammer_throw", "special_sword_throw":
+			rig.kick(-1.0, 1.4)
+			rig.push_fov(5.0)
+		"hammer_burst":
+			var spot := Vector3(_player.sword.special.pos.x, 0.0, _player.sword.special.pos.z)
+			ground.ring(spot, Balance.get_float("transforms.hammer_throw.burst_radius") + 0.6, 0.2, HAMMER_GLOW)
+			ground.crack(spot, 6.0, 1.0)
+			ring_of_dust(spot, 5.0, 26)
+			dirt(spot, 30, 1.2)
+			rig.shiver(0.2, 0.7)
+		"sword_stuck":
+			var spot := Vector3(_player.sword.special.pos.x, 0.0, _player.sword.special.pos.z)
+			puff(spot, 4, 1.1)
+			ground.ring(spot, 1.6, 0.16, Color(1.0, 0.72, 0.42))
+		"weapon_caught":
+			rig.kick(1.0, -0.8)
+			sparks(here + Vector3.UP * 1.3 + rig.get_view_forward() * 0.7, -rig.get_view_forward(), 10, Color(1.0, 0.86, 0.6))
+		"blink":
+			rig.push_fov(16.0)
+			puff(here, 8, 1.5)
+			var chest := here + Vector3.UP * 1.1
+			if _player.sword.weapon == "hammer":
+				var goal := _player.sword.special._goal
+				special.arc(chest, Vector3(goal.x, 1.1, goal.y))
+		"thunder_land":
+			rig.kick(-3.6, 1.0)
+			rig.shiver(0.28, 1.0)
+			rig.push_fov(-5.0)
+			_player.sword.dip(0.1)
+			ground.crack(here, 7.0, 1.0)
+			ground.ring(here, Balance.get_float("transforms.thunder_step.radius") + 0.6, 0.2, HAMMER_GLOW)
+			ring_of_dust(here, 5.0, 30)
+			_rocks_in_front(here, 2.6, 8, 0.6)
+			_player.sword.hitstop(0.05, 0.08)
+		"phantom_strike":
+			_start_slash(0.26, -8.0, 1.7, Color(0.8, 0.9, 1.0))
+			rig.kick(-1.5, 2.4)
+			rig.push_fov(-6.0)
+			rig.shiver(0.2, 0.7)
+			var reach := Balance.get_float("transforms.sword_throw.radius")
+			ground.ring(here, reach, 0.18, NORMAL_SLASH)
+			for k in 9:
+				var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 9.0 + randf()) * reach * randf_range(0.5, 0.9)
+				var across := out.cross(Vector3.UP).normalized() * randf_range(1.2, 2.0) + Vector3.UP * randf_range(-0.6, 0.6)
+				special.line(here + out + Vector3.UP * 1.2 - across, here + out + Vector3.UP * 1.2 + across, 0.4, 0.26, SpecialFx.STEEL_GLOW)
+			_player.sword.hitstop(0.06, 0.07)
+		"special_storm_rod":
+			rig.push_fov(4.0)
+		"special_blade_rain", "special_blade_halo":
+			rig.kick(1.6, 0.0)
+			rig.push_fov(5.0)
+		"rain_hit":
+			rig.shiver(0.12, 0.25)
+		"halo_burst":
+			rig.kick(-1.6, 1.6)
+			rig.push_fov(9.0)
+			ground.ring(here, 6.0, 0.22, SpecialFx.STEEL_GLOW)
+		"special_phalanx":
+			rig.kick(-1.6, 0.8)
+			rig.push_fov(6.0)
+			ring_of_dust(here, 4.0, 22)
+		"wall_break":
+			rig.shiver(0.25, 0.7)
+		"special_shield_surf":
+			rig.push_fov(12.0)
+			ring_of_dust(here, 4.0, 22)
+		"surf_hit":
+			rig.kick(-0.7, randf_range(-1.0, 1.0))
+		"surf_end":
+			rig.kick(-3.0, 1.0)
+			_player.sword.dip(0.08)
+			ground.ring(here, Balance.get_float("transforms.shield_surf.end_radius"), 0.2, Color(0.55, 0.78, 1.0))
+			ground.crack(here, 6.0, 0.6)
+			ring_of_dust(here, 6.0, 34)
+		"special_aegis":
+			rig.push_fov(-5.0)
+			ground.ring(here, Balance.get_float("transforms.aegis.radius"), 0.25, SpecialFx.GOLD)
+		"dome_hit":
+			special.pulse_dome()
+			rig.shiver(0.08, 0.25)
+		"nova":
+			rig.kick(-3.0, 1.5)
+			rig.push_fov(12.0)
+			rig.shiver(0.35, 1.0)
+			ground.ring(here, Balance.get_float("transforms.aegis.nova_range") * 0.6, 0.2, SpecialFx.GOLD)
+			ground.crack(here, 8.0, 0.8)
+			ring_of_dust(here, 9.0, 46)
+			_player.sword.hitstop(0.08, 0.08)
+			_colosseum.cheer(0.3)
+		"late_cut":
+			rig.kick(0.0, 0.9)
+
+
+## Der Blitzsturm beginnt: Drei Blitze fahren kurz nacheinander in den gereckten Hammer.
+func _charge_bolts() -> void:
+	for k in 3:
+		var top := _player.global_position + _player.camera_rig.get_view_forward() * 0.9 + Vector3.UP * 2.9
+		get_tree().create_timer(0.14 * k + 0.12).timeout.connect(func() -> void:
+			special.arc(top + Vector3(randf_range(-3.0, 3.0), 9.0, randf_range(-3.0, 3.0)), top)
+			sparks(top, Vector3.UP, 14, Color(0.8, 0.75, 1.0)))
 
 
 ## Eine Leiche platzt (Karte Volatile Corpses).
@@ -438,7 +584,10 @@ func _on_tremor(pos: Vector3, radius: float) -> void:
 
 ## Eine Druckwelle läuft los (Konter, Erdspalt): Das Bild folgt der echten Front.
 func _on_wave(wave: Dictionary) -> void:
-	ground.show_wave(wave)
+	if special.is_wave(wave["kind"]):
+		special.show_wave(wave)
+	if wave["kind"] != "knives" and wave["kind"] != "blades":
+		ground.show_wave(wave)
 
 
 ## Felszacken im Bogen vor dem Einschlag, damit man sie aus der Ich-Sicht auch sieht.

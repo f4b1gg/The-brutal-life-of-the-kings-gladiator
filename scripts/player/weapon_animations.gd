@@ -58,24 +58,80 @@ const SWINGS := {
 		[0.46, Vector3(0.2, -0.68, -0.54), Vector3(-0.4, 0.1, -0.1), 0.0],
 		[0.55] + SWORD_REST,
 	],
-	# Klingensturm: Die Klinge kreist waagerecht um ihn, rechts herein, links hinaus. Sie geht nie in die
-	# Ruhe-Haltung zurück, jeder Wirbel-Treffer ist eine Runde.
-	"whirl": [
-		[0.0, Vector3(0.46, -0.2, -0.54), Vector3(-1.2, -1.35, 0.0), 0.0],
-		[0.05, Vector3(0.36, -0.19, -0.6), Vector3(-1.2, -1.1, 0.0), 0.0],
-		[0.1, Vector3(0.09, -0.18, -0.72), Vector3(-1.2, -0.3, 0.0), 0.0],
-		[0.15, Vector3(-0.14, -0.18, -0.7), Vector3(-1.2, 0.6, 0.0), 0.0],
-		[0.2, Vector3(-0.42, -0.2, -0.56), Vector3(-1.2, 1.35, 0.0), 0.0],
-		[0.25, Vector3(-0.58, -0.22, -0.5), Vector3(-1.2, 1.6, 0.0), 0.0],
+	# Tausend Schnitte (Ulti): weit ausholen …
+	"ult_draw": [
+		[0.0] + SWORD_REST,
+		[0.1, Vector3(0.3, -0.2, -0.52), Vector3(-0.6, -0.95, -0.2), 0.0],
+		[0.25, Vector3(0.35, -0.2, -0.47), Vector3(-0.95, -1.35, -0.1), 0.0],
 	],
-	# Abschluss des Klingensturms: von oben in den Boden.
-	"ult_slam": [
-		[0.0, Vector3(0.1, 0.08, -0.52), Vector3(0.35, 0.1, 0.0), HALF],
-		[0.05, Vector3(0.06, -0.3, -0.78), Vector3(-1.75, 0.05, 0.0), HALF],
-		[0.09, Vector3(0.05, -0.36, -0.76), Vector3(-1.85, 0.04, 0.0), HALF],
-		[0.26, Vector3(0.05, -0.35, -0.75), Vector3(-1.82, 0.04, 0.0), HALF],
-		[0.38, Vector3(0.12, -0.42, -0.66), Vector3(-0.8, 0.12, -0.1), HALF * 0.4],
-		[0.48] + SWORD_REST,
+	# … zwei Hiebe über Kreuz, beide von rechts nach links, immer wieder …
+	"ult_flurry": [
+		[0.0, Vector3(0.33, -0.05, -0.54), Vector3(-0.35, -0.95, -0.45), 0.4],
+		[0.04, Vector3(0.06, -0.16, -0.74), Vector3(-1.1, -0.1, 0.0), 0.4],
+		[0.08, Vector3(-0.2, -0.3, -0.64), Vector3(-1.5, 0.95, 0.1), 0.4],
+		[0.115, Vector3(-0.3, -0.4, -0.56), Vector3(-1.55, 1.35, 0.0), 0.1],
+		[0.155, Vector3(0.05, -0.86, -0.5), Vector3(-1.2, 0.2, 0.0), 0.0],
+		[0.195, Vector3(0.33, -0.36, -0.55), Vector3(-1.25, -1.05, 0.0), -0.4],
+		[0.235, Vector3(0.05, -0.2, -0.75), Vector3(-1.1, -0.1, 0.0), -0.4],
+		[0.27, Vector3(-0.24, -0.08, -0.62), Vector3(-0.85, 1.05, 0.1), -0.4],
+		[0.3, Vector3(-0.3, -0.05, -0.57), Vector3(-0.75, 1.3, 0.1), -0.3],
+	],
+	# … Stille: Die Klinge steht weit hinten rechts …
+	"ult_hush": [
+		[0.0, Vector3(0.24, -0.34, -0.56), Vector3(-0.9, -0.7, -0.1), 0.0],
+		[0.12, Vector3(0.35, -0.21, -0.48), Vector3(-1.0, -1.4, 0.0), 0.0],
+		[0.32, Vector3(0.37, -0.21, -0.46), Vector3(-1.02, -1.48, 0.0), 0.0],
+	],
+	# … und ein einziger Hieb quer durch alles.
+	"ult_open": [
+		[0.0, Vector3(0.36, -0.2, -0.48), Vector3(-1.02, -1.45, 0.0), 0.0],
+		[0.035, Vector3(0.2, -0.17, -0.7), Vector3(-1.12, -0.9, 0.0), 0.0],
+		[0.07, Vector3(0.0, -0.17, -0.88), Vector3(-1.15, 0.0, 0.0), 0.0],
+		[0.11, Vector3(-0.22, -0.17, -0.76), Vector3(-1.1, 0.95, 0.0), 0.0],
+		[0.17, Vector3(-0.35, -0.19, -0.58), Vector3(-1.05, 1.45, 0.0), 0.0],
+		[0.28, Vector3(-0.38, -0.24, -0.54), Vector3(-1.05, 1.6, 0.0), 0.1],
+		[0.35, Vector3(-0.1, -0.76, -0.5), Vector3(-1.1, 0.9, 0.1), 0.0],
+		[0.42] + SWORD_REST,
+	],
+	# Schwertwurf: hinter die Schulter, dann wie einen Speer nach vorne (losgelassen bei 36 %).
+	"special_throw": [
+		[0.0] + SWORD_REST,
+		[0.06, Vector3(0.28, -0.08, -0.5), Vector3(0.6, -0.15, -0.25), 0.0],
+		[0.09, Vector3(0.3, -0.05, -0.46), Vector3(0.7, -0.2, -0.25), 0.0],
+		[0.13, Vector3(0.13, -0.14, -0.9), Vector3(-1.4, 0.05, 0.0), 0.0],
+		[0.19, Vector3(0.1, -0.2, -0.88), Vector3(-1.5, 0.08, 0.0), 0.0],
+		[0.36, Vector3(0.24, -0.36, -0.68), Vector3(-1.25, 0.08, 0.0), 0.0],
+	],
+	# Hand ohne Waffe, ausgestreckt, um sie zurückzurufen.
+	"empty": [
+		[0.0, Vector3(0.24, -0.36, -0.68), Vector3(-1.25, 0.08, 0.0), 0.0],
+	],
+	# Nach dem Sprung zum Schwert: gleich mitten im Hieb.
+	"special_slash": [
+		[0.0, Vector3(0.34, -0.2, -0.56), Vector3(-1.1, -1.3, 0.0), 0.0],
+		[0.04, Vector3(0.06, -0.18, -0.78), Vector3(-1.18, -0.25, 0.0), 0.0],
+		[0.08, Vector3(-0.16, -0.18, -0.72), Vector3(-1.15, 0.8, 0.0), 0.0],
+		[0.14, Vector3(-0.3, -0.2, -0.58), Vector3(-1.1, 1.4, 0.0), 0.0],
+		[0.23, Vector3(-0.33, -0.26, -0.54), Vector3(-1.15, 1.55, 0.0), 0.1],
+		[0.32, Vector3(0.0, -0.78, -0.52), Vector3(-1.0, 0.8, 0.1), 0.0],
+		[0.42] + SWORD_REST,
+	],
+	# Klingenregen: die Klinge in den Himmel, dann zeigt sie, wo es einschlägt.
+	"special_rain": [
+		[0.0] + SWORD_REST,
+		[0.1, Vector3(0.1, -0.12, -0.6), Vector3(0.12, 0.1, -0.05), 0.0],
+		[0.2, Vector3(0.07, -0.03, -0.6), Vector3(0.18, 0.03, 0.0), 0.0],
+		[0.26, Vector3(0.06, -0.2, -0.82), Vector3(-1.3, 0.05, 0.0), 0.0],
+		[0.38, Vector3(0.06, -0.22, -0.8), Vector3(-1.36, 0.06, 0.0), 0.0],
+		[0.5] + SWORD_REST,
+	],
+	# Klingenkranz: Klinge senkrecht vor das Gesicht, dann nach außen aufgezogen.
+	"special_halo": [
+		[0.0] + SWORD_REST,
+		[0.1, Vector3(0.02, -0.25, -0.56), Vector3(0.0, 0.0, 0.0), 0.0],
+		[0.16, Vector3(0.02, -0.21, -0.6), Vector3(0.05, 0.0, 0.0), HALF],
+		[0.27, Vector3(0.28, -0.24, -0.64), Vector3(-0.6, -0.65, -0.35), HALF],
+		[0.42] + SWORD_REST,
 	],
 	# Parade geklappt: Die Wucht drückt die Klinge kurz zurück, dann steht sie rechts bereit zum Konter.
 	"parry_hit": [
@@ -193,7 +249,19 @@ const HAMMER := {
 		[0.43, Vector3(-0.1, -0.8, -0.52), Vector3(-1.1, 0.9, 0.1), 0.3],
 		[0.5] + HAMMER_REST,
 	],
-	# Himmelsfall: Hammer in den Himmel recken und halten …
+	# Hammerwurf: weit hinter die Schulter, dann schleudern (losgelassen bei 40 %).
+	"hammer_throw": [
+		[0.0] + HAMMER_REST,
+		[0.08, Vector3(0.33, -0.22, -0.5), Vector3(0.5, -0.25, -0.5), 0.0],
+		[0.125, Vector3(0.34, -0.15, -0.46), Vector3(0.65, -0.3, -0.5), 0.0],
+		[0.17, Vector3(0.14, -0.16, -0.86), Vector3(-1.4, 0.1, 0.0), 0.0],
+		[0.24, Vector3(0.1, -0.24, -0.86), Vector3(-1.55, 0.14, 0.0), 0.0],
+		[0.42, Vector3(0.25, -0.4, -0.68), Vector3(-1.25, 0.05, -0.1), 0.0],
+	],
+	"hammer_empty": [
+		[0.0, Vector3(0.25, -0.4, -0.68), Vector3(-1.25, 0.05, -0.1), 0.0],
+	],
+	# Blitzsturm und Blitzschritt: Hammer in den Himmel recken und halten …
 	"hammer_lift": [
 		[0.0] + HAMMER_REST,
 		[0.16, Vector3(0.14, -0.5, -0.6), Vector3(-0.35, 0.1, -0.1), 0.0],
@@ -210,8 +278,10 @@ const HAMMER := {
 	],
 }
 
-## Der Schild nach einer gelungenen Parade: kurz zurückgedrückt, dann rechts bereit.
+const SHIELD_REST := [Vector3(-0.4, -0.4, -0.64), Vector3(0.12, 0.6, 0.08), 0.0]
+
 const SHIELD := {
+	# Der Schild nach einer gelungenen Parade: kurz zurückgedrückt, dann rechts bereit.
 	"shield_parry_hit": [
 		[0.0, Vector3(-0.3, -0.2, -0.6), Vector3(0.0, 0.42, 0.0), 0.0],
 		[0.05, Vector3(-0.24, -0.14, -0.42), Vector3(0.1, 0.5, 0.05), 0.0],
@@ -226,7 +296,43 @@ const SHIELD := {
 		[0.14, Vector3(0.02, -0.22, -0.95), Vector3(-0.7, 0.0, 0.15), 0.0],
 		[0.2, Vector3(-0.34, -0.24, -0.68), Vector3(-0.6, 1.0, 0.0), 0.0],
 		[0.34, Vector3(-0.42, -0.28, -0.55), Vector3(-0.3, 1.2, 0.0), 0.0],
-		[0.5, Vector3(-0.4, -0.4, -0.64), Vector3(0.12, 0.6, 0.08), 0.0],
+		[0.5] + SHIELD_REST,
+	],
+	# Geisterlegion: Schild hoch über den Kopf und mit der Kante in den Sand (Einschlag bei 36 %).
+	"shield_legion": [
+		[0.0] + SHIELD_REST,
+		[0.07, Vector3(-0.08, 0.04, -0.56), Vector3(0.45, 0.12, 0.0), 0.0],
+		[0.11, Vector3(-0.04, 0.1, -0.54), Vector3(0.6, 0.06, 0.0), 0.0],
+		[0.15, Vector3(0.0, -0.43, -0.72), Vector3(-0.4, 0.0, 0.0), 0.0],
+		[0.19, Vector3(0.0, -0.37, -0.7), Vector3(-0.32, 0.0, 0.0), 0.0],
+		[0.3, Vector3(0.0, -0.42, -0.7), Vector3(-0.36, 0.04, 0.0), 0.0],
+		[0.42] + SHIELD_REST,
+	],
+	# Phalanx: zurücknehmen und mit beiden Händen nach vorne stoßen.
+	"shield_phalanx": [
+		[0.0] + SHIELD_REST,
+		[0.09, Vector3(-0.14, -0.27, -0.42), Vector3(0.12, 0.3, 0.0), 0.0],
+		[0.16, Vector3(-0.02, -0.22, -0.92), Vector3(0.0, 0.0, 0.0), 0.0],
+		[0.21, Vector3(-0.02, -0.21, -0.86), Vector3(0.05, 0.02, 0.0), 0.0],
+		[0.36, Vector3(-0.06, -0.25, -0.82), Vector3(0.05, 0.1, 0.0), 0.0],
+		[0.5] + SHIELD_REST,
+	],
+	# Aegis: Der Schild geht über den Kopf, die Kuppel klappt auf.
+	"shield_aegis": [
+		[0.0] + SHIELD_REST,
+		[0.07, Vector3(-0.14, -0.32, -0.5), Vector3(0.3, 0.3, 0.0), 0.0],
+		[0.13, Vector3(-0.04, 0.12, -0.64), Vector3(1.05, 0.05, 0.0), 0.0],
+		[0.29, Vector3(-0.04, 0.14, -0.62), Vector3(1.12, 0.05, 0.0), 0.0],
+		[0.4] + SHIELD_REST,
+	],
+	# Schild-Surfen: Arme ausgebreitet, er hält das Gleichgewicht.
+	"shield_surf": [
+		[0.0, Vector3(0.0, -0.5, -0.6), Vector3(-1.0, 0.0, 0.0), 0.0],
+		[0.25, Vector3(0.0, -0.4, -0.66), Vector3(-1.0, 0.0, 0.12), 0.0],
+		[0.9, Vector3(0.03, -0.42, -0.66), Vector3(-1.0, 0.08, -0.14), 0.0],
+		[1.6, Vector3(-0.03, -0.4, -0.66), Vector3(-1.0, -0.06, 0.13), 0.0],
+		[2.3, Vector3(0.02, -0.42, -0.66), Vector3(-1.0, 0.07, -0.12), 0.0],
+		[3.0, Vector3(0.0, -0.4, -0.66), Vector3(-1.0, 0.0, 0.1), 0.0],
 	],
 }
 
@@ -243,6 +349,13 @@ static func install(player: AnimationPlayer) -> void:
 			if library.has_animation(animation_name):
 				library.remove_animation(animation_name)
 			library.add_animation(animation_name, _build(table[animation_name], node))
+	# Weiche Kurven statt gerader Stücke, auch für die alten Haltungen aus viewmodel.tscn (Fabi
+	# 2026-12-29: "Guck mal wirklich, dass du es noch smoother hinbekommst").
+	for animation_name in library.get_animation_list():
+		var animation := library.get_animation(animation_name)
+		for track in animation.get_track_count():
+			if animation.track_get_type(track) == Animation.TYPE_VALUE and animation.track_get_interpolation_type(track) == Animation.INTERPOLATION_LINEAR:
+				animation.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
 
 
 static func _build(keys: Array, node: String) -> Animation:

@@ -87,18 +87,18 @@ card_leap_range,Leap Range
 card_leap_range_desc,Hammer leap reaches {value} m further
 card_leap_cooldown,Leap Cooldown
 card_leap_cooldown_desc,-{percent}% hammer leap cooldown (max level: no cooldown)
-card_hammer_ult_damage,Skyfall Damage
-card_hammer_ult_damage_desc,+{percent}% Skyfall damage
-card_hammer_ult_radius,Skyfall Radius
-card_hammer_ult_radius_desc,Skyfall reaches {value} m further
+card_hammer_ult_damage,Thunderstorm Damage
+card_hammer_ult_damage_desc,+{percent}% Thunderstorm damage
+card_hammer_ult_radius,Thunderstorm Radius
+card_hammer_ult_radius_desc,Thunderstorm reaches {value} m further
 card_hammer_fissure,Earthsplitter
 card_hammer_fissure_desc,Every ground smash splits the earth in front of you (not just every third)
 card_hammer_gravity,Gravity Well
 card_hammer_gravity_desc,Your leap drags everyone within {radius} m to the spot where you land
 card_hammer_tremor,Tremor
 card_hammer_tremor_desc,The ground keeps shaking {pulses} more times where your leap lands
-card_hammer_storm,Thunderstorm
-card_hammer_storm_desc,After Skyfall {bolts} lightning bolts strike enemies ({damage} damage each)
+card_hammer_storm,Supercell
+card_hammer_storm_desc,Your Thunderstorm brings a tornado that drags everyone into the lightning
 card_shield_ricochet,Ricochet Shield
 card_shield_ricochet_desc,Shield throw bounces from enemy to enemy (up to {targets} targets)
 card_shield_bulldozer,Bulldozer
@@ -111,22 +111,22 @@ card_attack_speed,Attack Speed
 card_attack_speed_desc,+{percent}% left-click attack speed
 card_thrust_cooldown,Thrust Cooldown
 card_thrust_cooldown_desc,-{percent}% thrust cooldown (max level: no cooldown)
-card_sword_ult_damage,Bladestorm Damage
-card_sword_ult_damage_desc,+{percent}% Bladestorm damage
-card_sword_ult_duration,Bladestorm Duration
-card_sword_ult_duration_desc,Bladestorm spins {value} s longer
+card_sword_ult_damage,Thousand Cuts Damage
+card_sword_ult_damage_desc,+{percent}% Thousand Cuts damage
+card_sword_ult_duration,Thousand Cuts Duration
+card_sword_ult_duration_desc,Thousand Cuts lasts {value} s longer
 card_shield_charge_cooldown,Shield Charge Cooldown
 card_shield_charge_cooldown_desc,-{percent}% shield charge cooldown (max level: no cooldown)
-card_shield_ult_damage,Quake Damage
-card_shield_ult_damage_desc,+{percent}% Shield Quake damage
-card_shield_ult_radius,Quake Radius
-card_shield_ult_radius_desc,Shield Quake reaches {value} m further
-card_shield_aftershock,Aftershock
-card_shield_aftershock_desc,Shield Quake shakes {aftershocks} more times (every {interval} s)
+card_shield_ult_damage,Ghost Legion Damage
+card_shield_ult_damage_desc,+{percent}% Ghost Legion damage
+card_shield_ult_radius,Ghost Legion Radius
+card_shield_ult_radius_desc,Ghost Legion reaches {value} m further
+card_shield_aftershock,Endless Legion
+card_shield_aftershock_desc,{aftershocks} more ranks of ghost shields march out
 card_sword_whirl,Whirling Thrust
 card_sword_whirl_desc,At the end of the thrust you spin and hit everyone around you ({radius} m)
 card_sword_vortex,Vortex
-card_sword_vortex_desc,Bladestorm pulls enemies within {radius} m towards you
+card_sword_vortex_desc,Thousand Cuts pulls enemies within {radius} m towards you
 card_blood_frenzy,Blood Frenzy
 card_blood_frenzy_desc,Every kill during RAGE makes it last {value} s longer (max {max_extra} s)
 card_counter_art,Art of the Counter
@@ -139,9 +139,9 @@ card_sword_bloodtrail,Blood Trail
 card_sword_bloodtrail_desc,Your thrust leaves a trail that damages enemies for {duration} s ({damage} damage every {tick} s)
 card_shield_shockwave,Shockwave
 card_shield_shockwave_desc,The end of your shield charge hurls away and stuns everyone within {radius} m ({stun} s)
-ult_schwert,Bladestorm
-ult_schild,Shield Quake
-ult_hammer,Skyfall
+ult_schwert,Thousand Cuts
+ult_schild,Ghost Legion
+ult_hammer,Thunderstorm
 ult_ready,{key}  {name}
 ult_cooldown,{name} {seconds}s
 status_stunned,Stunned {seconds}s
@@ -161,22 +161,22 @@ weapon_select_shared,EVERY WEAPON ALSO HAS
 kit_ultimate,ULTIMATE
 kit_schwert_lmb,Cleave
 kit_schwert_lmb_text,Wide swings through the crowd. Every third one sends out a blade of wind.
-kit_schwert_rmb,Thrust Dash
-kit_schwert_rmb_text,Dash right through the crowd. Dodges everything.
-kit_schwert_ult,Bladestorm
-kit_schwert_ult_text,"Spin like a madman, then a shockwave."
+kit_schwert_rmb,Flash Dash
+kit_schwert_rmb_text,Dash through the crowd. A blink later your cuts open up. Dodges everything.
+kit_schwert_ult,Thousand Cuts
+kit_schwert_ult_text,"Cuts everywhere at once. One last flick, and they all fall."
 kit_schild_lmb,Shield Throw
 kit_schild_lmb_text,"Flies out and comes back, hits both ways. Every third throw bursts."
 kit_schild_rmb,Shield Charge
 kit_schild_rmb_text,Run them over and stun them all. Dodges everything.
-kit_schild_ult,Shield Quake
-kit_schild_ult_text,"Stun all around you, then a storm of shields."
+kit_schild_ult,Ghost Legion
+kit_schild_ult_text,Giant ghost shields march out from you and sweep the arena clean.
 kit_hammer_lmb,Ground Smash
 kit_hammer_lmb_text,Crush the ground in front of you. Every third one splits the earth.
 kit_hammer_rmb,Sky Leap
-kit_hammer_rmb_text,"Leap high, pick your landing spot in the air, crash down."
-kit_hammer_ult,Skyfall
-kit_hammer_ult_text,"Lift them all into the sky, then slam them down."
+kit_hammer_rmb_text,"Leap high, pick your landing spot in the air, strike down with lightning."
+kit_hammer_ult,Thunderstorm
+kit_hammer_ult_text,"Lightning strikes all around you, stuns and burns the whole crowd."
 kit_all_parry,Parry
 kit_all_parry_text,When they flash gold. Your counter hits the whole row.
 kit_all_tornado,Tornado
@@ -277,6 +277,8 @@ callout_counter_kills,COUNTER  x{kills}
 callout_reflect,RETURN TO SENDER
 hint_rmb_hammer,"Leap up. Aim in the air, click to crash down. Also a dodge."
 hint_rmb_schild,Shield charge. Also a dodge.
+hint_special_key,R
+hint_special,Your special attack. Use it often!
 hint_ult_key,Q
 hint_ult,Unleash your ultimate on the crowd.
 hint_favor_key,
@@ -308,7 +310,7 @@ rank_stun,{value} s stun
 rank_kills,{value} kill needed
 rank_targets,{value} targets
 rank_pulses,{value} pulse
-rank_aftershocks,{value} aftershock
+rank_aftershocks,{value} rank of shields
 rank_bolts,{value} bolts
 rank_pull_speed,{value} m/s pull
 rank_max_per_second,{value} HP per second at most
@@ -353,6 +355,7 @@ hint_champion,"A Champion! Your hits do not stop his axe. Parry him: that cracks
 hint_giant_key,
 hint_giant,"Break his golden stance bar: parry his gold attacks, throw rocks back. Then execute him."
 endless_label,Endless {time}   {alive} alive   +{rate}/s
+callout_defied,DEATH DEFIED!
 callout_stunned,STUNNED!
 callout_stunned_rage,[{key}] BREAK FREE
 endless_banner,SURGE {surge}
@@ -365,3 +368,66 @@ event_blood,BLOOD MOON
 event_giant,THE GIANT RETURNS
 end_surge,Surge reached
 end_peak,Most enemies at once
+card_sword_phantoms,Phantom Blades
+card_sword_phantoms_desc,Every third swing summons {count} phantom blades. They hunt enemies on their own ({damage} damage each).
+card_shield_retaliation,Retaliation
+card_shield_retaliation_desc,Every parry hurls {count} ghost shields at the nearest enemies ({damage} damage each)
+card_hammer_chain,Chain Lightning
+card_hammer_chain_desc,Lightning jumps from every ground smash to {jumps} more enemies ({damage} damage each)
+card_hammer_thunderfall,Thunderfall
+card_hammer_thunderfall_desc,Your landing calls a ring of {bolts} lightning bolts ({damage} damage each)
+card_souls,Vengeful Souls
+card_souls_desc,+{percent}% chance that a killed enemy leaves a soul. It chases the next enemy ({damage} damage).
+card_knives,Fan of Knives
+card_knives_desc,Every right-click throws {count} knives in all directions ({damage} damage each)
+card_undying,Defy Death
+card_undying_desc,The killing blow does not kill you. You rise with {heal_percent}% HP and blast everyone away. Works every {cooldown} s.
+card_hammer_throw,Hammer Throw
+card_hammer_throw_desc,"Throw your hammer. It crushes everyone on its way, calls lightning where it lands and flies back into your hand."
+card_thunder_step,Thunder Step
+card_thunder_step_desc,Become lightning. You strike down where you aim and hit everyone on the way.
+card_storm_rod,Lightning Rod
+card_storm_rod_desc,Ram a rod into the sand. For {time} s lightning strikes everyone near it.
+card_sword_throw,Phantom Strike
+card_sword_throw_desc,Throw your sword through the crowd. Press R again: you blink to it and cut down everyone around it.
+card_blade_rain,Rain of Blades
+card_blade_rain_desc,A storm of blades falls from the sky where you aim ({radius} m)
+card_blade_halo,Halo of Blades
+card_blade_halo_desc,{blades} blades circle you for {time} s and cut everyone close. Then they shoot out in all directions.
+card_phalanx,Phalanx
+card_phalanx_desc,"A wall of giant ghost shields marches forward, sweeps up the crowd and crushes it."
+card_shield_surf,Shield Surf
+card_shield_surf_desc,Jump on your shield and ride it through the crowd for {time} s. Steer with the mouse.
+card_aegis,Aegis
+card_aegis_desc,A dome of light. For {time} s nothing touches you. Everyone who runs into it makes the final blast stronger.
+card_fusion_moonstorm,Moonstorm
+card_fusion_moonstorm_desc,Crescent Moon + Echo Blade: your blades of light fly in all directions.
+card_fusion_sunshatter,Sunshatter
+card_fusion_sunshatter_desc,Twin Shields + Shatterpoint: the ghost shields burst as well.
+card_fusion_worldbreaker,Worldbreaker
+card_fusion_worldbreaker_desc,Earthsplitter + Chain Lightning: three cracks at once and lightning strikes into each of them.
+card_fusion_plague,Plague of Souls
+card_fusion_plague_desc,Volatile Corpses + Vengeful Souls: every explosion sets {souls} souls free.
+card_fusion_tempest,Tempest
+card_fusion_tempest_desc,Wrath of Jupiter + Easy Prey: lightning strikes into your tornado the whole time.
+level_up_category_signatur,SPECIAL ATTACK  [R]
+level_up_category_fusion,FUSION
+level_up_signature_title,CHOOSE YOUR SPECIAL ATTACK
+level_up_signature,You use it with {key}
+level_up_signature_swap,Replaces {name}
+rank_burst_damage,{value} burst damage
+rank_burst_radius,{value} m burst radius
+rank_cooldown,{value} s cooldown
+rank_time,{value} s longer
+rank_reach,{value} m reach
+rank_slash_damage,{value} blink slash damage
+rank_shot_damage,{value} damage of the final shots
+rank_half_width,{value} m wider on both sides
+rank_per_hit,{value} blast damage per enemy
+rank_nova_damage,{value} blast damage
+rank_count,{value} more
+rank_jumps,{value} jumps
+rank_heal,{value}% HP
+kit_special,Special
+kit_special_choose,"SPECIAL: choose one in your first fight"
+special_again,Blink to your sword

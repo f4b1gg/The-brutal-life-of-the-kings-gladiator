@@ -17,6 +17,9 @@ var goal := 0.0
 ## Blutmond (Stufe im Endlos-Modus): 0 = aus, 1 = alles rot. blood_goal wird langsam erreicht.
 var blood := 0.0
 var blood_goal := 0.0
+## Gewitter (Blitzsturm des Hammers): 0 = aus, 1 = der Himmel ist dunkel, damit die Blitze knallen.
+var gloom := 0.0
+var gloom_goal := 0.0
 
 var _sun: DirectionalLight3D
 var _environment: Environment
@@ -38,6 +41,8 @@ func jump_to(value: float) -> void:
 	goal = value
 	blood = 0.0
 	blood_goal = 0.0
+	gloom = 0.0
+	gloom_goal = 0.0
 	_apply()
 
 
@@ -47,9 +52,10 @@ func move_to(value: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _sun == null or (is_equal_approx(time, goal) and is_equal_approx(blood, blood_goal)):
+	if _sun == null or (is_equal_approx(time, goal) and is_equal_approx(blood, blood_goal) and is_equal_approx(gloom, gloom_goal)):
 		return
 	blood = move_toward(blood, blood_goal, delta * 0.6)
+	gloom = move_toward(gloom, gloom_goal, delta * (2.4 if gloom_goal > gloom else 1.1))
 	time = move_toward(time, goal, delta * 0.02)
 	_apply()
 
@@ -76,4 +82,11 @@ func _apply() -> void:
 		_sky.sky_horizon_color = _sky.sky_horizon_color.lerp(Color("#8c1a14"), blood * 0.85)
 		_sky.ground_horizon_color = _sky.sky_horizon_color
 		_environment.fog_light_color = _environment.fog_light_color.lerp(Color("#5c1410"), blood * 0.8)
-	_colosseum.set_torches(lerpf(a["torch"], b["torch"], w))
+	if gloom > 0.0:
+		_sun.light_energy *= 1.0 - 0.68 * gloom
+		_environment.ambient_light_energy *= 1.0 - 0.36 * gloom
+		_sky.sky_top_color = _sky.sky_top_color.lerp(Color("#15132a"), gloom * 0.9)
+		_sky.sky_horizon_color = _sky.sky_horizon_color.lerp(Color("#3d3854"), gloom * 0.85)
+		_sky.ground_horizon_color = _sky.sky_horizon_color
+		_environment.fog_light_color = _environment.fog_light_color.lerp(Color("#322e48"), gloom * 0.8)
+	_colosseum.set_torches(maxf(lerpf(a["torch"], b["torch"], w), gloom * 0.6))

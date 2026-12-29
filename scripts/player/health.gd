@@ -9,6 +9,9 @@ signal died
 
 ## Für Tests: Der Spieler nimmt keinen Schaden.
 var invulnerable := false
+## Letzte Rettung (Karte Defy Death): fragt vor dem tödlichen Treffer, true = er überlebt und current ist
+## schon neu gesetzt.
+var save_me := Callable()
 var maximum: float
 var current: float
 
@@ -20,6 +23,9 @@ func _ready() -> void:
 
 func take_damage(amount: float, _source_type: int = -1) -> void:
 	if invulnerable or current <= 0.0:
+		return
+	if current - amount <= 0.0 and save_me.is_valid() and save_me.call():
+		changed.emit(current, maximum)
 		return
 	current = maxf(0.0, current - amount)
 	changed.emit(current, maximum)

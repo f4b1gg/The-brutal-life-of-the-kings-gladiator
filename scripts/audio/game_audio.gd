@@ -69,9 +69,21 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 	player.sword.acted.connect(_on_acted)
 	player.sword.lightning.connect(func(pos: Vector3) -> void:
 		var now := Time.get_ticks_msec()
-		if now - _last_thunder > 120: # beim Himmelsfall kommen sieben auf einmal, ein Donner reicht
+		if now - _last_thunder > 230: # im Blitzsturm kommen 14 pro Sekunde, dazwischen knistert es nur
 			_last_thunder = now
-			Sfx.play_at("thunder", pos + Vector3.UP, 0.0, randf_range(0.95, 1.15)))
+			Sfx.play_at("thunder", pos + Vector3.UP, 0.0, randf_range(0.95, 1.15))
+		else:
+			Sfx.play_at("zap", pos + Vector3.UP, 2.0))
+	player.sword.arced.connect(func(_from: Vector3, to: Vector3) -> void: Sfx.play_at("zap", to))
+	player.sword.ghosts.struck.connect(func(kind: int, pos: Vector3) -> void:
+		if kind == Ghosts.Kind.SHIELD:
+			Sfx.play_at("block", pos, 1.0, 0.9)
+		else:
+			Sfx.play_at("cut" if kind == Ghosts.Kind.BLADE else "soul", pos, 2.0))
+	player.kill_powers.defied.connect(func() -> void:
+		Sfx.play("dome", 6.0, 0.7)
+		Sfx.play("roar", 0.0, 1.1)
+		_cheer(0.8))
 	player.sword.burst.connect(func(pos: Vector3, _radius: float, _color: Color) -> void: Sfx.play_at("smash", pos + Vector3.UP, 0.0, 1.25))
 	player.kill_powers.exploded.connect(func(pos: Vector3, _radius: float) -> void: Sfx.play_at("smash", pos + Vector3.UP, -3.0, randf_range(1.35, 1.6)))
 	player.sword.tremor.connect(func(pos: Vector3, _radius: float) -> void: Sfx.play_at("smash", pos, 0.0, 0.7))
@@ -271,11 +283,70 @@ func _on_acted(kind: String) -> void:
 		"crash":
 			Sfx.play("slam", 1.0, 0.95)
 			Sfx.play("smash", 1.0, 0.7)
-		"lift":
+		"storm_call":
 			Sfx.play("lift")
-		"skyfall":
+			Sfx.play("thunder", 2.0, 0.9)
+		"storm_start":
+			Sfx.play("storm")
+		"storm_end":
 			Sfx.play("slam", 4.0, 0.75)
+			Sfx.play("thunder", 5.0, 0.8)
+		"thunder_land", "hammer_burst":
+			Sfx.play("slam", 0.0, 1.0)
 			Sfx.play("thunder", 2.0)
+		"special_hammer_throw", "special_sword_throw":
+			Sfx.play("throw", 4.0, 0.8)
+			Sfx.play("swing_heavy", 0.0, 0.85)
+		"special_storm_rod":
+			Sfx.play("throw", 2.0, 0.7)
+			Sfx.play("storm", -5.0, 1.15)
+		"special_blade_rain", "special_blade_halo":
+			Sfx.play("hush", 0.0, 1.2)
+			Sfx.play("cut", 4.0, 0.7)
+		"special_phalanx", "legion":
+			Sfx.play("legion", 0.0, 1.0 if kind == "legion" else 0.85)
+		"special_shield_surf":
+			Sfx.play("dash", 0.0, 0.8)
+			Sfx.play("surf")
+		"special_aegis":
+			Sfx.play("dome")
+		"blink":
+			Sfx.play("blink")
+		"sword_stuck":
+			Sfx.play("block", 0.0, 0.7)
+		"weapon_caught":
+			Sfx.play("catch", 2.0, 0.85)
+		"phantom_strike":
+			Sfx.play("cuts_open", -4.0, 1.25)
+		"halo_burst":
+			Sfx.play("cuts_open", -6.0, 1.4)
+		"rain_hit":
+			Sfx.play("cut", 0.0, randf_range(0.7, 0.9))
+			Sfx.play("arrow_hit", -3.0, 0.8)
+		"flurry":
+			Sfx.play("swing", 0.0, randf_range(1.25, 1.5))
+			Sfx.play("cut", 2.0)
+		"late_cut":
+			Sfx.play("cut", 4.0, 0.9)
+			Sfx.play("cut", 1.0, 1.2)
+		"hush":
+			Sfx.play("hush")
+		"cuts_open":
+			Sfx.play("cuts_open", 2.0)
+			_cheer(0.4)
+		"wall_break", "surf_end":
+			Sfx.play("smash", 1.0, 1.1)
+			Sfx.play("block", 2.0, 0.7)
+		"surf_hit", "dome_hit":
+			Sfx.play("block", -2.0, 0.8)
+		"nova":
+			Sfx.play("counter", 1.0, 0.8)
+			Sfx.play("dome", 2.0, 1.3)
+		"knives":
+			Sfx.play("throw", 0.0, 1.4)
+			Sfx.play("cut", 0.0, 1.3)
+		"phantoms":
+			Sfx.play("cut", -2.0, 0.75)
 		"throw":
 			Sfx.play("throw")
 		"crescent":
@@ -295,8 +366,6 @@ func _on_acted(kind: String) -> void:
 			pass # Ton kommt vom Riesen (boss_event)
 		"dash":
 			Sfx.play("dash")
-		"whirl":
-			Sfx.play("swing_heavy", -2.0, randf_range(1.15, 1.35))
 		"land", "slam":
 			Sfx.play("slam", 0.0 if kind == "slam" else -4.0)
 		"ult":

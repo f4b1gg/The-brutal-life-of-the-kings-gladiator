@@ -1,7 +1,7 @@
 class_name Upgrades
 extends Node
 ## Karten aus dem Level-up (M5, KONZEPT §3 "Level-up"). Die Karten stehen in data/upgrades.csv:
-##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage), waffe_tag (alle/schwert/schild/hammer),
+##   id, name (Text-Id in texts.csv), kategorie (werte/waffe/verhalten/rage/signatur/fusion), waffe_tag (alle/schwert/schild/hammer),
 ##   wert_pro_stufe, max_stufe, gewicht (wie oft sie im Vergleich angeboten wird).
 ## Jede Karte hat eine Stufe (0 = nicht gewählt). bonus("id") = Stufe × wert_pro_stufe.
 ## Die Systeme fragen ihren Bonus selbst ab (Laufen, Angriffstempo, Abklingzeiten, Schaden pro
@@ -17,16 +17,25 @@ extends Node
 ## Man hat nur level_up.skill_slots Plätze dafür (Fabi 2026-12-28, dritter Playtest: "Vielleicht sollten
 ## wir die Menge an Special-Fähigkeiten eingrenzen", vorher war Lila immer die beste Wahl). Sind alle
 ## Plätze voll, kann eine neue Fähigkeit eine alte ersetzen (swap) und übernimmt deren Stufe.
+## Seit dem vierten Playtest (Fabi 2026-12-29: "an sich sind die Stats scheißegal") stehen nur noch
+## Fähigkeiten zur Wahl:
+##   signatur  besonderer Angriff auf Taste R (Signature), genau einer. Der erste Level-up fragt danach.
+##   verhalten lila Fähigkeiten auf den Plätzen
+##   fusion    goldene Karte, sobald man beide Fähigkeiten aus transforms.<id>.needs hat (kein Platz nötig)
+## Die alten Werte-Karten (werte, waffe, rage) wachsen von selbst mit jedem Level mit (grow(),
+## level_up.growth in balance.json).
 
 const PATH := "res://data/upgrades.csv"
 const COLUMNS: Array[String] = ["id", "name", "kategorie", "waffe_tag", "wert_pro_stufe", "max_stufe", "gewicht"]
-## Kategorie für die Pflicht-Karte "Werte" und für "Waffe oder Verhalten" (KONZEPT: mindestens je eine).
-const STAT := "werte"
 ## Fähigkeiten: belegen einen Platz im HUD.
 const SKILL := "verhalten"
+## Besonderer Angriff auf Taste R: genau einer.
+const SIGNATURE := "signatur"
+## Belohnung für zwei passende Fähigkeiten.
+const FUSION := "fusion"
 
 ## Diese Zahlen zeigt die Karte in Prozent.
-const PERCENT_KEYS: Array[String] = ["boost", "damage_factor"]
+const PERCENT_KEYS: Array[String] = ["boost", "damage_factor", "heal"]
 
 ## Eine Karte wurde gewählt (neue Stufe).
 signal picked(id: String, level: int)
@@ -36,6 +45,8 @@ var rng := RandomNumberGenerator.new()
 
 ## Waffe des Runs (waffe_tag): Karten anderer Waffen kommen nicht in die Auswahl.
 var weapon := "schwert"
+## So viele Level sind die Werte schon mitgewachsen.
+var growth := 0
 
 var _cards: Array[Dictionary] = []
 var _by_id := {}
@@ -54,6 +65,39 @@ func setup(health: Health) -> void:
 ## Neuer Run: alle Karten zurück auf Stufe 0.
 func reset() -> void:
 	_levels.clear()
+	growth = 0
+
+
+## Ein Level mehr: Leben, Schaden, Tempo und Abklingzeiten werden von selbst ein bisschen besser.
+func grow(levels := 1) -> void:
+	var before := bonus("max_hp")
+	growth += levels
+	if _health != null:
+		_health.raise_maximum(bonus("max_hp") - before)
+
+
+## Der besondere Angriff auf Taste R ("" = noch keiner).
+func get_signature() -> String:
+	for id: String in _levels:
+		if _by_id[id]["category"] == SIGNATURE:
+			return id
+	return ""
+
+
+func get_fusions() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for id: String in _levels:
+		if _by_id[id]["category"] == FUSION:
+			ids.append(id)
+	return ids
+
+
+## Hat man alles, was diese Fusion braucht?
+func can_fuse(id: String) -> bool:
+	for needed: String in Balance.get_array("transforms.%s.needs" % id):
+		if not has(needed):
+			return false
+	return true
 
 
 ## Passt die Karte zur Waffe des Runs?
@@ -110,6 +154,9 @@ func swap(old: String, new_id: String) -> void:
 		else:
 			next[id] = _levels[id]
 	_levels = next
+	for id in get_fusions(): # fehlt jetzt eine Hälfte, zerfällt die Fusion
+		if not can_fuse(id):
+			_levels.erase(id)
 	picked.emit(new_id, level)
 
 
@@ -119,9 +166,9 @@ func transform(path: String) -> float:
 	var id := path.get_slice(".", 0)
 	var level := level_of(id)
 	if level > 1:
-		var grow := "transforms.%s.rank.%s" % [id, path.get_slice(".", 1)]
-		if Balance.has_value(grow):
-			value += Balance.get_float(grow) * (level - 1)
+		var step := "transforms.%s.rank.%s" % [id, path.get_slice(".", 1)]
+		if Balance.has_value(step):
+			value += Balance.get_float(step) * (level - 1)
 	return value
 
 
@@ -138,11 +185,15 @@ func is_maxed(id: String) -> bool:
 	return _by_id.has(id) and level_of(id) >= int(_by_id[id]["max_level"])
 
 
-## Gesamter Bonus einer Karte (Stufe × Wert pro Stufe), 0 wenn nicht gewählt.
+## Gesamter Bonus einer Karte (Stufe × Wert pro Stufe), 0 wenn nicht gewählt. Werte-Karten zählen dazu,
+## wie weit sie mitgewachsen sind.
 func bonus(id: String) -> float:
 	if not _by_id.has(id):
 		return 0.0
-	return level_of(id) * float(_by_id[id]["per_level"])
+	var level := float(level_of(id))
+	if growth > 0 and Balance.has_value("level_up.growth." + id):
+		level = minf(_by_id[id]["max_level"], level + growth * Balance.get_float("level_up.growth." + id))
+	return level * float(_by_id[id]["per_level"])
 
 
 ## Titel, Wirkung und Stufe einer Karte als Text (für die Kartenwahl).
@@ -158,10 +209,10 @@ func get_description(id: String) -> String:
 
 
 func _rank_text(id: String) -> String:
-	var grow: Dictionary = Balance.get_value("transforms.%s.rank" % id)
+	var steps: Dictionary = Balance.get_value("transforms.%s.rank" % id)
 	var lines := PackedStringArray()
-	for key: String in grow:
-		var step := float(grow[key])
+	for key: String in steps:
+		var step := float(steps[key])
 		lines.append(Texts.t("rank_" + key).format({"value": ("+" if step > 0.0 else "-") + _format(absf(step) * (100.0 if key in PERCENT_KEYS else 1.0))}))
 	return "\n".join(lines)
 
@@ -173,7 +224,7 @@ func get_full_description(id: String) -> String:
 	if Balance.has_value("transforms." + id):
 		var extra: Dictionary = Balance.get_value("transforms." + id)
 		for key: String in extra:
-			if key != "rank":
+			if key != "rank" and key != "needs":
 				values[key] = _format(float(extra[key]))
 				values[key + "_percent"] = _format(float(extra[key]) * 100.0)
 	return Texts.t(_by_id[id]["name"] + "_desc").format(values)
@@ -189,45 +240,71 @@ func get_picked() -> Dictionary:
 	return _levels.duplicate()
 
 
-## Zieht "count" verschiedene Karten, die noch nicht ausgeschöpft sind:
-## mindestens eine Werte-Karte und eine andere (Waffe oder Verhalten), der Rest nach Gewicht.
-## Gibt es von einer Sorte keine mehr, füllen die anderen auf.
+## Zieht "count" verschiedene Karten. Wer noch keinen besonderen Angriff hat, wählt zuerst den (alle
+## Karten sind dann signatur). Danach: eine mögliche Fusion kommt sicher, dazu mindestens eine neue
+## Fähigkeit und ab zwei eigenen mindestens eine zum Ausbauen, der Rest nach Gewicht.
 func roll_choices(count: int) -> PackedStringArray:
-	var stats: Array[Dictionary] = []
-	var others: Array[Dictionary] = []
+	var special: Array[Dictionary] = []
+	var fusions: Array[Dictionary] = []
+	var fresh: Array[Dictionary] = []
+	var known: Array[Dictionary] = []
 	for source in _cards:
-		if is_maxed(source["id"]) or not fits_weapon(source["id"]):
+		var id: String = source["id"]
+		if is_maxed(id) or not fits_weapon(id):
 			continue
-		var card := source
-		if needs_swap(card["id"]): # Plätze voll: neue Fähigkeiten kommen noch, aber seltener
-			card = source.duplicate()
-			card["weight"] = float(source["weight"]) * Balance.get_float("level_up.swap_weight")
-		if card["category"] == STAT:
-			stats.append(card)
-		else:
-			others.append(card)
+		var card := source.duplicate()
+		match card["category"]:
+			SIGNATURE:
+				if get_signature().is_empty():
+					special.append(card)
+				elif has(id):
+					known.append(card)
+				else: # ein anderer Angriff auf R ersetzt den alten
+					card["weight"] = float(card["weight"]) * Balance.get_float("level_up.swap_weight") * 0.5
+					fresh.append(card)
+			FUSION:
+				if can_fuse(id):
+					fusions.append(card)
+			SKILL:
+				if has(id):
+					known.append(card)
+				else:
+					if needs_swap(id): # Plätze voll: neue Fähigkeiten kommen noch, aber seltener
+						card["weight"] = float(card["weight"]) * Balance.get_float("level_up.swap_weight")
+					fresh.append(card)
 	var choices: Array[String] = []
-	if count >= 2:
-		_take_weighted(stats, choices)
-		_take_weighted(others, choices)
-	var rest: Array[Dictionary] = []
-	rest.append_array(stats)
-	rest.append_array(others)
-	while choices.size() < count and _take_weighted(rest, choices):
-		pass
-	# Mischen, damit die Pflicht-Karten nicht immer links liegen.
+	if not special.is_empty():
+		while choices.size() < count and _take_weighted(special, choices):
+			pass
+	else:
+		for card in known:
+			card["weight"] = float(card["weight"]) * Balance.get_float("level_up.known_weight")
+		_take_weighted(fusions, choices)
+		_take_weighted(fresh, choices)
+		if known.size() >= 2 and choices.size() < count:
+			_take_weighted(known, choices)
+		var rest: Array[Dictionary] = []
+		rest.append_array(fresh)
+		rest.append_array(known)
+		while choices.size() < count and _take_weighted(rest, choices):
+			pass
+	# Mischen, damit die sicheren Karten nicht immer links liegen.
 	for i in range(choices.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
-		var swap := choices[i]
+		var other := choices[i]
 		choices[i] = choices[j]
-		choices[j] = swap
+		choices[j] = other
 	return PackedStringArray(choices)
 
 
-## Wählt eine Karte: Stufe +1, Max-HP wirkt sofort.
+## Wählt eine Karte: Stufe +1. Ein anderer besonderer Angriff ersetzt den alten und übernimmt die Stufe.
 func pick(id: String) -> void:
 	if not _by_id.has(id) or is_maxed(id):
 		push_error("Karte kann nicht gewählt werden: " + id)
+		return
+	var old := get_signature()
+	if _by_id[id]["category"] == SIGNATURE and not old.is_empty() and old != id:
+		swap(old, id)
 		return
 	_levels[id] = level_of(id) + 1
 	var per := float(_by_id[id]["per_level"])

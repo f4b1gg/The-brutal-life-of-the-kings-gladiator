@@ -1,17 +1,18 @@
 class_name AbilityBar
 extends Control
 ## Fähigkeiten-Leiste unten in der Mitte (Fabi 2026-12-28: In zwei ganzen Runs wurde die Ulti kein
-## einziges Mal benutzt, also sah man sie nicht). Vier Felder: Rechtsklick, Tornado (F), Ulti (Q), Rage (E).
+## einziges Mal benutzt, also sah man sie nicht). Fünf Felder: Rechtsklick, besonderer Angriff (R, leer bis
+## zur ersten Kartenwahl), Tornado (F), Ulti (Q), Rage (E).
 ## Jedes Feld zeigt Bild, Taste und beim Abklingen die Sekunden, der Schatten läuft wie eine Uhr ab. Wird
 ## etwas bereit, blitzt das Feld und es klingt kurz.
 ## Dazu ein großer Hinweis unter dem Fadenkreuz, wenn eine starke Fähigkeit schon eine Weile bereit ist
 ## und genug Gegner da sind ("[Q] BLADESTORM").
 
-const SLOTS: Array[String] = ["rmb", "tornado", "ult", "rage"]
+const SLOTS: Array[String] = ["rmb", "special", "tornado", "ult", "rage"]
 const SIZE := 62.0
 const GAP := 12.0
 const BOTTOM := 40.0
-const COLORS := {"rmb": Color("#e9dcc0"), "tornado": Color("#9fe0d0"), "ult": Color("#ffc84a"), "rage": Color("#ff5a3c")}
+const COLORS := {"rmb": Color("#e9dcc0"), "special": Color("#59d8e6"), "tornado": Color("#9fe0d0"), "ult": Color("#ffc84a"), "rage": Color("#ff5a3c")}
 
 var _player: Player
 var _enemies: EnemyManager
@@ -46,7 +47,7 @@ func get_slot(slot: String) -> Dictionary:
 	return {"ready": _is_ready(slot), "seconds": _seconds(slot), "key": key_of(slot), "active": _is_active(slot)}
 
 
-## Für Tests: der große Hinweis ("" = keiner, sonst "ult" oder "tornado").
+## Für Tests: der große Hinweis ("" = keiner, sonst "ult", "special", "again" oder "tornado").
 func get_prompt() -> String:
 	return _prompt
 
@@ -57,6 +58,8 @@ static func key_of(slot: String) -> String:
 			return Tornado.key_name()
 		"ult":
 			return Sword.ult_key_name()
+		"special", "again":
+			return Sword.key_name_of("special")
 		"rage":
 			return Rage.key_name()
 	return "RMB"
@@ -71,7 +74,7 @@ func _process(delta: float) -> void:
 		if ready and not _was_ready[slot]:
 			_flash[slot] = 1.0
 			if slot != "rmb":
-				Sfx.play("ready", 0.0, {"tornado": 1.0, "ult": 1.2, "rage": 0.8}[slot])
+				Sfx.play("ready", 0.0, {"special": 1.1, "tornado": 1.0, "ult": 1.2, "rage": 0.8}[slot])
 		_was_ready[slot] = ready
 		_flash[slot] = maxf(0.0, _flash[slot] - delta * 2.2)
 		_idle[slot] = _idle[slot] + delta if ready else 0.0
@@ -84,9 +87,14 @@ func _process(delta: float) -> void:
 func _pick_prompt() -> String:
 	if not _player.health.is_alive() or _enemies.get_boss_index() >= 0 or _player.is_flying() or _player.sword.get_state() == Sword.State.ULTING:
 		return ""
+	var special := _player.sword.special
+	if special.current() == "sword_throw" and special.thrown == Signature.Thrown.STAY:
+		return "again" # das Schwert steckt: noch einmal R bringt ihn hin
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	if _idle["ult"] > 5.0 and _near(here, 8.0) >= 8:
 		return "ult"
+	if _idle["special"] > 4.0 and _near(here, 10.0) >= 6:
+		return "special"
 	if _idle["tornado"] > 6.0 and _near(here, 13.0) >= 10:
 		return "tornado"
 	return ""
@@ -107,11 +115,15 @@ func _is_active(slot: String) -> bool:
 		"tornado":
 			return _player.sword.tornado.active
 		"ult":
-			return _player.sword.get_state() == Sword.State.ULTING
+			return _player.sword.is_ult_active()
+		"special":
+			return _player.sword.special.is_active()
 	return false
 
 
 func _is_ready(slot: String) -> bool:
+	if slot == "special" and _player.sword.special.current().is_empty():
+		return false
 	return _player.rage.can_activate() if slot == "rage" else _player.cooldowns.is_ready(slot)
 
 
@@ -153,7 +165,15 @@ func _draw_slot(slot: String, rect: Rect2) -> void:
 		rect = rect.grow(7.0 * flash)
 	draw_rect(rect.grow(3.0), Color(0.04, 0.025, 0.02, 0.82))
 	draw_rect(rect, Color(0.17, 0.11, 0.08, 0.92) if not active else color.darkened(0.55))
-	SkillIcons.draw_ability(self, slot, _player.sword.weapon, rect.get_center(), rect.size.x * 0.5, color if ready or active else color.darkened(0.45).lerp(Color.GRAY, 0.3))
+	var shade := color if ready or active else color.darkened(0.45).lerp(Color.GRAY, 0.3)
+	if slot == "special":
+		var chosen := _player.sword.special.current()
+		if chosen.is_empty(): # noch nicht gewählt: kommt mit dem ersten Level-up
+			_text(ThemeDB.fallback_font, rect.get_center() + Vector2(0.0, 11.0), "?", 32, Color(shade, 0.7))
+		else:
+			SkillIcons.draw_skill(self, chosen, rect.get_center(), rect.size.x * 0.42, shade)
+	else:
+		SkillIcons.draw_ability(self, slot, _player.sword.weapon, rect.get_center(), rect.size.x * 0.5, shade)
 	var missing := _missing(slot)
 	if missing > 0.0 and not active:
 		_draw_clock(rect, missing)
@@ -195,8 +215,15 @@ func _draw_clock(rect: Rect2, missing: float) -> void:
 
 func _draw_prompt() -> void:
 	var slot := _prompt if not _prompt.is_empty() else "ult"
-	var label := _player.sword.ult_name() if slot == "ult" else Texts.t("tornado_name")
+	var label := Texts.t("tornado_name")
+	match slot:
+		"ult":
+			label = _player.sword.ult_name()
+		"special":
+			label = _player.upgrades.get_title(_player.sword.special.current())
+		"again":
+			label = Texts.t("special_again")
 	var text := "[%s]  %s" % [key_of(slot), label.to_upper()]
-	var color: Color = COLORS[slot]
+	var color: Color = COLORS["special" if slot == "again" else slot]
 	color.a = _prompt_alpha * (0.75 + 0.25 * sin(_pulse * 9.0))
 	_text(ThemeDB.fallback_font, Vector2(size.x * 0.5, size.y * 0.6), text, 38 + roundi(2.0 * sin(_pulse * 9.0)), color)

@@ -1,12 +1,15 @@
 class_name ShockWaves
 extends RefCounted
 ## Druckwellen, die vom Gladiator aus über den Sand laufen (Fabi 2026-12-28): die goldene Welle des
-## Konters (Bogen, wird immer größer) und der Erdspalt des Hammers (gerade Linie nach vorne).
+## Konters (Bogen, wird immer größer) und der Erdspalt des Hammers (gerade Linie nach vorne). Auch alles,
+## was als Ring nach außen fliegt: Messer (knives), Klingen (blades), Geisterlegion (legion), Knall der
+## Kuppel (nova). Dort steht "count" für die Zahl der sichtbaren Teile.
 ## Die Front läuft mit "speed" m/s bis "range" Meter. Wen sie erreicht, der wird genau einmal
 ## getroffen, weggestoßen und betäubt. Der Frontschild hilft dagegen nicht.
 ## Gehört zum Waffen-Knoten (sword.gd), der update() jeden Takt aufruft. Das Bild dazu malt CombatFx.
 
-## Eine neue Welle läuft los (für Bild und Ton). Das Wörterbuch ändert sich jeden Takt ("front").
+## Eine neue Welle läuft los (für Bild und Ton). Das Wörterbuch ändert sich jeden Takt ("front", und
+## "before" = die Front im letzten Takt, damit das Bild gleitet).
 signal launched(wave: Dictionary)
 ## Die Welle ist ausgelaufen, "hits" und "kills" stehen fest.
 signal finished(wave: Dictionary)
@@ -31,6 +34,7 @@ func launch(wave: Dictionary) -> void:
 	if not wave.has("hit"):
 		wave["hit"] = {}
 	wave["front"] = 0.0
+	wave["before"] = 0.0
 	wave["hits"] = 0
 	wave["kills"] = 0
 	_waves.append(wave)
@@ -48,6 +52,7 @@ func reset() -> void:
 func update(delta: float) -> void:
 	for k in range(_waves.size() - 1, -1, -1):
 		var wave := _waves[k]
+		wave["before"] = wave["front"]
 		wave["front"] = minf(wave["range"], wave["front"] + wave["speed"] * delta)
 		_hit(wave)
 		if wave["front"] >= wave["range"]:

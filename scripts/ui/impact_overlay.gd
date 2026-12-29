@@ -34,6 +34,9 @@ func setup(player: Player, enemies: EnemyManager) -> void:
 	enemies.arrow_reflected.connect(func(_pos: Vector3) -> void: shout(Texts.t("callout_reflect"), Color("#ffd36b"), 0.8, 40))
 	enemies.boss_event.connect(_on_boss_event)
 	player.rage.started.connect(func() -> void: glow(Color(1.0, 0.2, 0.1), 1.3))
+	player.kill_powers.defied.connect(func() -> void:
+		shout(Texts.t("callout_defied"), Color("#fff0c8"), 1.6, 64)
+		glow(Color(1.0, 0.9, 0.6), 1.5))
 
 
 func clear() -> void:
@@ -74,14 +77,23 @@ func _on_stunned(seconds: float) -> void:
 
 func _on_acted(kind: String) -> void:
 	match kind:
-		"dash", "leap":
+		"dash", "leap", "blink":
 			_speed = 1.0
+		"special_shield_surf":
+			_speed = 1.3
+		"cuts_open", "phantom_strike", "halo_burst":
+			_speed = 0.7
+			glow(Color(0.75, 0.88, 1.0), 1.1)
+		"nova":
+			glow(Color(1.0, 0.82, 0.45), 1.3)
+		"legion":
+			glow(Color(0.45, 0.7, 1.0), 0.6)
 		"tornado":
 			_speed = 0.5
 		"counter_hit":
 			_speed = 0.8
 			glow(Color(1.0, 0.72, 0.25), 1.2)
-		"skyfall":
+		"storm_call", "storm_end", "thunder_land":
 			glow(Color(0.75, 0.65, 1.0), 1.3)
 
 
@@ -105,6 +117,8 @@ func _on_countered(kills: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if _sword != null and _sword.special.surfing:
+		_speed = maxf(_speed, 0.75)
 	if _dizzy > 0.0:
 		_dizzy -= delta
 		if not _player.is_stunned(): # Rage hat ihn befreit

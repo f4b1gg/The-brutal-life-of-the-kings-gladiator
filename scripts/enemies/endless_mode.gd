@@ -83,14 +83,14 @@ func begin() -> void:
 	reset()
 	active = true
 	Settings.set_run_phase("late")
-	var given := 0
+	var given := int(_v("start_growth"))
+	_player.upgrades.grow(given)
 	for group: String in ["alle", _player.upgrades.weapon]:
 		var cards: Dictionary = Balance.get_value("endless.loadout." + group)
 		for id: String in cards:
 			for k in int(cards[id]):
 				if not _player.upgrades.is_maxed(id):
 					_player.upgrades.pick(id)
-					given += 1
 	_player.experience.level += given
 	_player.experience.growth_from = _player.experience.level
 	Settings.level_growth = _v("level_growth")
