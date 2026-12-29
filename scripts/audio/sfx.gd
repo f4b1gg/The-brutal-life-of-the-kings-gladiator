@@ -22,6 +22,7 @@ const SOUNDS := {
 	"horn": [-8.0, 1.0, 1, 0.0], "horn_boss": [-4.0, 1.0, 1, 0.0], "fanfare": [-5.0, 1.0, 1, 0.0], "gong": [-5.0, 1.0, 1, 0.0],
 	"gate": [2.0, 0.3, 4, 0.05], "cheer": [-12.0, 1.2, 2, 0.06], "cheer_big": [-7.0, 2.0, 1, 0.0], "boo": [-11.0, 3.0, 1, 0.04], "gasp": [-10.0, 1.5, 1, 0.04],
 	"step": [-19.0, 0.1, 2, 0.12], "giant_step": [5.0, 0.1, 2, 0.05], "giant_roar": [6.0, 0.8, 1, 0.03], "giant_grunt": [3.0, 0.7, 1, 0.06],
+	"giant_inhale": [6.0, 1.0, 1, 0.03], "giant_bellow": [8.0, 1.0, 1, 0.02], "stunned": [-1.0, 0.5, 1, 0.0],
 	"giant_swing": [5.0, 0.2, 1, 0.04], "giant_fall": [6.0, 1.0, 1, 0.0], "rock_hit": [4.0, 0.1, 2, 0.06], "spell": [-3.0, 0.15, 3, 0.06],
 	"curse": [-4.0, 0.2, 2, 0.04], "orb": [-17.0, 0.028, 4, 0.0], "level_up": [-6.0, 0.2, 1, 0.0], "card_hover": [-15.0, 0.03, 2, 0.03],
 	"card_pick": [-5.0, 0.1, 1, 0.0], "click": [-10.0, 0.05, 2, 0.02], "gift": [-6.0, 0.05, 2, 0.0], "combo": [-6.0, 0.2, 2, 0.0], "low_favor": [-6.0, 1.0, 1, 0.0],
@@ -123,6 +124,11 @@ func stop_all() -> void:
 
 
 func _allowed(sound: String) -> bool:
+	# Erst nachsehen, dann erst schweigen: So fällt ein vergessener Ton auch in den stummen Tests auf.
+	# Und fehlt doch einer, bleibt es nur still, statt das Spiel anzuhalten (Fabi 2026-12-29: "crasht").
+	if not SOUNDS.has(sound):
+		push_error("Geräusch nicht eingetragen: " + sound)
+		return false
 	if is_silent():
 		return false
 	var now := Time.get_ticks_msec() * 0.001

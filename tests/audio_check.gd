@@ -13,6 +13,8 @@ func _ready() -> void:
 		if Sfx._streams[sound].is_empty():
 			check("Datei fehlt: " + sound, false)
 	check("alle %d Geräusche geladen" % Sfx.SOUNDS.size(), Sfx._streams.size() == Sfx.SOUNDS.size())
+	_check_all_used_sounds_exist("res://scripts")
+	check("jeder im Code benutzte Ton ist eingetragen", _missing.is_empty(), ", ".join(_missing))
 	await frames(5)
 	var audio: GameAudio = main.get_node("GameAudio")
 	check("Musik und Publikum laufen", audio._music.playing and audio._crowd_calm.playing)
@@ -35,3 +37,19 @@ func _ready() -> void:
 	check("Fehlparade zu hören", Sfx.counts.get("parry_fail", 0) == 1)
 	Sfx.stop_all()
 	finish("Ton-Check")
+
+
+var _missing := PackedStringArray()
+
+
+## Sucht in allen Skripten nach Sfx.play("name") und Sfx.play_at("name"). Am 2026-12-29 fehlten drei neue
+## Töne in Sfx.SOUNDS: Im echten Spiel hielt Godot bei jeder Betäubung an, die stummen Tests merkten nichts.
+func _check_all_used_sounds_exist(folder: String) -> void:
+	var search := RegEx.create_from_string("Sfx\\.play(?:_at)?\\(\"([a-z_0-9]+)\"")
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd"):
+			for found in search.search_all(FileAccess.get_file_as_string(folder + "/" + file)):
+				if not Sfx.SOUNDS.has(found.get_string(1)):
+					_missing.append(found.get_string(1))
+	for sub in DirAccess.get_directories_at(folder):
+		_check_all_used_sounds_exist(folder + "/" + sub)
