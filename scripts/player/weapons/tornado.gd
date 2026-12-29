@@ -3,7 +3,9 @@ extends RefCounted
 ## Tornado: reine Kontrolle, KEIN Schaden (Fabi 2026-12-28, dritter Playtest: "Der soll nur Gegner pullen,
 ## den Damage haben wir ja"). Fähigkeit für alle Waffen, Taste F oder die Daumentaste der Maus,
 ## Abklingzeit im Slot "tornado". Er unterbricht nichts: Man wirft ihn mitten im Schlagen.
-##   1. Er rast zum Punkt unter dem Fadenkreuz (höchstens range Meter).
+##   1. Er rast genau zum Punkt am Boden unter dem Fadenkreuz (höchstens range Meter), auch über Säulen
+##      hinweg (Fabi 2026-12-29: "dort, wo man auf den Boden aimt, dort soll der Tornado auch hinfliegen";
+##      vorher blieb er an einer Säule auf dem Weg hängen). Unterwegs reißt er mit, wer im Weg steht.
 ##   2. time Sekunden lang zerrt er alle im Umkreis radius über den Sand zur Mitte und hält sie dort auf
 ##      einem Haufen fest (EnemyManager.gather). Sie bleiben am Boden stehen, damit jeder Schlag sie trifft.
 ##   3. Danach sind sie noch hold Sekunden benommen: Zeit für Sprung, Q oder Linksklick mitten hinein.
@@ -54,7 +56,7 @@ func cast() -> bool:
 	if active or not _sword.cooldowns.is_ready("tornado"):
 		return false
 	var goal := _sword.get_leap_target(_v("range"))
-	_goal = Vector2(goal.x, goal.z)
+	_goal = _sword._enemies._resolve_walls(Vector2(goal.x, goal.z)) # in der Arena, nicht in einer Säule
 	pos = _sword._player_flat() + _sword._forward_flat().normalized() * 1.2
 	_left = _v("time")
 	_boss_shaken = false
@@ -69,15 +71,22 @@ func cast() -> bool:
 	return true
 
 
+## Dorthin fliegt er (Mitte des Zielkreises am Boden).
+func get_goal() -> Vector2:
+	return _goal
+
+
 func update(delta: float) -> void:
 	if not active:
 		return
 	var enemies := _sword._enemies
-	pos = enemies._resolve_walls(pos.move_toward(_goal, _v("travel_speed") * delta))
-	_left -= delta
+	var travelling := pos.distance_to(_goal) > 0.05
+	pos = pos.move_toward(_goal, _v("travel_speed") * delta)
+	if not travelling:
+		_left -= delta # die Zeit läuft erst, wenn er da ist
 	progress = clampf(1.0 - _left / _v("time"), 0.0, 1.0)
 	var prey := 1.0 + (_sword._transform("tornado_prey.boost") if _sword._has("tornado_prey") else 0.0)
-	caught = maxi(caught, enemies.gather(pos, radius(), _v("pull_speed") * delta, _v("turn_speed") * delta, pile_radius(), _v("hold"), prey))
+	caught = maxi(caught, enemies.gather(pos, radius() * (_v("travel_radius") if travelling else 1.0), _v("pull_speed") * delta, _v("turn_speed") * delta, pile_radius(), _v("hold"), prey))
 	var boss := enemies.get_boss_index()
 	if boss >= 0 and not _boss_shaken and enemies.get_positions()[boss].distance_to(pos) < radius():
 		_boss_shaken = true

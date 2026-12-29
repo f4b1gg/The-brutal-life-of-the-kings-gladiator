@@ -16,8 +16,8 @@
   },
 
   "tornado": {
-    "_hinweis": "Tornado (Taste F, alle Waffen). Fabi 2026-12-28, dritter Playtest: nur ziehen, kein Schaden, niemand hebt ab, größerer Radius. Fliegt mit travel_speed zum Fadenkreuz (höchstens range Meter), zerrt time Sekunden lang alle im Umkreis radius mit pull_speed zur Mitte (leichter Bogen: turn_speed) und hält sie dort auf einem Haufen fest: Radius mindestens core, bei vielen pile_per_head mal Wurzel aus ihrer Zahl. Danach sind sie noch hold Sekunden betäubt. boss_stance = so viel Haltung verliert der Riese.",
-    "range": 16.0, "travel_speed": 32.0, "time": 2.4, "radius": 11.0, "core": 1.5, "pile_per_head": 0.4, "pull_speed": 14.0, "turn_speed": 2.5,
+    "_hinweis": "Tornado (Taste F, alle Waffen). Fabi 2026-12-28, dritter Playtest: nur ziehen, kein Schaden, niemand hebt ab, größerer Radius. Fliegt mit travel_speed zum Punkt am Boden unter dem Fadenkreuz (höchstens range Meter, unterwegs nur travel_radius mal so weit ziehend), zerrt dort time Sekunden lang alle im Umkreis radius mit pull_speed zur Mitte (leichter Bogen: turn_speed) und hält sie dort auf einem Haufen fest: Radius mindestens core, bei vielen pile_per_head mal Wurzel aus ihrer Zahl. Danach sind sie noch hold Sekunden betäubt. boss_stance = so viel Haltung verliert der Riese.",
+    "range": 24.0, "travel_speed": 30.0, "travel_radius": 0.45, "time": 2.2, "radius": 11.0, "core": 1.5, "pile_per_head": 0.4, "pull_speed": 14.0, "turn_speed": 2.5,
     "hold": 0.9, "cooldown": 12.0, "boss_stance": 8.0
   },
   "cooldowns": {

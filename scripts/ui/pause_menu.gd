@@ -191,6 +191,27 @@ func _create_extra_sliders() -> void:
 		before.get_parent().move_child(box, before.get_index())
 		show_value.call()
 		_refresh_extra.append(show_value)
+	_create_fullscreen_row(before)
+
+
+## Zeile "Fullscreen (F11)" mit einem Knopf An/Aus.
+func _create_fullscreen_row(before: Node) -> void:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	var label := Label.new()
+	label.text = Texts.t("pause_fullscreen")
+	label.custom_minimum_size.x = 200
+	var button := Button.new()
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var show_value := func() -> void: button.text = Texts.t("pause_on" if Settings.fullscreen and not Engine.is_embedded_in_editor() else "pause_off")
+	button.pressed.connect(func() -> void: Settings.set_fullscreen(Engine.is_embedded_in_editor() or not Settings.fullscreen))
+	Settings.changed.connect(show_value)
+	box.add_child(label)
+	box.add_child(button)
+	before.get_parent().add_child(box)
+	before.get_parent().move_child(box, before.get_index())
+	show_value.call()
+	_refresh_extra.append(show_value)
 
 
 ## Ein Knopf pro Phase. Der Knopf der aktuellen Phase ist gedrückt.

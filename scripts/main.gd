@@ -108,6 +108,7 @@ func _ready() -> void:
 	# Neue Test-Spielphase im Pausenmenü: frischer Run mit den Werten dieser Phase.
 	Settings.phase_changed.connect(start_run)
 	if not Settings.autotest:
+		Settings.apply_window(false)
 		open_menu()
 
 

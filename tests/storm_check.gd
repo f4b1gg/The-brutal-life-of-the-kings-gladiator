@@ -70,6 +70,19 @@ func _check_tornado() -> void:
 	press_action("tornado")
 	await wait(0.6)
 	check("Während der Abklingzeit geht kein zweiter", _tornado.casts == 1 and hits > 0)
+	# Genau dorthin, wo man hinzielt, auch wenn eine Säule im Weg steht (Fabi 2026-12-29: "hat sich nicht bewegt").
+	await _reset("schwert")
+	var pillar: Dictionary = Balance.get_array("arena.pillars")[0]
+	var column := Vector3(pillar["x"], 0.0, pillar["z"])
+	var way := column.normalized()
+	_player.global_position = column - way * 5.0
+	_player.camera_rig.set_yaw(atan2(-way.x, -way.z))
+	_look_down(9.5)
+	await _ticks(2)
+	var aimed := _sword.get_leap_target(Balance.get_float("tornado.range"))
+	press_action("tornado")
+	await wait(0.7)
+	check("Fliegt über eine Säule hinweg genau zum Punkt unter dem Fadenkreuz", _tornado.active and _tornado.pos.distance_to(_tornado.get_goal()) < 0.1 and _tornado.pos.distance_to(Vector2(aimed.x, aimed.z)) < 1.2 and _tornado.pos.distance_to(Vector2(column.x, column.z)) > 3.0, "%s, gezielt %s" % [_tornado.pos, aimed])
 	# Mitten in Ansturm und Zauber.
 	await _reset("schwert")
 	_manager.frozen = false
