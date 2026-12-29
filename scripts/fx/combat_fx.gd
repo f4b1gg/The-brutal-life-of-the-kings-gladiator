@@ -6,6 +6,9 @@ extends Node3D
 ## jede Wolke kostet hier nur ein paar Aufrufe.
 
 const STAINS := 260
+## So viele Teilchen darf ein Bild höchstens neu ausspucken. Sterben 30 auf einmal, blutet jeder etwas
+## weniger, statt dass das Spiel hängt.
+const BUDGET := 520.0
 const NORMAL_SLASH := Color(0.85, 0.92, 1.0)
 ## Neigung der Klingenspur pro Schwung der Dreier-Serie (passt zu WeaponAnimations.SWINGS).
 const HAMMER_GLOW := Color(0.72, 0.5, 1.0) # Runen des Kriegshammers
@@ -28,6 +31,10 @@ var _last_stop := -10.0
 var _kills_in_frame := 0
 var _hits_in_frame := 0
 var _last_crunch := -10.0
+var _budget := BUDGET
+var _whirls := 0
+var _breath_left := 0.0 # der Riese holt gerade Luft (Betäubungsschrei)
+var _breath_from := Vector3.ZERO
 ## Druckwellen, Erdspalt, Risse und Blitze am Boden.
 var ground := GroundFx.new()
 var tornado := TornadoFx.new()
@@ -70,6 +77,7 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum) -> void:
 	enemies.boss_event.connect(_on_boss_event)
 	enemies.boss_died.connect(_on_boss_died)
 	enemies.player_hit.connect(_on_player_hit)
+	player.stunned_long.connect(_on_stunned)
 	enemies.player_knocked.connect(func(_d: Vector3, _m: float, _s: float) -> void: player.camera_rig.kick(-4.0, 5.0))
 	player.sword.acted.connect(_on_acted)
 	player.sword.lightning.connect(func(pos: Vector3) -> void:
@@ -97,6 +105,9 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_clock += delta
+	if _breath_left > 0.0:
+		_breath_left -= delta
+		_suck_in()
 	_stain_material.set_shader_parameter(&"now", _clock)
 	if _slash.visible:
 		_slash_time += delta
@@ -116,6 +127,14 @@ func _process(delta: float) -> void:
 			_player.sword.hitstop(0.05, 0.12)
 	_hits_in_frame = 0
 	_kills_in_frame = 0
+	_budget = BUDGET
+
+
+## Von "count" gewünschten Teilchen gibt es so viele, wie das Bild noch verträgt (je voller, desto weniger).
+func _ration(count: int) -> int:
+	var allowed := ceili(count * clampf(_budget / (BUDGET * 0.6), 0.08, 1.0))
+	_budget = maxf(0.0, _budget - allowed)
+	return allowed
 
 
 # --- Signale ---
@@ -152,6 +171,22 @@ func _on_parried(pos: Vector3) -> void:
 	_colosseum.cheer(0.1)
 
 
+## Der Riese holt Luft: Staub und Sand fliegen aus dem Kegel auf ihn zu.
+func _suck_in() -> void:
+	var forward := _enemies.get_boss_forward()
+	var mouth := _breath_from + forward * 0.8 + Vector3.UP * 3.4
+	for k in 2:
+		var way := forward.rotated(Vector3.UP, deg_to_rad(randf_range(-38.0, 38.0)))
+		var from := _breath_from + way * randf_range(4.0, 11.0) + Vector3.UP * randf_range(0.2, 1.4)
+		_dust.emit_particle(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(0.5, 1.1)), from), (mouth - from) * 1.5, Color(0.86, 0.72, 0.52, 0.5), Color.WHITE, FLAGS)
+
+
+## Lange betäubt: Die Welt wankt.
+func _on_stunned(seconds: float) -> void:
+	_player.camera_rig.shiver(seconds * 0.8, 1.5)
+	_player.camera_rig.kick(-4.0, 6.0 if randf() < 0.5 else -6.0)
+
+
 func _on_player_hit(damage: float, _type: int, from: Vector3) -> void:
 	var side: float = _player.camera_rig.to_view_flat(from).normalized().x
 	_player.camera_rig.kick(-minf(3.0, 0.7 + damage * 0.1), side * minf(4.0, 1.0 + damage * 0.12))
@@ -171,6 +206,23 @@ func _on_boss_event(kind: String, pos: Vector3) -> void:
 			ring_of_dust(pos, 5.0, 30)
 			_colosseum.cheer(0.6)
 			_colosseum.king.react(-0.6 if kind == "enrage" else 0.8)
+		"inhale":
+			rig.shiver(1.2, 0.5 * near)
+			_breath_left = Balance.get_float("giant.bellow.windup") * 0.85
+			_breath_from = pos
+		"bellow":
+			# Der Schrei rollt als Druckwelle über den Sand.
+			var forward: Vector3 = _enemies.get_boss_forward()
+			var reach := Balance.get_float("giant.bellow.range")
+			for k in 3:
+				ground.cone(pos + forward * 0.8 * k, forward, Balance.get_float("giant.bellow.arc_deg"), reach - 0.8 * k, 0.32 + 0.09 * k, Color(1.0, 0.35, 0.18))
+			for k in 26:
+				var way := forward.rotated(Vector3.UP, deg_to_rad(randf_range(-38.0, 38.0)))
+				puff(pos + way * randf_range(1.5, reach * 0.9), 2, 2.2)
+			rig.kick(-5.0 * near, randf_range(-2.0, 2.0))
+			rig.shiver(0.8, 2.2 * near)
+			rig.push_fov(9.0 * near)
+			_colosseum.king.react(0.8)
 		"swing":
 			ring_of_dust(pos, 5.5, 18)
 		"stomp":
@@ -273,11 +325,31 @@ func _on_acted(kind: String) -> void:
 			_player.sword.dip(0.08)
 			ring_of_dust(here, 3.0, 20)
 			ground.crack(here, 4.5)
-		"slam":
+		"whirl": # Klingensturm: Wind und Klinge laufen im Kreis um ihn herum
+			_whirls += 1
+			_start_slash(Balance.get_float("sword.ult.tick") * 1.05, -10.0 if _whirls % 2 == 0 else 14.0, 1.7, Color(1.0, 0.9, 0.66))
+			ground.ring(here, Balance.get_float("sword.ult.radius"), 0.2, Color(0.85, 0.92, 1.0, 0.6))
+			ring_of_dust(here, 4.2, 14)
+			rig.kick(0.0, 2.2)
+			rig.shiver(0.12, 0.35)
+		"slam": # Abschluss von Klingensturm und Schildbeben
+			var sword: bool = _player.sword.weapon == "schwert"
+			var reach := Balance.get_float("sword.ult.slam_radius" if sword else "shield.ult.radius")
+			var shine := Color(1.0, 0.82, 0.42) if sword else Color(0.55, 0.78, 1.0)
 			_start_slash(0.3, 82.0, 1.2, NORMAL_SLASH)
-			rig.kick(-3.6, 1.5)
-			ring_of_dust(here, 4.5, 34)
-			ground.crack(here, 6.0)
+			rig.kick(-4.6, 1.5)
+			rig.shiver(0.4, 1.2)
+			rig.push_fov(9.0)
+			_player.sword.dip(0.1)
+			ring_of_dust(here, 7.0, 44)
+			ring_of_dust(here, 3.6, 20)
+			ground.crack(here, reach * 1.4, 0.8)
+			ground.ring(here, reach, 0.26, shine)
+			ground.ring(here, reach * 0.6, 0.2, shine)
+			dirt(here + rig.get_view_forward() * 2.0, 40, 1.4)
+			_rocks_in_front(here, reach * 0.55, 11, 0.7)
+			_player.sword.hitstop(0.09, 0.07)
+			_colosseum.cheer(0.3)
 		"throw":
 			rig.kick(-0.5, -0.4)
 		"echo":
@@ -287,12 +359,9 @@ func _on_acted(kind: String) -> void:
 		"tornado":
 			rig.push_fov(5.0)
 			rig.kick(1.2, 1.4)
-		"tornado_burst":
+		"tornado_end":
 			var spot := Vector3(_player.sword.tornado.pos.x, 0.0, _player.sword.tornado.pos.y)
-			ground.ring(spot, Balance.get_float("transforms.tornado_burst.radius"), 0.2, Color(0.85, 0.8, 1.0))
-			ring_of_dust(spot, 6.0, 34)
-			dirt(spot, 30, 1.4)
-			rig.shiver(0.25, 0.9)
+			ring_of_dust(spot, 3.5, 20)
 		"smash", "smash_heavy":
 			var heavy := kind == "smash_heavy"
 			rig.kick(-3.0 if heavy else -2.0, randf_range(-0.6, 0.6))
@@ -308,7 +377,14 @@ func _on_acted(kind: String) -> void:
 		"leap":
 			rig.push_fov(9.0)
 			rig.kick(2.0, 0.0)
-			ring_of_dust(here, 2.6, 16)
+			ring_of_dust(here, 3.4, 24)
+			dirt(here, 14, 1.2)
+			ground.crack(here, 2.6, 0.4)
+		"hang":
+			rig.push_fov(4.0)
+		"dive":
+			rig.push_fov(12.0)
+			rig.kick(-1.4, 0.0)
 		"crash":
 			rig.kick(-4.2, 1.0)
 			rig.shiver(0.3, 1.1)
@@ -379,6 +455,7 @@ func _rocks_in_front(center: Vector3, radius: float, count: int, size: float) ->
 
 ## Erdbrocken fliegen hoch und fallen wieder herunter.
 func dirt(pos: Vector3, count: int, power: float) -> void:
+	count = _ration(count)
 	for k in count:
 		var out := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
 		var shade := randf_range(0.55, 1.0)
@@ -388,6 +465,7 @@ func dirt(pos: Vector3, count: int, power: float) -> void:
 
 
 func blood(pos: Vector3, direction: Vector3, count: int, power: float) -> void:
+	count = _ration(count)
 	for k in count:
 		var spread := Vector3(randf_range(-1.0, 1.0), randf_range(-0.2, 1.3), randf_range(-1.0, 1.0))
 		var velocity := (direction * randf_range(1.5, 5.0) + spread * 2.1) * power
@@ -397,18 +475,21 @@ func blood(pos: Vector3, direction: Vector3, count: int, power: float) -> void:
 
 
 func sparks(pos: Vector3, direction: Vector3, count: int, color: Color) -> void:
+	count = _ration(count)
 	for k in count:
 		var spread := Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 1.1), randf_range(-1.0, 1.0))
 		_sparks.emit_particle(Transform3D(Basis.from_scale(Vector3.ONE * randf_range(0.5, 1.3)), pos), direction * randf_range(0.5, 3.0) + spread * 4.2, color, Color.WHITE, FLAGS)
 
 
 func puff(pos: Vector3, count: int, size: float) -> void:
+	count = _ration(count)
 	for k in count:
 		var spread := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0))
 		_dust.emit_particle(Transform3D(Basis.from_scale(Vector3.ONE * size * randf_range(0.6, 1.2)), pos + spread * 0.5 + Vector3.UP * 0.2), spread * 1.1 + Vector3.UP * randf_range(0.2, 1.0), Color(0.82, 0.72, 0.56, randf_range(0.18, 0.4)), Color.WHITE, FLAGS)
 
 
 func ring_of_dust(center: Vector3, speed: float, count: int) -> void:
+	count = _ration(count)
 	for k in count:
 		var angle := TAU * k / count + randf() * 0.2
 		var out := Vector3(cos(angle), 0.0, sin(angle))

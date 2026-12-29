@@ -476,6 +476,15 @@ func _wants(action: String) -> bool:
 	return Time.get_ticks_msec() - int(_press_ms[action]) <= int(Balance.get_float("cooldowns.input_buffer") * 1000.0)
 
 
+## Wurde gerade geklickt (links oder rechts)? Verbraucht den Klick. Fragt der Hammersprung in der Luft.
+func take_click() -> bool:
+	for action: String in ["attack", "thrust"]:
+		if Input.is_action_just_pressed(action):
+			_consume(action)
+			return true
+	return false
+
+
 func _consume(action: String) -> void:
 	_queued[action] = false
 	_press_ms[action] = NEVER
@@ -585,7 +594,7 @@ func _hit_cleave(damage: float, radius: float) -> void:
 		if Settings.extras:
 			momentum = mini(momentum + 1, Balance.get_int("sword.momentum.max"))
 			if combo_step == 2: # Blutdurst: Der Abschluss der Serie gibt Leben zurück
-				_player.health.heal(minf(_lmb("finisher_heal_max"), _lmb("finisher_heal") * targets.size()))
+				_player.health.heal(minf(_lmb("finisher_heal_max"), _lmb("finisher_heal") * targets.size()) * Settings.healing)
 	if (combo_step == 2 and Settings.extras) or _has("sword_crescent"):
 		_launch_crescent()
 	if _has("sword_echo"):
@@ -600,7 +609,7 @@ func _launch_crescent() -> void:
 	waves.launch({
 		"kind": "crescent", "arc": Balance.get_float("sword.crescent.arc_deg"),
 		"range": Balance.get_float("sword.crescent.range") + _card("cleave_radius"), "speed": Balance.get_float("sword.crescent.speed"),
-		"damage": lmb_damage() * Balance.get_float("sword.crescent.damage_factor"),
+		"damage": lmb_damage() * Balance.get_float("sword.crescent.damage_factor") * (1.0 + _transform("sword_crescent.boost")),
 		"knockback": Balance.get_float("sword.crescent.knockback"), "stun": Balance.get_float("sword.crescent.stun"),
 		"steal": "cleave", "color": Balance.get_color("sword.crescent.color"),
 	})
@@ -748,7 +757,7 @@ func _hit_counter(id: int) -> void:
 		"arc": 360.0 if _has("counter_art") else Balance.get_float("sword.counter.wave.arc_deg"),
 		"range": Balance.get_float("sword.counter.wave.range"),
 		"speed": Balance.get_float("sword.counter.wave.speed"),
-		"damage": counter_damage(Balance.get_float("sword.counter.wave.damage")),
+		"damage": counter_damage(Balance.get_float("sword.counter.wave.damage")) * (1.0 + _transform("counter_art.boost")),
 		"knockback": Balance.get_float("sword.counter.wave.knockback"),
 		"stun": Balance.get_float("sword.counter.wave.stun"),
 		"steal": "counter_wave",
@@ -964,10 +973,10 @@ func get_leap_target(max_distance: float) -> Vector3:
 	var origin: Vector3 = ray["origin"]
 	var direction: Vector3 = ray["direction"]
 	if direction.y < -0.001:
-		var on_floor := origin + direction * ((here.y - origin.y) / direction.y)
+		var on_floor := origin + direction * (-origin.y / direction.y) # der Boden liegt bei 0, auch wenn er gerade fliegt
 		var offset := Vector2(on_floor.x - here.x, on_floor.z - here.z)
 		if offset.length() <= max_distance:
-			goal = Vector3(on_floor.x, here.y, on_floor.z)
+			goal = Vector3(on_floor.x, 0.0, on_floor.z)
 	return goal
 
 
@@ -1031,9 +1040,9 @@ func _has(id: String) -> bool:
 	return _player.upgrades != null and _player.upgrades.has(id)
 
 
-## Wert einer Verwandlungs-Karte aus balance.json (transforms.<pfad>).
+## Wert einer Fähigkeit aus balance.json (transforms.<pfad>), mit dem Zuwachs ihrer Stufe.
 func _transform(path: String) -> float:
-	return Balance.get_float("transforms." + path)
+	return _player.upgrades.transform(path)
 
 
 ## Schaden aus balance.json mal Geschenk "Fleischkeule" mal Rage-Stärke (Karte "RAGE Power", nur im
@@ -1102,8 +1111,8 @@ func _on_weapon_thrown() -> void:
 
 
 ## Spielt eine Animation so schnell ab, dass sie genau "duration" Sekunden dauert.
-func _play_stretched(animation_name: String, duration: float) -> void:
-	_play(animation_name, ANIMATION_BLEND)
+func _play_stretched(animation_name: String, duration: float, blend := ANIMATION_BLEND) -> void:
+	_play(animation_name, blend)
 	_animation.speed_scale = _animation.get_animation(animation_name).length / duration
 
 

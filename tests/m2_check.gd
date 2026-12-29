@@ -184,7 +184,8 @@ func _run() -> void:
 	check("Rekruten (%.0f HP) sterben im Wirbel (alle %.2f s %.0f Schaden)" % [RECRUIT_HP, TICK, TICK_DAMAGE], all_dead)
 	check("%d bis %d Wirbel-Treffer in %.1f s" % [int(SPIN_TIME / TICK), int(SPIN_TIME / TICK) + 1, SPIN_TIME], storm.ticks >= int(SPIN_TIME / TICK) and storm.ticks <= int(SPIN_TIME / TICK) + 1, "%d" % storm.ticks)
 	var expected_big := SHIELD_HP - storm.ticks * TICK_DAMAGE - SLAM_DAMAGE
-	check("Abschluss-Schlag trifft den Schildträger (%.0f HP übrig)" % expected_big, storm.slam_hits == 1 and is_equal_approx(_hp_of(big), expected_big), "%.0f HP" % _hp_of(big))
+	# Wirbel und Abschluss zusammen reichen inzwischen auch für ihn (_hp_of gibt -1 für Tote).
+	check("Abschluss-Schlag trifft den Schildträger (%s)" % ("tot" if expected_big <= 0.0 else "%.0f HP übrig" % expected_big), storm.slam_hits == 1 and (_hp_of(big) < 0.0 if expected_big <= 0.0 else is_equal_approx(_hp_of(big), expected_big)), "%.0f HP" % _hp_of(big))
 	await wait(Balance.get_float("sword.ult.slam_recover") + 0.1)
 	check("Danach wieder bereit und nicht mehr unverwundbar", _sword.get_state() == Sword.State.READY and not _sword.is_invulnerable())
 	press_action("ultimate")

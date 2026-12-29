@@ -50,6 +50,15 @@ var extra_tokens := 0
 var toughness := 1.0
 ## So viel schneller laufen sie (Endlos-Modus).
 var enemy_speed := 1.0
+## So lange wirken Betäubungen noch (späte Stufen: kürzer), so viel heilt der Kampf noch, und um diesen
+## Faktor kostet jedes Level mehr als das davor (Endlos-Modus).
+var stun_time := 1.0
+var healing := 1.0
+var level_growth := 1.0
+## So viele Speerkämpfer dürfen gleichzeitig stürmen.
+var spear_limit := 1
+## So sehr lassen sich die Gegner von Treffern nicht mehr aufhalten (0 = normal, 1 = laufen einfach weiter).
+var grit := 0.0
 
 
 func _ready() -> void:
@@ -69,6 +78,11 @@ func use_defaults() -> void:
 	mode = "arena"
 	extra_tokens = 0
 	toughness = 1.0
+	stun_time = 1.0
+	healing = 1.0
+	level_growth = 1.0
+	spear_limit = 1
+	grit = 0.0
 	enemy_speed = 1.0
 	extras = false
 	shake = 1.0

@@ -291,8 +291,9 @@ func _check_rage() -> void:
 	before = _health.current
 	await _click()
 	await wait(0.3)
-	var cleave_heal := 3.0 * CLEAVE * Balance.get_float("rage.lifesteal.cleave")
-	check("Cleave heilt %.0f %% pro getroffenem Gegner (3 Gegner: +%.0f HP)" % [Balance.get_float("rage.lifesteal.cleave") * 100.0, cleave_heal], is_equal_approx(_health.current - before, cleave_heal), "+%.1f HP" % (_health.current - before))
+	# Höchstens lifesteal_max pro Sekunde (Fabi 2026-12-28: "Ich glaube, ich kann gar nicht sterben").
+	var cleave_heal := minf(3.0 * CLEAVE * Balance.get_float("rage.lifesteal.cleave"), _health.maximum * Balance.get_float("rage.lifesteal_max"))
+	check("Cleave heilt %.0f %% pro getroffenem Gegner, bis zur Grenze pro Sekunde (3 Gegner: +%.0f HP)" % [Balance.get_float("rage.lifesteal.cleave") * 100.0, cleave_heal], is_equal_approx(_health.current - before, cleave_heal), "+%.1f HP" % (_health.current - before))
 	_manager.clear()
 	Input.action_press("move_forward")
 	await wait(0.4)

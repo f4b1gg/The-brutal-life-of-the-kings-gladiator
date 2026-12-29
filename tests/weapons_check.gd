@@ -40,15 +40,19 @@ func _ready() -> void:
 	_cards = _player.upgrades
 	_select = _main.get_node("WeaponSelect")
 	await wait(0.3)
-	await _check_equip()
-	await _check_shield_throw()
-	await _check_shield_charge()
-	await _check_shield_ult()
-	await _check_shield_parry()
-	await _check_sword_combo()
-	await _check_smash()
-	await _check_leap()
-	await _check_skyfall()
+	# "-- teil1" (Schild) und "-- teil2" (Hammer) laufen gleichzeitig, ohne Angabe läuft alles.
+	var args := OS.get_cmdline_user_args()
+	if not args.has("teil2"):
+		await _check_equip()
+		await _check_shield_throw()
+		await _check_shield_charge()
+		await _check_shield_ult()
+		await _check_shield_parry()
+	if not args.has("teil1"):
+		await _check_sword_combo()
+		await _check_smash()
+		await _check_leap()
+		await _check_skyfall()
 	_check_cards()
 	await _check_select_screen()
 	if is_windowed():
@@ -80,7 +84,7 @@ func _check_equip() -> void:
 	var needed := {
 		"": ["rest", "cleave", "cleave2", "cleave3", "thrust", "parry", "parry_hit", "counter"],
 		"shield_": ["rest", "empty", "throw", "thrust", "parry", "parry_hit", "counter"],
-		"hammer_": ["rest", "smash", "smash2", "smash3", "leap", "lift", "skyfall", "parry", "parry_hit", "counter"],
+		"hammer_": ["rest", "smash", "smash2", "smash3", "leap_up", "leap_hang", "leap_down", "lift", "skyfall", "parry", "parry_hit", "counter"],
 	}
 	for prefix: String in needed:
 		for base: String in needed[prefix]:
@@ -305,18 +309,21 @@ func _check_leap() -> void:
 	var beside := _spawn_polar(distance + 2.0, -10.0)
 	var passed := _spawn_polar(3.0, 0.0)
 	var highest := 0.0
+	var air := 0
 	await _press_thrust()
 	check("In der Luft unverwundbar", _sword.is_invulnerable() and moves.is_airborne())
 	var began := Time.get_ticks_msec()
 	while moves.is_airborne() and Time.get_ticks_msec() - began < 3000:
 		highest = maxf(highest, _player.global_position.y - start.y)
+		air += 1
 		await get_tree().physics_frame
 	var way := Vector2(_player.global_position.x - start.x, _player.global_position.z - start.z).length()
-	check("Springt bis zum Zielpunkt (%.0f m weit, %.1f m hoch)" % [distance, highest], absf(way - distance) < 0.8 and highest > 1.2, "%.1f m" % way)
+	check("Springt bis zum Zielpunkt (%.0f m weit, %.1f m hoch)" % [distance, highest], absf(way - distance) < 0.8 and distance >= 14.0 and highest > 5.0, "%.1f m" % way)
+	check("Er ist lang genug oben, um zu zielen (gut eine Sekunde)", air / 60.0 > 1.1 and air / 60.0 < 1.8, "%.2f s in der Luft" % (air / 60.0))
 	check("Einschlag: beide am Landeplatz getroffen (%.0f Schaden)" % damage, moves.leap_hits == 2 and is_equal_approx(_hp_of(under), 100.0 - damage) and is_equal_approx(_hp_of(beside), 100.0 - damage), "%d Treffer" % moves.leap_hits)
 	check("Übersprungene Gegner bleiben heil", is_equal_approx(_hp_of(passed), 100.0))
 	var cooldown := Balance.get_float("hammer.leap.cooldown")
-	check("Abklingzeit läuft (%.1f s)" % cooldown, _cooldowns.time_left("rmb") > cooldown - 1.2 and _cooldowns.time_left("rmb") <= cooldown, "%.1f s" % _cooldowns.time_left("rmb"))
+	check("Abklingzeit läuft (%.1f s)" % cooldown, _cooldowns.time_left("rmb") > cooldown - 1.9 and _cooldowns.time_left("rmb") <= cooldown, "%.1f s" % _cooldowns.time_left("rmb"))
 	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 2.0)
 	await wait(0.4)
 	check("Danach wieder am Boden und verwundbar", absf(_player.global_position.y - start.y) < 0.05 and not _sword.is_invulnerable(), "%.2f m" % (_player.global_position.y - start.y))
@@ -328,7 +335,24 @@ func _check_leap() -> void:
 	await _press_thrust()
 	await _wait_until(func() -> bool: return _sword.get_state() == Sword.State.READY, 3.0)
 	way = Vector2(_player.global_position.x - goal.x, _player.global_position.z - goal.z).length()
-	check("Blick nach unten: landet unter dem Fadenkreuz", way < 0.6 and Vector2(goal.x - start.x, goal.z - start.z).length() < 6.0, "%.2f m daneben" % way)
+	check("Blick nach unten: landet unter dem Fadenkreuz", way < 0.9 and Vector2(goal.x - start.x, goal.z - start.z).length() < 6.0, "%.2f m daneben" % way)
+	# In der Luft umentscheiden: Er springt nach vorne los, dreht sich oben um 70 Grad und klickt.
+	await _reset_scene("hammer")
+	start = _player.global_position
+	_rig.set_pitch(-0.2)
+	await _press_thrust()
+	await _wait_until(func() -> bool: return moves.is_aiming(), 2.0)
+	check("Oben schwebt er und zielt noch", moves.is_aiming() and _player.global_position.y - start.y > 5.0, "%.1f m hoch" % (_player.global_position.y - start.y))
+	_rig.set_yaw(_rig.get_yaw() + deg_to_rad(70.0))
+	await wait(0.15)
+	var turned := moves.get_goal()
+	var shown := Vector2(turned.x - start.x, turned.y - start.z)
+	await _click()
+	var clicked := Engine.get_physics_frames()
+	await _wait_until(func() -> bool: return not moves.is_airborne(), 2.0)
+	var fall := (Engine.get_physics_frames() - clicked) / 60.0
+	way = Vector2(_player.global_position.x - turned.x, _player.global_position.z - turned.y).length()
+	check("Ein Klick stürzt sofort auf das neue Ziel", way < 0.6 and fall < 0.5 and absf(shown.angle_to(Vector2(0.0, -1.0))) > 0.4, "%.2f m daneben, nach %.2f s" % [way, fall])
 
 
 func _check_skyfall() -> void:

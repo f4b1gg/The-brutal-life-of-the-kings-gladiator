@@ -1,5 +1,18 @@
 # Fortschritt
-## Aktueller Stand (2026-12-28)
+## Aktueller Stand (2026-12-29)
+- **Neu (2026-12-29): Umbau nach Fabis drittem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem dritten Playtest“). Fabi hielt im Endlos-Modus 7:05 min durch und konnte „gar nicht sterben“.
+  - **Tornado** zieht nur noch: kein Schaden, 11 m Umkreis, alle bleiben am Boden stehen, nach 2,4 s ist er weg.
+  - **Hammersprung** hoch, weit und rund 1 s in der Luft. Ein Kreis zeigt die Landung, man lenkt mit dem Blick.
+  - **5 Plätze für lila Fähigkeiten**, die meisten mit 3 Stufen. Voll = tauschen. Liste unten rechts, „Your Build“ im Pausenmenü.
+  - **Waffenwahl als Kit:** LMB, RMB und Q mit Bild und Taste, Q ist als ULTIMATE markiert.
+  - **Riese** mit Betäubungs-Schrei (roter Kegel, 2,2 s betäubt, E bricht ihn) und mehr Schaden, der im Endlos-Modus mitwächst.
+  - **Champion** (neuer Gegner) in Welle 7, 8 und im Endlos-Modus: nur Parieren knackt seine Rüstung.
+  - **Endlos-Modus** ab Stufe 5 mit Themen (Speer-Sturm, Pfeilregen, Schildwall, Champions, Blutmond), ab Stufe 8 (3:30 min) „Nightmare“. Heilung und Betäubung werden schwächer, Lebensraub gedeckelt.
+  - **Schwert und Schild** stärker, Schwert-Ulti mit neuer Kreis-Animation und Beben am Ende.
+  - **Gemessen:** Bot, 18 ganze Runs im normalen Modus: „normal“ gewinnt 4 von 9, „gut“ 9 von 9, mit allen drei Waffen etwa gleich oft. Endlos-Modus (9 Runs „gut“): alle enden, zwischen 2:04 und 6:09 min, die Mitte liegt bei 3:58 (Schwert), 4:47 (Schild) und 3:42 (Hammer). Vorher standen einzelne Runs nach 4:20 noch bei vollem Leben. Der meiste Schaden kommt von Speerkämpfern (43 %) und dem Riesen (29 %). Bildrate spät im Endlos-Modus mit 140 bis 230 Gegnern: 144 bis 158 pro Sekunde, während Albion Online offen war, M1 mit 100 Gegnern 161. Alle Checks bestanden (26 Teile, 760 Prüfungen, dazu M1).
+  - **Testen:** Projekt in Godot neu laden (wichtig, neue Dateien), F5. 1. „Endless“ mit dem Hammer: F in die Menge, dann Rechtsklick auf den Haufen, in der Luft zielen. 2. Beim Riesen (ab etwa 1:30, oder F5 im Spiel) auf den roten Kegel achten: einmal rauslaufen, einmal stehen bleiben und E drücken. 3. Denselben Modus mit Schwert und Schild.
+  - **Beobachten:** Wie lange hältst du jetzt durch? Ist der Schrei fair zu sehen? Reichen 5 Plätze, oder willst du mehr oder weniger (`level_up.skill_slots`)? Kommt der Champion zu oft?
+  - **Nächster Schritt:** Fabi testet. Danach: Merge in `main` (F-002)?
 - **Neu (2026-12-28 abends): Umbau nach Fabis zweitem Playtest** (Zweig `experiment/vollgas`, Regeln in KONZEPT §3 „Nach dem zweiten Playtest“, Fabi gibt das ganze Spiel frei).
   - **Parade sofort:** Leuchtet ein Gegner golden, zählt die Leertaste im selben Moment. Man kann in Gegner hineinrennen und direkt parieren.
   - **Konter schwächer:** Zwei Konter auf dieselben Gegner töten, einer noch nicht. Karte Riposte macht ihn wieder stark.

@@ -100,6 +100,9 @@ func _draw() -> void:
 	# schmaler, heller Pfeil, "dreh dich hin".
 	for direction in get_spear_arrows():
 		_draw_still_arrow(center, direction, Balance.get_float("hud.threats.spear_arrow_length_px"), Balance.get_float("hud.threats.spear_arrow_width_px"), Balance.get_color("hud.threats.spear_color"))
+	# Hoch oben im Hammersprung trifft ihn nichts: Dort wären die Warnpfeile nur im Weg.
+	if _manager.defender != null and _manager.defender.is_airborne():
+		return
 	for threat in _manager.get_threats():
 		if not _view.is_in_view(threat["position"]):
 			_draw_arrow(center, threat)

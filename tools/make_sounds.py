@@ -540,6 +540,34 @@ def giant_roar(k):
     return finish(room(mix((unit(a) * e, 1, 0), (unit(b) * e, 0.5, 0), (unit(band(noise(d), 60, 260)) * e, 0.3, 0)), 1.4, 0.35, 80, 2500), 0.97, 2.4)
 
 
+def giant_inhale(k):
+    """Tief Luft holen: Der Atem zieht an, kurz vor dem Schrei Stille."""
+    d = 1.4
+    x = sweep_noise(d, [140, 260, 520, 980, 1500], 420) * np.interp(t(d), [0, 0.15, 1.15, 1.25, d], [0, 0.25, 1, 0, 0])
+    v = voice(d, [44, 52, 66, 80], "o", 1.0, 0.7, 1.75) * np.interp(t(d), [0, 0.3, 1.15, 1.25, d], [0, 0.5, 1, 0, 0])
+    return finish(room(mix((unit(x), 0.8, 0), (unit(v), 0.6, 0)), 0.8, 0.25, 80, 4000), 0.85, 1.6)
+
+
+def giant_bellow(k):
+    """Betäubungsschrei: Brüllen mit Druckwelle und Klirren in den Ohren."""
+    d = 2.2
+    a = voice(d, [70, 104, 112, 96, 60, 44], "a", 1.0, 0.6, 1.7)
+    b = voice(d, [140, 208, 224, 192, 120, 88], "a", 1.0, 0.5, 1.5)
+    e = np.interp(t(d), [0, 0.03, d * 0.45, d], [0, 1, 0.8, 0])
+    boom = thump(1.4, 95, 26, 0.09, 0.5)
+    crack = band(noise(0.35), 300, 5000) * env(0.35, 0.002, 0.07)
+    return finish(room(mix((unit(a) * e, 1, 0), (unit(b) * e, 0.6, 0), (unit(boom), 1.1, 0), (unit(crack), 0.6, 0)), 1.6, 0.4, 60, 3500), 0.98, 2.8)
+
+
+def stunned(k):
+    """Betäubt: Pfeifen im Ohr, dumpfer Herzschlag darunter."""
+    d = 2.0
+    x = t(d)
+    tone = (np.sin(2 * np.pi * 3150 * x) + 0.5 * np.sin(2 * np.pi * 3172 * x)) * np.interp(x, [0, 0.02, 0.7, d], [0, 1, 0.45, 0])
+    beats = mix((unit(thump(0.5, 80, 38, 0.05, 0.14)), 1, 0.0), (unit(thump(0.5, 80, 38, 0.05, 0.14)), 0.8, 0.55), (unit(thump(0.5, 80, 38, 0.05, 0.14)), 0.6, 1.1))
+    return finish(mix((tone, 0.22, 0), (beats, 1.0, 0)), 0.8, 1.4)
+
+
 def giant_grunt(k):
     v = voice(0.6, [70 + 8 * k, 92, 55], "ao"[k % 2], 0.9, 0.4, 1.7) * env(0.6, 0.03, 0.2)
     return finish(room(v, 0.7, 0.3, 80, 2500), 0.85, 1.6)
@@ -766,6 +794,7 @@ ALL = {
     "fanfare": (fanfare, 1), "gong": (gong, 1), "gate": (gate, 1), "cheer": (cheer, 3), "cheer_big": (cheer_big, 1), "boo": (boo, 1),
     "gasp": (gasp, 1), "crowd_calm": (crowd_calm, 1), "crowd_wild": (crowd_wild, 1), "step": (step, 4), "giant_step": (giant_step, 2),
     "giant_roar": (giant_roar, 2), "giant_grunt": (giant_grunt, 3), "giant_swing": (giant_swing, 1), "giant_fall": (giant_fall, 1),
+    "giant_inhale": (giant_inhale, 1), "giant_bellow": (giant_bellow, 1), "stunned": (stunned, 1),
     "rock_hit": (rock_hit, 1), "spell": (spell, 1), "curse": (curse, 1), "orb": (orb, 1), "level_up": (level_up, 1),
     "card_hover": (card_hover, 1), "card_pick": (card_pick, 1), "click": (click, 1), "gift": (gift, 2), "combo": (combo, 5),
     "arrow_alarm": (arrow_alarm, 1), "spear_alarm": (spear_alarm, 1), "tornado": (tornado, 1), "stance_break": (stance_break, 1), "ready": (ready, 1),

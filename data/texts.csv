@@ -39,11 +39,11 @@ wave_final_banner,The Giant's gate opens...
 wave_final,All waves survived
 level_up_title,LEVEL UP
 level_up_level,Level {level}
-level_up_hint,Choose a card: click it or press 1 / 2 / 3
+level_up_hint,Choose a card: click it or press {keys}
 level_up_rank,Rank {rank}/{max}
 level_up_category_werte,STAT
 level_up_category_waffe,WEAPON
-level_up_category_verhalten,BEHAVIOR
+level_up_category_verhalten,SKILL
 level_up_category_rage,RAGE
 xp_level,LV {level}
 card_max_hp,Max HP
@@ -151,17 +151,35 @@ weapon_schild_role,Control and defense
 weapon_hammer,War Hammer
 weapon_hammer_role,Slow - but the arena shakes
 weapon_last,last pick (Enter)
-weapon_schwert_line1,LMB: cleave in a wide arc (hold to keep swinging)
-weapon_schwert_line2,RMB: thrust dash through the whole crowd
-weapon_schwert_line3,Q: Bladestorm - spin around, then a shockwave
-weapon_schild_line1,LMB: throw the shield - it comes back fast
-weapon_schild_line2,RMB: shield charge stuns everyone in the way
-weapon_schild_line3,Q: Shield Quake - stun all around you
-weapon_schild_line4,Parry window 40% longer
-weapon_hammer_line1,LMB: ground smash - every third one splits the earth
-weapon_hammer_line2,RMB: leap to the crosshair and crash down
-weapon_hammer_line3,Q: Skyfall - lift them all, then slam them down
-weapon_hammer_line4,Untouchable while in the air
+weapon_schwert_extra,Every hit in a row makes you faster. Every third one heals
+weapon_schild_extra,"Parry window 40% longer, 20% less damage taken"
+weapon_hammer_extra,Untouchable while in the air
+weapon_select_shared,EVERY WEAPON ALSO HAS
+kit_ultimate,ULTIMATE
+kit_schwert_lmb,Cleave
+kit_schwert_lmb_text,Wide swings through the crowd. Every third one sends out a blade of wind.
+kit_schwert_rmb,Thrust Dash
+kit_schwert_rmb_text,Dash right through the crowd. Dodges everything.
+kit_schwert_ult,Bladestorm
+kit_schwert_ult_text,"Spin like a madman, then a shockwave."
+kit_schild_lmb,Shield Throw
+kit_schild_lmb_text,"Flies out and comes back, hits both ways. Every third throw bursts."
+kit_schild_rmb,Shield Charge
+kit_schild_rmb_text,Run them over and stun them all. Dodges everything.
+kit_schild_ult,Shield Quake
+kit_schild_ult_text,"Stun all around you, then a storm of shields."
+kit_hammer_lmb,Ground Smash
+kit_hammer_lmb_text,Crush the ground in front of you. Every third one splits the earth.
+kit_hammer_rmb,Sky Leap
+kit_hammer_rmb_text,"Leap high, pick your landing spot in the air, crash down."
+kit_hammer_ult,Skyfall
+kit_hammer_ult_text,"Lift them all into the sky, then slam them down."
+kit_all_parry,Parry
+kit_all_parry_text,When they flash gold. Your counter hits the whole row.
+kit_all_tornado,Tornado
+kit_all_tornado_text,Drags the crowd into one pile. Then smash the pile.
+kit_all_rage,Rage
+kit_all_rage_text,"Faster, stronger, every hit heals. Breaks a stun."
 boss_name,THE KING'S GIANT
 menu_title_small,THE BRUTAL LIFE OF
 menu_title_big,"THE KING'S
@@ -254,7 +272,7 @@ hint_rmb_schwert,Thrust through the crowd. Also a dodge.
 callout_counter,COUNTER!
 callout_counter_kills,COUNTER  x{kills}
 callout_reflect,RETURN TO SENDER
-hint_rmb_hammer,Leap to the crosshair and crash down. Also a dodge.
+hint_rmb_hammer,"Leap up. Aim in the air, click to crash down. Also a dodge."
 hint_rmb_schild,Shield charge. Also a dodge.
 hint_ult_key,Q
 hint_ult,Unleash your ultimate on the crowd.
@@ -272,16 +290,38 @@ card_tornado_radius,Wide Tornado
 card_tornado_radius_desc,Your tornado pulls from {value} m further away
 card_tornado_cooldown,Storm Caller
 card_tornado_cooldown_desc,-{percent}% tornado cooldown
-card_tornado_fire,Fire Tornado
-card_tornado_fire_desc,Your tornado burns: {damage} damage to everyone in it every 0.4 s
-card_tornado_burst,Thunderclap
-card_tornado_burst_desc,"Your tornado ends in a blast ({damage} damage, {radius} m)"
+card_tornado_prey,Easy Prey
+card_tornado_prey_desc,Enemies held by your tornado take {boost_percent}% more damage
+card_tornado_slip,Slipstream
+card_tornado_slip_desc,Casting the tornado makes your right-click ready again. Pull them in and jump right after.
+rank_boost,{value}% damage
+rank_damage_factor,{value}% damage
+rank_damage,{value} damage
+rank_end_damage,{value} damage at the end
+rank_radius,{value} m radius
+rank_width,{value} m wider
+rank_carry_width,{value} m wider
+rank_stun,{value} s stun
+rank_kills,{value} kill needed
+rank_targets,{value} targets
+rank_pulses,{value} pulse
+rank_aftershocks,{value} aftershock
+rank_bolts,{value} bolts
+rank_pull_speed,{value} m/s pull
+rank_max_per_second,{value} HP per second at most
+level_up_swap_title,ALL SKILL SLOTS ARE FULL
+level_up_swap,Which skill makes room for {name}? It takes over the level.
+level_up_slots,Skills {count} / {max}
+level_up_replaces,Replaces one of your skills
+level_up_back,Back  (right mouse)
+build_title,YOUR BUILD
+build_empty,No cards yet. Level up to get stronger.
 card_corpse_blast,Volatile Corpses
 card_corpse_blast_desc,"+{percent}% chance that a killed enemy explodes ({damage} damage, {radius} m). Chain reactions included."
 card_jupiter,Wrath of Jupiter
 card_jupiter_desc,Every {kills} kills a lightning bolt strikes the crowd ({damage} damage). Each level needs {value} kills less.
 card_blood_harvest,Blood Harvest
-card_blood_harvest_desc,Every kill heals {value} HP
+card_blood_harvest_desc,Every kill heals {value} HP (at most {max_per_second} HP per second)
 card_sword_crescent,Crescent Moon
 card_sword_crescent_desc,Every swing sends a blade of light through the crowd (not just every third)
 card_sword_echo,Echo Blade
@@ -303,9 +343,22 @@ menu_endless,Endless
 menu_endless_record,"Endless record: {time}, {kills} kills"
 hint_tornado_key,F
 hint_tornado,"Tornado! It drags the crowd into one pile. Then smash the pile."
+hint_bellow_key,
+hint_bellow,"His roar stuns you! Red cone: run out of it, or dash through it. Rage breaks a stun."
+hint_champion_key,
+hint_champion,"A Champion! Your hits do not stop his axe. Parry him: that cracks his armor."
 hint_giant_key,
 hint_giant,"Break his golden stance bar: parry his gold attacks, throw rocks back. Then execute him."
 endless_label,Endless {time}   {alive} alive   +{rate}/s
+callout_stunned,STUNNED!
+callout_stunned_rage,[{key}] BREAK FREE
 endless_banner,SURGE {surge}
+endless_banner_nightmare,NIGHTMARE {step}
+event_spears,SPEAR RUSH
+event_arrows,ARROW RAIN
+event_shields,SHIELD WALL
+event_champions,THE KING'S CHAMPIONS
+event_blood,BLOOD MOON
+event_giant,THE GIANT RETURNS
 end_surge,Surge reached
 end_peak,Most enemies at once

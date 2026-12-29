@@ -117,7 +117,7 @@ func _new_things(player: Player, manager: EnemyManager, weapon: String) -> void:
 	press_action("tornado")
 	await _burst(weapon + "_n_tornado", [0.25, 0.4, 0.6, 0.7, 0.6, 0.3])
 	manager.clear()
-	for id: String in ["tornado_fire", "tornado_burst", "tornado_radius"]:
+	for id: String in ["tornado_prey", "tornado_slip", "tornado_radius"]:
 		player.upgrades.pick(id)
 	player.cooldowns.finish("tornado")
 	_wide(manager, player)

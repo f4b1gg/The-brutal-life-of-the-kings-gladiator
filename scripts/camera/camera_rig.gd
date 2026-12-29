@@ -25,6 +25,9 @@ var _kick_speed := Vector2.ZERO
 var _fov_push := 0.0
 var _collapsing := false
 var _fallen := 0.0 # 0 = steht, 1 = liegt
+var _tilt := 0.0 # zusätzliche Neigung (Hammersprung: Blick nach unten auf die Menge), kommt von selbst zurück
+var _tilt_goal := 0.0
+var _tilt_speed := 8.0
 var _shiver_left := 0.0
 var _shiver_length := 1.0
 var _shiver_size := 0.0
@@ -56,6 +59,11 @@ func _process(delta: float) -> void:
 	if _collapsing:
 		_fallen = minf(1.0, _fallen + delta / 0.75)
 	_snap_to_target()
+	if _tilt != _tilt_goal:
+		_tilt = lerpf(_tilt, _tilt_goal, 1.0 - exp(-delta * _tilt_speed))
+		if absf(_tilt - _tilt_goal) < 0.0015:
+			_tilt = _tilt_goal
+		_update_rotation()
 	_update_kick(delta)
 
 
@@ -79,8 +87,17 @@ func collapse() -> void:
 
 
 func stand_up() -> void:
+	_tilt = 0.0
+	_tilt_goal = 0.0
+	_update_rotation()
 	_collapsing = false
 	_fallen = 0.0
+
+
+## Neigt den Blick weich um "radians" zusätzlich (0 = wieder normal). Die Maus wirkt weiter wie immer.
+func tilt_to(radians: float, speed: float) -> void:
+	_tilt_goal = radians
+	_tilt_speed = speed
 
 
 ## Zittern in Grad (Brüllen, Stampfer), klingt über "seconds" aus.
@@ -191,7 +208,7 @@ func _snap_to_target() -> void:
 
 func _update_rotation() -> void:
 	rotation = Vector3(0.0, _yaw, 0.0)
-	_pitch_pivot.rotation = Vector3(_pitch, 0.0, 0.0)
+	_pitch_pivot.rotation = Vector3(clampf(_pitch + _tilt, _pitch_min, _pitch_max), 0.0, 0.0)
 
 
 func _apply_settings() -> void:

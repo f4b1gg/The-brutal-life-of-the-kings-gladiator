@@ -21,6 +21,7 @@ const TYPE_KEYS := {
 	EnemyManager.Type.SPEAR: "spear",
 	EnemyManager.Type.GIANT: "giant",
 	EnemyManager.Type.ARCHER: "archer",
+	EnemyManager.Type.CHAMPION: "champion",
 }
 
 ## Für Tests: false = tote Gegner lassen keine Kugeln fallen (alte Checks ohne Level-ups).
@@ -202,6 +203,9 @@ func _create_multimesh(pool: int) -> void:
 	instance.name = "Orbs"
 	instance.multimesh = _multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Die Kugeln bewegen sich in jedem Bild selbst. Ohne diese Zeile schrieb Godot alle paar Sekunden eine
+	# Warnung, und allein die hielt das Spiel 60 bis 75 ms an (Fabi 2026-12-28: "jetzt fängt es an zu laggen").
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Die ganze Arena als Sichtbarkeits-Kasten, sonst schneidet die Kamera Kugeln am Rand ab.
 	instance.custom_aabb = AABB(Vector3(-200.0, -5.0, -200.0), Vector3(400.0, 10.0, 400.0))
 	add_child(instance)

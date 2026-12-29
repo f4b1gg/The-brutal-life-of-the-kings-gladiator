@@ -6,6 +6,8 @@ extends Control
 const LINES := 34
 
 var _sword: Sword
+var _player: Player
+var _dizzy := 0.0 # so lange noch betäubt (Schrei des Riesen)
 var _speed := 0.0 # 1 = volle Tempo-Linien, klingt ab
 var _glow := 0.0
 var _glow_color := Color(1.0, 0.75, 0.3)
@@ -24,6 +26,8 @@ func _ready() -> void:
 
 func setup(player: Player, enemies: EnemyManager) -> void:
 	_sword = player.sword
+	_player = player
+	player.stunned_long.connect(_on_stunned)
 	player.sword.acted.connect(_on_acted)
 	player.sword.countered.connect(_on_countered)
 	enemies.attack_parried.connect(func(_pos: Vector3) -> void: glow(Color(1.0, 0.76, 0.3), 1.0))
@@ -36,6 +40,7 @@ func clear() -> void:
 	_call_left = 0.0
 	_glow = 0.0
 	_speed = 0.0
+	_dizzy = 0.0
 	queue_redraw()
 
 
@@ -55,6 +60,16 @@ func shout(text: String, color: Color, seconds: float, font_size: int) -> void:
 func glow(color: Color, strength: float) -> void:
 	_glow_color = color
 	_glow = maxf(_glow, strength)
+
+
+## Lange betäubt: großer Ruf, und wer Rage bereit hat, sieht sofort, wie er herauskommt.
+func _on_stunned(seconds: float) -> void:
+	_dizzy = seconds
+	var text := Texts.t("callout_stunned")
+	if _player.rage.can_activate():
+		text += "   " + Texts.t("callout_stunned_rage").format({"key": Rage.key_name()})
+	shout(text, Color("#ff6a4a"), seconds, 58)
+	glow(Color(1.0, 0.25, 0.12), 1.4)
 
 
 func _on_acted(kind: String) -> void:
@@ -90,6 +105,13 @@ func _on_countered(kills: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if _dizzy > 0.0:
+		_dizzy -= delta
+		if not _player.is_stunned(): # Rage hat ihn befreit
+			_dizzy = 0.0
+			_call_left = minf(_call_left, 0.15)
+		else:
+			_glow = maxf(_glow, 0.55 + 0.25 * sin(Time.get_ticks_msec() * 0.012))
 	if _speed <= 0.0 and _glow <= 0.0 and _call_left <= 0.0:
 		return
 	_speed = maxf(0.0, _speed - delta * 3.4)

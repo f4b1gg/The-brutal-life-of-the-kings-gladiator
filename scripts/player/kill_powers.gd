@@ -23,6 +23,7 @@ var _player: Player
 var _enemies: EnemyManager
 var _queue: Array[Vector2] = []
 var _count := 0
+var _harvest_left := 0.0 # so viel darf Blood Harvest gerade noch heilen
 
 
 func setup(player: Player, enemies: EnemyManager) -> void:
@@ -48,17 +49,25 @@ func _on_killed(type: int, world_pos: Vector3) -> void:
 	var cards := _player.upgrades
 	if type == EnemyManager.Type.GIANT:
 		return
+	if type == EnemyManager.Type.CHAMPION:
+		_player.health.heal(Balance.get_float("enemies.champion.kill_heal")) # Belohnung fürs Wagnis
 	if cards.has("blood_harvest"):
-		_player.health.heal(cards.bonus("blood_harvest"))
+		# Höchstens so viel pro Sekunde: Bei 40 Kills pro Sekunde konnte man vorher gar nicht sterben.
+		var amount := minf(cards.bonus("blood_harvest") * Settings.healing, _harvest_left)
+		_harvest_left -= amount
+		_player.health.heal(amount)
 	if cards.has("corpse_blast") and randf() < cards.bonus("corpse_blast") and _queue.size() < 60:
 		_queue.append(Vector2(world_pos.x, world_pos.z))
 	if cards.has("jupiter"):
 		_count += 1
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _player == null or _enemies == null:
 		return
+	if _player.upgrades.has("blood_harvest"):
+		var most := _t("blood_harvest.max_per_second") * Settings.healing
+		_harvest_left = minf(most, _harvest_left + most * delta)
 	for k in mini(PER_TICK, _queue.size()):
 		_blast(_queue.pop_front())
 	var needed := kills_per_bolt()
@@ -99,4 +108,4 @@ func _hit(at: Vector2, radius: float, damage: float, knockback: float, stun: flo
 
 
 func _t(key: String) -> float:
-	return Balance.get_float("transforms." + key)
+	return _player.upgrades.transform(key)

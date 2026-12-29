@@ -11,15 +11,22 @@ extends Node
 ## {percent} (Wert × 100, für Karten mit Anteilen wie 0,06 = 6 %).
 ## Waffenwahl (Fabi 2026-12-08): Angeboten werden nur Karten mit waffe_tag "alle" oder der Waffe des
 ## Runs (weapon, setzt Player.equip()).
-## Verwandlungs-Karten (Fabi 2026-12-09, Kategorie verhalten, Stufe max. 1) ändern, wie eine Fähigkeit
-## funktioniert. Die Waffe fragt has("id"), die Zahlen stehen in balance.json unter transforms.<id>.
-## Vier Karten dieser Kategorie passen zu jeder Waffe (Fabi 2026-12-24, FRAGEN F-013): blood_frenzy
-## (Rage), counter_art (Sword), retribution (Cooldowns), crowd_favorite (Favor).
+## Fähigkeiten (lila Karten, Kategorie verhalten) ändern, wie das Spiel sich spielt. Die Waffe fragt
+## has("id"), die Zahlen stehen in balance.json unter transforms.<id> und kommen über transform("id.key"):
+## Unter "rank" steht, was jede weitere Stufe dazugibt.
+## Man hat nur level_up.skill_slots Plätze dafür (Fabi 2026-12-28, dritter Playtest: "Vielleicht sollten
+## wir die Menge an Special-Fähigkeiten eingrenzen", vorher war Lila immer die beste Wahl). Sind alle
+## Plätze voll, kann eine neue Fähigkeit eine alte ersetzen (swap) und übernimmt deren Stufe.
 
 const PATH := "res://data/upgrades.csv"
 const COLUMNS: Array[String] = ["id", "name", "kategorie", "waffe_tag", "wert_pro_stufe", "max_stufe", "gewicht"]
 ## Kategorie für die Pflicht-Karte "Werte" und für "Waffe oder Verhalten" (KONZEPT: mindestens je eine).
 const STAT := "werte"
+## Fähigkeiten: belegen einen Platz im HUD.
+const SKILL := "verhalten"
+
+## Diese Zahlen zeigt die Karte in Prozent.
+const PERCENT_KEYS: Array[String] = ["boost", "damage_factor"]
 
 ## Eine Karte wurde gewählt (neue Stufe).
 signal picked(id: String, level: int)
@@ -71,6 +78,53 @@ func get_ids() -> PackedStringArray:
 	return ids
 
 
+## Die Fähigkeiten des Spielers in der Reihenfolge, in der er sie genommen hat.
+func get_skills() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for id: String in _levels:
+		if _by_id[id]["category"] == SKILL:
+			ids.append(id)
+	return ids
+
+
+func skill_slots() -> int:
+	return Balance.get_int("level_up.skill_slots")
+
+
+## Ist das eine neue Fähigkeit, für die erst eine andere weichen muss?
+func needs_swap(id: String) -> bool:
+	return _by_id[id]["category"] == SKILL and not has(id) and get_skills().size() >= skill_slots()
+
+
+## Tauscht eine Fähigkeit gegen eine neue. Die neue übernimmt die Stufe der alten (soweit sie geht).
+func swap(old: String, new_id: String) -> void:
+	if not has(old) or not _by_id.has(new_id) or has(new_id):
+		push_error("Tausch geht nicht: %s gegen %s" % [old, new_id])
+		return
+	var level := mini(level_of(old), int(_by_id[new_id]["max_level"]))
+	# An derselben Stelle einsetzen, damit im HUD nichts verrutscht.
+	var next := {}
+	for id: String in _levels:
+		if id == old:
+			next[new_id] = level
+		else:
+			next[id] = _levels[id]
+	_levels = next
+	picked.emit(new_id, level)
+
+
+## Zahl einer Fähigkeit aus balance.json (transforms.<id>.<key>), mit dem Zuwachs ihrer Stufe.
+func transform(path: String) -> float:
+	var value := Balance.get_float("transforms." + path)
+	var id := path.get_slice(".", 0)
+	var level := level_of(id)
+	if level > 1:
+		var grow := "transforms.%s.rank.%s" % [id, path.get_slice(".", 1)]
+		if Balance.has_value(grow):
+			value += Balance.get_float(grow) * (level - 1)
+	return value
+
+
 ## Daten einer Karte: id, name, category, weapon_tag, per_level, max_level, weight.
 func get_card(id: String) -> Dictionary:
 	return _by_id.get(id, {})
@@ -96,14 +150,32 @@ func get_title(id: String) -> String:
 	return Texts.t(_by_id[id]["name"])
 
 
+## Text der Karte. Fähigkeiten, die man schon hat, zeigen nur, was die nächste Stufe besser macht.
 func get_description(id: String) -> String:
+	if has(id) and Balance.has_value("transforms.%s.rank" % id):
+		return _rank_text(id)
+	return get_full_description(id)
+
+
+func _rank_text(id: String) -> String:
+	var grow: Dictionary = Balance.get_value("transforms.%s.rank" % id)
+	var lines := PackedStringArray()
+	for key: String in grow:
+		var step := float(grow[key])
+		lines.append(Texts.t("rank_" + key).format({"value": ("+" if step > 0.0 else "-") + _format(absf(step) * (100.0 if key in PERCENT_KEYS else 1.0))}))
+	return "\n".join(lines)
+
+
+func get_full_description(id: String) -> String:
 	var per := float(_by_id[id]["per_level"])
 	var values := {"value": _format(per), "percent": _format(per * 100.0)}
 	# Verwandlungs-Karten: Zahlen aus balance.json (transforms.<id>), z. B. {targets}.
 	if Balance.has_value("transforms." + id):
 		var extra: Dictionary = Balance.get_value("transforms." + id)
 		for key: String in extra:
-			values[key] = _format(float(extra[key]))
+			if key != "rank":
+				values[key] = _format(float(extra[key]))
+				values[key + "_percent"] = _format(float(extra[key]) * 100.0)
 	return Texts.t(_by_id[id]["name"] + "_desc").format(values)
 
 
@@ -123,9 +195,13 @@ func get_picked() -> Dictionary:
 func roll_choices(count: int) -> PackedStringArray:
 	var stats: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
-	for card in _cards:
-		if is_maxed(card["id"]) or not fits_weapon(card["id"]):
+	for source in _cards:
+		if is_maxed(source["id"]) or not fits_weapon(source["id"]):
 			continue
+		var card := source
+		if needs_swap(card["id"]): # Plätze voll: neue Fähigkeiten kommen noch, aber seltener
+			card = source.duplicate()
+			card["weight"] = float(source["weight"]) * Balance.get_float("level_up.swap_weight")
 		if card["category"] == STAT:
 			stats.append(card)
 		else:

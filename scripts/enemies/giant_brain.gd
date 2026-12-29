@@ -7,6 +7,11 @@ extends RefCounted
 ##   Felswurf: goldener Kreis am Boden, wenn man auf Abstand bleibt. Parade = der Fels fliegt zurück!
 ##   Bodenwelle: Er schmettert die Keule in den Sand, ein goldener Ring läuft durch die ganze Arena.
 ##   Riesensprung: Wer zu weit wegläuft, dem springt er hinterher (roter Kreis, wegdashen).
+##   Betäubungsschrei (BELLOW, Fabi 2026-12-28, dritter Playtest: "Wenn der Boss einen stunt, dann ist es
+##   almost always GG"): Er holt tief Luft, ein roter Kegel wächst vor ihm. Wer beim Schrei darin steht,
+##   ist lange betäubt, und die ganze Meute stürzt sich auf ihn (EnemyManager.frenzy_left). Zur Seite aus
+##   dem Kegel laufen, hinter ihn, oder im richtigen Moment dashen. Rage (E) reißt einen wieder heraus.
+## Im Endlos-Modus wächst sein Schaden mit jeder Stufe (power()), und jeder weitere Riese ist wilder (fury).
 ## Unter der Hälfte seines Lebens wird er wütend: schneller, kürzere Pausen, drei Felsen auf einmal.
 ##
 ## Haltung (Fabi 2026-12-28: "Ein Stance-Meter, das man brechen muss"): Solange er steht, schluckt seine
@@ -16,7 +21,7 @@ extends RefCounted
 ## (execute: ein großes Stück seines Lebens auf einmal). Danach steht er wütender auf, und die nächste
 ## Leiste ist etwas länger. Zahlen in balance.json unter "giant".
 
-enum Act { ENTER, ROAR, WALK, SWING, SWING_END, STOMP, STOMP_END, THROW, THROW_END, WAVE, WAVE_END, LEAP, LEAP_END }
+enum Act { ENTER, ROAR, WALK, SWING, SWING_END, STOMP, STOMP_END, THROW, THROW_END, WAVE, WAVE_END, LEAP, LEAP_END, BELLOW, BELLOW_END }
 
 var act := Act.ENTER
 var enraged := false
@@ -26,6 +31,10 @@ var stomps := 0
 var throws := 0
 var leaps := 0
 var ring_hits := 0
+var bellows := 0
+var bellow_hits := 0
+## Der wievielte Riese im Endlos-Modus ist das (0 = der erste)? Ab dem zweiten schlägt er Kombos.
+var fury := 0
 var rocks_returned := 0
 var executions := 0
 ## Haltung: 0 = steht fest, get_stance_max() = bricht zusammen.
@@ -55,6 +64,7 @@ var _stance_wait := 0.0 # so lange sinkt die Haltungs-Leiste noch nicht
 var _executed := false
 var _executing := false
 var _kneel := 0.0 # 1 = kniet
+var _bellow_wait := 0.0 # bis zum nächsten Betäubungsschrei
 var _far_time := 0.0 # so lange ist der Spieler schon zu weit weg
 var _pending: Array[Array] = [] # Schaden, der erst am Ende des Takts zählt: [Schaden, Herkunft]
 var _circle: MeshInstance3D
@@ -83,6 +93,7 @@ func begin(index: int) -> void:
 	_executed = false
 	_combo_left = 0
 	_far_time = 0.0
+	_bellow_wait = _v("bellow.first_wait")
 	_pending.clear()
 	_facing = _manager._facings[index]
 	_start(Act.ENTER, _v("enter_time"))
@@ -104,7 +115,7 @@ func end() -> void:
 
 ## Roter bzw. goldener Pfeil am Bildrand: {} = gerade keine Gefahr.
 func get_threat(index: int) -> Dictionary:
-	if act != Act.STOMP and act != Act.THROW and act != Act.WAVE and act != Act.LEAP:
+	if act != Act.STOMP and act != Act.THROW and act != Act.WAVE and act != Act.LEAP and act != Act.BELLOW:
 		return {}
 	var pos := _manager._positions[index]
 	return {"position": Vector3(pos.x, 2.5, pos.y), "parryable": act == Act.THROW or act == Act.WAVE, "time_left": _time}
@@ -251,6 +262,7 @@ func update(i: int, delta: float, player_pos: Vector2) -> void:
 		_wait = 0.35
 		return
 	_kneel = move_toward(_kneel, 0.0, delta * 3.0)
+	_bellow_wait -= delta
 	_far_time = _far_time + delta if distance > _v("leap.min_distance") else 0.0
 	if not enraged and _manager._healths[i] < _manager._max_hp[EnemyManager.Type.GIANT] * _v("rage_below") and act == Act.WALK:
 		enraged = true
@@ -348,6 +360,24 @@ func update(i: int, delta: float, player_pos: Vector2) -> void:
 			_show(figure, i, -0.42 * (1.0 - smoothstep(0.4, 1.0, progress)), 0.0, 0.0, 0.0, delta)
 			if _time <= 0.0:
 				_after_attack()
+		Act.BELLOW:
+			# Tief Luft holen: Er bäumt sich auf und dreht sich mit, bis kurz vor dem Schrei.
+			if _time > _v("bellow.lock_time"):
+				_turn(to_player, _v("bellow.turn_speed"), delta)
+			var breath := smoothstep(0.0, 0.8, progress)
+			figure.set_pose("rest", "side", breath * 0.75)
+			figure.hold_rock(breath * 0.55, false)
+			_show(figure, i, 0.34 * breath, 0.0, sin(_manager._clock * 34.0) * 0.012 * breath, 0.12 * breath, delta)
+			_place(_circle, pos, _v("bellow.range"), progress, _facing, deg_to_rad(_v("bellow.arc_deg")) * 0.5)
+			if _time <= 0.0:
+				_bellow(i, player_pos)
+		Act.BELLOW_END:
+			var shout := 1.0 - smoothstep(0.55, 1.0, progress)
+			figure.set_pose("strike", "rest", smoothstep(0.55, 1.0, progress))
+			figure.hold_rock(shout * 0.9, false)
+			_show(figure, i, -0.34 * shout, 0.0, sin(_manager._clock * 60.0) * 0.022 * shout, 0.0, delta)
+			if _time <= 0.0:
+				_after_attack()
 		Act.LEAP:
 			# Erst in die Knie, dann durch die Luft. Der Kreis läuft mit, bis er abspringt.
 			_turn(to_player, _v("turn_speed"), delta)
@@ -387,6 +417,8 @@ func _choose(i: int, distance: float, player_pos: Vector2) -> void:
 		next = forced as Act
 	elif _far_time > _v("leap.patience") or (distance > _v("leap.min_distance") and randf() < _v("leap.chance")):
 		next = Act.LEAP # Weglaufen hilft nicht (Fabi 2026-12-28: "Man hält einfach die ganze Zeit Abstand")
+	elif _bellow_wait <= 0.0 and distance < _v("bellow.range") - 2.0:
+		next = Act.BELLOW
 	elif distance > _v("rock.min_distance"):
 		next = Act.THROW if _is_free_shot() and (_last == Act.WAVE or randf() < 0.55) else Act.WAVE
 	elif distance > _v("swing.reach") - 0.4:
@@ -404,9 +436,13 @@ func _choose(i: int, distance: float, player_pos: Vector2) -> void:
 	match next:
 		Act.SWING:
 			_side = 1.0
-			_combo_left = mini(2, breaks + (1 if enraged else 0)) if forced < 0 else 0
+			_combo_left = mini(2, breaks + mini(1, fury) + (1 if enraged else 0)) if forced < 0 else 0
 			_begin_swing(i, _v("swing.windup"))
 			_manager.boss_event.emit("grunt", _ground(_manager._positions[i]))
+		Act.BELLOW:
+			_bellow_wait = _v("bellow.cooldown") * (_v("rage_pause") if enraged or fury >= 2 else 1.0)
+			_start(next, _v("bellow.windup") * (_v("rage_windup") if enraged else 1.0))
+			_manager.boss_event.emit("inhale", _ground(_manager._positions[i]))
 		Act.WAVE:
 			_start(next, _v("wave.windup") * (_v("rage_windup") if enraged else 1.0))
 			_manager.boss_event.emit("grunt", _ground(_manager._positions[i]))
@@ -470,7 +506,39 @@ func _swing(i: int, player_pos: Vector2) -> void:
 		return
 	if _is_safe():
 		return
-	_manager.land_blow(i, _v("swing.damage"), 0.0, offset.normalized() if offset.length_squared() > 0.0001 else Vector2.DOWN, _v("swing.push"), 0.25)
+	_manager.land_blow(i, _v("swing.damage") * power(), 0.0, offset.normalized() if offset.length_squared() > 0.0001 else Vector2.DOWN, _v("swing.push"), _v("swing.stun"))
+
+
+# --- Betäubungsschrei ---
+
+func _bellow(i: int, player_pos: Vector2) -> void:
+	bellows += 1
+	_circle.visible = false
+	_start(Act.BELLOW_END, _v("bellow.recover"))
+	var pos := _manager._positions[i]
+	_manager.boss_event.emit("bellow", _ground(pos))
+	if not in_bellow(pos, player_pos) or _is_safe():
+		return
+	bellow_hits += 1
+	_manager.frenzy_left = _v("bellow.stun") + 0.4
+	_hurt(_v("bellow.damage"), _ground(pos), player_pos - pos, 0.6, _v("bellow.stun"))
+
+
+func in_bellow(pos: Vector2, player_pos: Vector2) -> bool:
+	var offset := player_pos - pos
+	var forward := Vector2(-sin(_facing), -cos(_facing))
+	return offset.length() <= _v("bellow.range") and absf(forward.angle_to(offset)) <= deg_to_rad(_v("bellow.arc_deg")) * 0.5
+
+
+## Blickrichtung des Riesen (für Effekte: Dorthin rollt die Druckwelle).
+func get_forward() -> Vector3:
+	return Vector3(-sin(_facing), 0.0, -cos(_facing))
+
+
+## Schaden-Faktor: in der Arena 1, im Endlos-Modus wie bei allen Gegnern höher von Stufe zu Stufe.
+## (Bis zum dritten Playtest wuchs nur ihr Schaden, er war nach 4 Minuten "gar keine Gefahr".)
+func power() -> float:
+	return clampf(Settings.endless_damage * _v("power_share"), 1.0, _v("power_max"))
 
 
 ## Steht der Spieler im Bogen des Keulenschwungs (mit so viel Zugabe in Metern und Grad)?
@@ -516,7 +584,7 @@ func _update_rings(delta: float, player_pos: Vector2) -> void:
 				_parry_ring(ring, player_pos)
 			elif not _is_safe():
 				ring_hits += 1
-				_hurt(_v("wave.damage"), _ground(ring["center"]), player_pos - ring["center"], _v("wave.push"), 0.3)
+				_hurt(_v("wave.damage"), _ground(ring["center"]), player_pos - ring["center"], _v("wave.push"), _v("wave.stun"))
 		if ring["front"] >= _v("wave.range"):
 			_rings.remove_at(k)
 
@@ -544,7 +612,7 @@ func _land(i: int, player_pos: Vector2) -> void:
 	_fling(i, _v("leap.radius"), 360.0, Vector2.RIGHT, _v("stomp.push"))
 	var offset := player_pos - pos
 	if offset.length() <= _v("leap.radius") and not _is_safe():
-		_hurt(_v("leap.damage"), _ground(pos), offset, _v("stomp.push"), 0.35)
+		_hurt(_v("leap.damage"), _ground(pos), offset, _v("stomp.push"), _v("leap.stun"))
 
 
 func _stomp(i: int, player_pos: Vector2) -> void:
@@ -556,7 +624,7 @@ func _stomp(i: int, player_pos: Vector2) -> void:
 	_fling(i, _v("stomp.radius"), 360.0, Vector2.RIGHT, _v("stomp.push"))
 	var offset := player_pos - pos
 	if offset.length() <= _v("stomp.radius") and not _is_safe():
-		_hurt(_v("stomp.damage"), _ground(pos), offset, _v("stomp.push"), 0.35)
+		_hurt(_v("stomp.damage"), _ground(pos), offset, _v("stomp.push"), _v("stomp.stun"))
 
 
 func _throw(i: int, player_pos: Vector2) -> void:
@@ -662,7 +730,7 @@ func _fling(me: int, radius: float, arc_deg: float, forward: Vector2, push: floa
 
 
 func _hurt(damage: float, from: Vector3, offset: Vector2, push: float, stun: float) -> void:
-	_manager.player_hit.emit(damage, EnemyManager.Type.GIANT, from)
+	_manager.player_hit.emit(damage * power(), EnemyManager.Type.GIANT, from)
 	var away := offset.normalized() if offset.length_squared() > 0.0001 else Vector2.DOWN
 	_manager.player_knocked.emit(Vector3(away.x, 0.0, away.y), push, stun)
 

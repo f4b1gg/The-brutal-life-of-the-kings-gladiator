@@ -78,8 +78,8 @@ func update_ult(delta: float) -> bool:
 
 func _spin_hit() -> void:
 	ticks += 1
-	_sword.acted.emit("swing")
-	_sword._play_stretched(_sword._anim("cleave"), _v("tick"))
+	_sword.acted.emit("whirl")
+	_sword._play_stretched("whirl", _v("tick"), 0.0)
 	var radius := _v("radius")
 	_sword.show_ring(radius)
 	var enemies := _sword._enemies
@@ -94,7 +94,7 @@ func _spin_hit() -> void:
 
 func _slam() -> void:
 	_sword.acted.emit("slam")
-	_sword._play_stretched(_sword._anim("cleave"), maxf(0.12, _v("slam_recover")))
+	_sword._play_stretched("ult_slam", maxf(0.12, _v("slam_recover")))
 	var radius := _v("slam_radius")
 	_sword.show_ring(radius)
 	var enemies := _sword._enemies

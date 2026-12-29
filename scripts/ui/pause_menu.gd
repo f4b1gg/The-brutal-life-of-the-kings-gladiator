@@ -21,6 +21,9 @@ signal menu_requested
 @onready var _quit_button: Button = %QuitButton
 
 var _refresh_extra: Array[Callable] = []
+var _upgrades: Upgrades
+var _build: RichTextLabel
+var _build_panel: PanelContainer
 var _from_menu := false # als Einstellungen aus dem Hauptmenü geöffnet
 var _menu_button: Button
 
@@ -62,6 +65,45 @@ func _ready() -> void:
 	_quit_button.pressed.connect(get_tree().quit)
 
 
+## Alle Karten des Runs links neben dem Menü ("Your Build"), damit man in Ruhe nachsehen kann, was man hat.
+func setup(upgrades: Upgrades) -> void:
+	_upgrades = upgrades
+	_build_panel = PanelContainer.new()
+	_build_panel.position = Vector2(40.0, 90.0)
+	_build_panel.custom_minimum_size = Vector2(400.0, 0.0)
+	_build_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_build_panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	_build_panel.add_child(margin)
+	_build = RichTextLabel.new()
+	_build.bbcode_enabled = true
+	_build.fit_content = true
+	_build.scroll_active = false
+	_build.autowrap_mode = TextServer.AUTOWRAP_OFF # sonst rechnet es erst mit Breite 0 und wird riesig hoch
+	_build.custom_minimum_size = Vector2(330.0, 0.0)
+	_build.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build.add_theme_font_size_override("normal_font_size", 20)
+	_build.add_theme_font_size_override("bold_font_size", 20)
+	margin.add_child(_build)
+
+
+## Text der Übersicht: Fähigkeiten zuerst, dann der Rest, mit Stufe.
+func get_build_text() -> String:
+	var lines := PackedStringArray(["[font_size=26]%s[/font_size]" % Texts.t("build_title")])
+	var picked := _upgrades.get_picked()
+	if picked.is_empty():
+		lines.append(Texts.t("build_empty"))
+	for category in ["verhalten", "waffe", "rage", "werte"]:
+		var color := "#" + Balance.get_color("level_up.%s_color" % category).to_html(false)
+		for id: String in picked:
+			var card := _upgrades.get_card(id)
+			if card["category"] == category:
+				lines.append("[color=%s]%s[/color]  %d/%d" % [color, _upgrades.get_title(id), picked[id], card["max_level"]])
+	return "\n".join(lines)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# Hat jemand anderes pausiert (z. B. der Todesbildschirm), bleibt das Menü zu.
 	if not visible and get_tree().paused:
@@ -96,6 +138,10 @@ func open(from_menu := false) -> void:
 	for refresh in _refresh_extra:
 		refresh.call()
 	_update_phase_buttons()
+	if _build_panel != null:
+		_build_panel.visible = not from_menu
+		_build.text = get_build_text()
+		_build_panel.reset_size()
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

@@ -58,6 +58,25 @@ const SWINGS := {
 		[0.46, Vector3(0.2, -0.68, -0.54), Vector3(-0.4, 0.1, -0.1), 0.0],
 		[0.55] + SWORD_REST,
 	],
+	# Klingensturm: Die Klinge kreist waagerecht um ihn, rechts herein, links hinaus. Sie geht nie in die
+	# Ruhe-Haltung zurück, jeder Wirbel-Treffer ist eine Runde.
+	"whirl": [
+		[0.0, Vector3(0.46, -0.2, -0.54), Vector3(-1.2, -1.35, 0.0), 0.0],
+		[0.05, Vector3(0.36, -0.19, -0.6), Vector3(-1.2, -1.1, 0.0), 0.0],
+		[0.1, Vector3(0.09, -0.18, -0.72), Vector3(-1.2, -0.3, 0.0), 0.0],
+		[0.15, Vector3(-0.14, -0.18, -0.7), Vector3(-1.2, 0.6, 0.0), 0.0],
+		[0.2, Vector3(-0.42, -0.2, -0.56), Vector3(-1.2, 1.35, 0.0), 0.0],
+		[0.25, Vector3(-0.58, -0.22, -0.5), Vector3(-1.2, 1.6, 0.0), 0.0],
+	],
+	# Abschluss des Klingensturms: von oben in den Boden.
+	"ult_slam": [
+		[0.0, Vector3(0.1, 0.08, -0.52), Vector3(0.35, 0.1, 0.0), HALF],
+		[0.05, Vector3(0.06, -0.3, -0.78), Vector3(-1.75, 0.05, 0.0), HALF],
+		[0.09, Vector3(0.05, -0.36, -0.76), Vector3(-1.85, 0.04, 0.0), HALF],
+		[0.26, Vector3(0.05, -0.35, -0.75), Vector3(-1.82, 0.04, 0.0), HALF],
+		[0.38, Vector3(0.12, -0.42, -0.66), Vector3(-0.8, 0.12, -0.1), HALF * 0.4],
+		[0.48] + SWORD_REST,
+	],
 	# Parade geklappt: Die Wucht drückt die Klinge kurz zurück, dann steht sie rechts bereit zum Konter.
 	"parry_hit": [
 		[0.0, Vector3(-0.18, -0.19, -0.52), Vector3(0.0, 0.22, -1.4), 0.0],
@@ -127,15 +146,28 @@ const HAMMER := {
 		[0.7, Vector3(0.2, -0.56, -0.6), Vector3(-0.9, 0.5, -0.2), 0.0],
 		[0.85] + HAMMER_REST,
 	],
-	# Sprung: Hammer über den Kopf, Einschlag bei 70 % der Länge.
-	"hammer_leap": [
-		[0.0, Vector3(0.2, -0.36, -0.6), Vector3(0.0, 0.3, -0.3), 0.0],
-		[0.16, Vector3(0.1, -0.14, -0.56), Vector3(0.35, 0.1, -0.12), 0.0],
-		[0.58, Vector3(0.09, -0.08, -0.54), Vector3(0.5, 0.08, -0.1), 0.0],
-		[0.65, Vector3(0.1, -0.12, -0.68), Vector3(-0.8, 0.2, 0.0), 0.0],
-		[0.7, Vector3(0.14, -0.32, -0.76), Vector3(-1.82, 0.32, 0.0), 0.0],
-		[0.88, Vector3(0.14, -0.34, -0.7), Vector3(-1.78, 0.34, 0.0), 0.0],
-		[1.0] + HAMMER_REST,
+	# Sprung, drei Teile: kurz in die Knie und den Hammer mit hochreißen …
+	"hammer_leap_up": [
+		[0.0] + HAMMER_REST,
+		[0.07, Vector3(0.24, -0.62, -0.58), Vector3(-0.3, 0.5, -0.3), 0.0],
+		[0.24, Vector3(0.12, -0.2, -0.56), Vector3(0.2, 0.15, -0.14), 0.0],
+		[0.36, Vector3(0.2, -0.06, -0.52), Vector3(0.46, -0.1, -0.34), 0.0],
+	],
+	# … oben schweben, der Hammer steht weit über dem Kopf und zieht langsam nach hinten …
+	"hammer_leap_hang": [
+		[0.0, Vector3(0.2, -0.06, -0.52), Vector3(0.46, -0.1, -0.34), 0.0],
+		[0.4, Vector3(0.26, 0.0, -0.5), Vector3(0.52, -0.16, -0.46), 0.0],
+		[0.9, Vector3(0.28, 0.03, -0.48), Vector3(0.6, -0.18, -0.5), 0.0],
+	],
+	# … und alles nach unten. Einschlag bei 42 % der Länge.
+	"hammer_leap_down": [
+		[0.0, Vector3(0.28, 0.03, -0.48), Vector3(0.62, -0.18, -0.5), 0.0],
+		[0.12, Vector3(0.1, -0.04, -0.54), Vector3(0.6, 0.05, -0.02), 0.0],
+		[0.17, Vector3(0.1, -0.12, -0.68), Vector3(-0.8, 0.2, 0.0), 0.0],
+		[0.21, Vector3(0.14, -0.32, -0.76), Vector3(-1.82, 0.32, 0.0), 0.0],
+		[0.26, Vector3(0.14, -0.27, -0.72), Vector3(-1.7, 0.33, 0.0), 0.0],
+		[0.38, Vector3(0.14, -0.34, -0.7), Vector3(-1.78, 0.34, 0.0), 0.0],
+		[0.5] + HAMMER_REST,
 	],
 	"hammer_parry": [
 		[0.0] + HAMMER_REST,

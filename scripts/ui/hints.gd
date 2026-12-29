@@ -6,7 +6,7 @@ extends Control
 const SHOW_TIME := 9.0
 const PAUSE := 25.0
 const SHOWS := 3
-const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "tornado", "ult", "giant", "favor", "spear", "archer"]
+const ORDER: Array[String] = ["counter", "gift", "move", "attack", "parry", "rmb", "tornado", "ult", "bellow", "giant", "champion", "favor", "spear", "archer"]
 
 var _player: Player
 var _enemies: EnemyManager
@@ -16,6 +16,7 @@ var _current := ""
 var _alpha := 0.0
 var _shown_for := 0.0
 var _walked := 0.0
+var _was_stunned := false # der Schrei des Riesen hat ihn schon einmal erwischt
 var _last := Vector3.ZERO
 var _counts := {}
 var _shows := {} # Hinweis → so oft stand er schon ganz da
@@ -23,6 +24,7 @@ var _quiet_until := {} # Hinweis → bis zu dieser Spielzeit schweigt er
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS # auch bei Pause, um sich dann zu verstecken
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -33,6 +35,7 @@ func setup(player: Player, enemies: EnemyManager, gifts: CrowdGifts, stats: RunS
 	_stats = stats
 	player.sword.acted.connect(_on_acted)
 	player.sword.parried.connect(_done.bind("parry", 2))
+	player.stunned_long.connect(func(_seconds: float) -> void: _was_stunned = true)
 	gifts.picked_up.connect(_done.bind("gift", 1))
 
 
@@ -62,6 +65,9 @@ func _done(hint: String, times: int) -> void:
 func _process(delta: float) -> void:
 	if _player == null or not Settings.extras:
 		return
+	visible = not get_tree().paused # hinter Kartenwahl und Pausenmenü wären sie nur Durcheinander
+	if not visible:
+		return
 	var here := _player.global_position
 	_walked += minf(1.0, here.distance_to(_last))
 	_last = here
@@ -71,7 +77,7 @@ func _process(delta: float) -> void:
 	if next == _current:
 		_shown_for += delta
 		# Reine Hinweise ohne Taste gelten nach ein paar Sekunden als gelesen.
-		if _current in ["favor", "spear", "archer", "giant"] and _shown_for > 7.0:
+		if _current in ["favor", "spear", "archer", "giant", "bellow", "champion"] and _shown_for > 7.0:
 			Save.learn_hint(_current)
 		elif not _current.is_empty() and _shown_for > SHOW_TIME:
 			_shows[_current] = int(_shows.get(_current, 0)) + 1
@@ -111,6 +117,10 @@ func _fits(hint: String) -> bool:
 			return _stats.time > 40.0 and _player.cooldowns.is_ready("ult") and _enemies.get_count() >= 4
 		"tornado":
 			return _stats.time > 30.0 and _player.cooldowns.is_ready("tornado") and _enemies.get_count() >= 6
+		"bellow":
+			return _was_stunned and _enemies.get_boss_index() >= 0 and not _player.is_stunned()
+		"champion":
+			return _enemies.has_type(EnemyManager.Type.CHAMPION)
 		"giant":
 			return _enemies.get_boss_index() >= 0
 		"favor":

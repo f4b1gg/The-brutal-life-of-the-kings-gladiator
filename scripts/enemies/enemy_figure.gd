@@ -43,6 +43,9 @@ var run_speed := 3.2
 ## Wie stark der Körper beim goldenen Aufblitzen mitleuchtet (die Waffe leuchtet immer voll).
 var body_gold := 1.0
 var stride_factor := 1.0
+## Neigung nach vorne (−) oder hinten (+) und Größe, setzt der EnemyManager.
+var lean := 0.0
+var size := Basis.IDENTITY
 var _pose := Vector3.ZERO # Schulter, Ellbogen, Handgelenk (Bogenmaß)
 
 
@@ -64,6 +67,10 @@ func build(kind: String, variant: int) -> void:
 	if kind == "shield":
 		_shield = _add_mesh("Shield", Figures.shield(), self)
 		_shield.position = Balance.get_vec3("enemies.shield_board.offset")
+	if kind == "champion":
+		size = Basis.from_scale(Vector3.ONE * Balance.get_float("enemies.champion.size"))
+		scale = size.get_scale()
+		stride_factor = 0.8
 	reset()
 
 
@@ -79,6 +86,7 @@ func _add_mesh(node_name: String, mesh: Mesh, parent: Node3D) -> MeshInstance3D:
 
 func reset() -> void:
 	emerge = Vector3.ZERO
+	lean = 0.0
 	_phase = randf() * TAU
 	_amount = 0.0
 	_arms_up = 0.0

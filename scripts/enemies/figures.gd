@@ -18,7 +18,7 @@ const BONE := "#d8cbb0"
 const ROYAL := "#6a3f78"
 const ROYAL_DARK := "#46305a"
 
-const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "archer": 2, "mage": 2, "giant": 1, "gladiator": 1}
+const VARIANTS := {"recruit": 5, "shield": 2, "spear": 2, "archer": 2, "mage": 2, "giant": 1, "gladiator": 1, "champion": 2}
 const SHOULDER_HEIGHT := 1.36
 ## Punkt der Schulter, an der der Waffenarm hängt.
 const SHOULDER := Vector3(0.25, 1.36, 0.0)
@@ -94,6 +94,8 @@ static func _build_body(kind: String, variant: int) -> ArrayMesh:
 			_giant(kit)
 		"gladiator":
 			_gladiator(kit)
+		"champion":
+			_champion(kit, variant)
 	return kit.build(material())
 
 
@@ -283,6 +285,41 @@ static func _shield_bearer(kit: MeshKit, variant: int) -> void:
 	kit.stack(Vector3(0.0, 0.0, 0.0), [[0.62, 0.3, 0.05, 0.2], [1.0, 0.25, 0.045, 0.2], [1.42, 0.17, 0.035, 0.13]], 6, Color(ROYAL_DARK), MeshKit.Part.CLOTH) # kurzer Umhang
 
 
+## Champion: Leibgarde des Königs. Schwarzer Panzer mit Bronzerand, Stachelschultern, langer Umhang,
+## geschlossener Helm mit hohem Busch und glühenden Augen. Soll aus jeder Horde herausragen.
+static func _champion(kit: MeshKit, variant: int) -> void:
+	var black := metal("#34333c")
+	var edge := metal(BRONZE)
+	var cloth := Color(ROYAL).lightened(0.08) if variant == 0 else Color("#7c2b35")
+	_legs(kit, Color("#2a2730"), Color("#1d1a1f"), black.lightened(0.05))
+	_torso(kit, black, 1.34)
+	kit.stack(Vector3.ZERO, [[1.0, 0.2, 0.158], [1.16, 0.262, 0.2], [1.32, 0.29, 0.196], [1.42, 0.2, 0.14]], 9, black.lightened(0.06)) # Brustpanzer
+	kit.stack(Vector3.ZERO, [[0.985, 0.215, 0.17], [1.02, 0.222, 0.176]], 9, edge)
+	kit.box(Vector3(0.0, 1.27, -0.2), Vector3(0.1, 0.1, 0.03), edge, MeshKit.Part.BODY, Basis(Vector3.BACK, PI * 0.25))
+	_skirt(kit, cloth.darkened(0.15), 0.5, 0.28)
+	_straps(kit, Color("#1f1c22"))
+	_belt(kit, Color("#1f1c22"), edge)
+	for side: float in [-1.0, 1.0]:
+		var tilt := Basis(Vector3.BACK, -0.5 * side)
+		for layer in 3:
+			kit.stack(Vector3((0.25 + 0.04 * layer) * side, 1.44 - 0.055 * layer, 0.0), [[-0.03, 0.135, 0.145], [0.03, 0.11, 0.125], [0.05, 0.04, 0.06]], 8, black.lightened(0.05 * layer), MeshKit.Part.BODY, tilt)
+		for spike in 3:
+			var from := Vector3((0.29 + 0.03 * spike) * side, 1.5 - 0.035 * spike, -0.09 + 0.09 * spike)
+			kit.limb(from, from + Vector3(0.11 * side, 0.17, 0.0), 0.028, 0.002, edge, MeshKit.Part.BODY, 5)
+	_head(kit, Color(SKIN[2]))
+	kit.stack(Vector3(0.0, 1.62, 0.0), [[-0.17, 0.1, 0.115, -0.02], [-0.06, 0.135, 0.15], [0.08, 0.132, 0.148], [0.16, 0.09, 0.105], [0.21, 0.03, 0.04]], 9, black)
+	kit.box(Vector3(0.0, 1.642, -0.146), Vector3(0.19, 0.035, 0.02), Color("#0b090c"))
+	kit.box(Vector3(0.0, 1.56, -0.15), Vector3(0.022, 0.2, 0.024), edge)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.045 * side, 1.642, -0.156), Vector3(0.04, 0.016, 0.01), Color("#ff5a2a"), MeshKit.Part.GLOW)
+	for k in 7: # hoher Helmbusch von vorne nach hinten
+		var angle := lerpf(-1.0, 1.75, k / 6.0)
+		var dir := Vector3(0.0, cos(angle), sin(angle))
+		kit.box(Vector3(0.0, 1.68, 0.0) + dir * 0.23, Vector3(0.05, 0.2, 0.085), cloth.lightened(0.1 * (k % 2)), MeshKit.Part.BODY, Basis(Vector3.RIGHT, angle))
+	_left_arm(kit, black, black.lightened(0.08), Color("#1d1a1f"))
+	kit.stack(Vector3.ZERO, [[0.2, 0.36, 0.06, 0.27], [0.8, 0.31, 0.055, 0.22], [1.45, 0.21, 0.045, 0.15]], 7, cloth, MeshKit.Part.CLOTH) # langer Umhang
+
+
 static func _spearman(kit: MeshKit, variant: int) -> void:
 	var skin := Color(SKIN[1 + variant])
 	var mail := metal(DARK_IRON)
@@ -455,6 +492,10 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 			skin = Color(SKIN[(variant * 2 + 1) % SKIN.size()])
 			upper = Color("#5b5a45") if variant == 0 else Color("#4d4a58")
 			lower = Color(LEATHER)
+		"champion":
+			skin = Color("#1d1a1f")
+			upper = metal("#34333c")
+			lower = metal("#45434e")
 		"giant":
 			return _build_giant_arm(kit)
 		"gladiator":
@@ -478,6 +519,13 @@ static func _build_arm(kind: String, variant: int) -> ArrayMesh:
 		kit.blade(Vector3(0.0, 0.0, -1.72), Vector3(0.0, 0.0, -2.1), Vector3(0.11, 0.0, 0.0), 0.035, metal("#c2c7cd"), tool, 0.75)
 		kit.box(Vector3(0.0, 0.0, -1.72), Vector3(0.05, 0.05, 0.05), metal(BRONZE), tool)
 		kit.box(Vector3(0.0, -0.06, -1.6), Vector3(0.012, 0.13, 0.17), Color(ROYAL), tool)
+		return kit.build(material())
+	if kind == "champion": # Doppelaxt
+		kit.limb(Vector3(0.0, 0.0, -0.3), Vector3(0.0, 0.0, -1.62), 0.024, 0.024, Color("#2b2025"), tool, 6)
+		kit.limb(Vector3(0.0, 0.0, -1.6), Vector3(0.0, 0.0, -1.78), 0.026, 0.003, metal(IRON), tool, 5)
+		kit.box(Vector3(0.0, 0.0, -1.4), Vector3(0.06, 0.1, 0.2), metal(BRONZE), tool)
+		for up: float in [-1.0, 1.0]:
+			kit.blade(Vector3(0.0, 0.03 * up, -1.4), Vector3(0.0, 0.32 * up, -1.4), Vector3(0.0, 0.0, 0.44), 0.05, metal("#aeb4bd"), tool, 0.15)
 		return kit.build(material())
 	match variant if kind == "recruit" else 0:
 		1: # Keule mit Nägeln

@@ -23,7 +23,7 @@ func setup(spawner: WaveSpawner, endless: EndlessMode = null) -> void:
 	_spawner = spawner
 	_endless = endless
 	if endless != null:
-		endless.surged.connect(func(number: int) -> void: _show_banner(Texts.t("endless_banner").format({"surge": number}), Balance.get_color("hud.wave.final_color")))
+		endless.surged.connect(_on_surged)
 	spawner.wave_started.connect(_on_wave_started)
 	spawner.all_waves_cleared.connect(_on_all_cleared)
 
@@ -41,6 +41,17 @@ func get_state() -> Dictionary:
 
 func _on_wave_started(number: int) -> void:
 	_show_banner(Texts.t("wave_banner").format({"wave": number}), Balance.get_color("hud.wave.banner_color"))
+
+
+## "SURGE 7" und darunter das Thema der Stufe, z. B. "ARROW RAIN" (EndlessMode.event), oder der Riese.
+func _on_surged(number: int) -> void:
+	var step := _endless.nightmare()
+	var text := Texts.t("endless_banner").format({"surge": number}) if step == 0 else Texts.t("endless_banner_nightmare").format({"step": step})
+	if not _endless.event.is_empty():
+		text += "\n" + Texts.t("event_" + _endless.event)
+	elif _endless.giant_now:
+		text += "\n" + Texts.t("event_giant")
+	_show_banner(text, Balance.get_color("hud.wave.final_color"))
 
 
 func _on_all_cleared() -> void:
@@ -88,5 +99,6 @@ func _make_label(font_size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", Balance.get_int("hud.wave.outline_px"))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(label)
 	return label

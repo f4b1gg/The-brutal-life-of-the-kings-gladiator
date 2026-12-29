@@ -15,6 +15,9 @@ extends CharacterBody3D
 ## Level-ups (M5): Experience zählt die XP, Upgrades hält die gewählten Karten. Die Karte
 ## "Running Speed" macht das Laufen schneller (nicht den Dash).
 
+## Lange betäubt, z. B. vom Schrei des Riesen (für Anzeige, Ton und Kamera).
+signal stunned_long(seconds: float)
+
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var health: Health = $Health
 @onready var cooldowns: Cooldowns = $Cooldowns
@@ -41,6 +44,10 @@ var _dash_speed := 0.0
 var _knock_direction := Vector3.ZERO
 var _knock_left := 0.0 # Meter, die der Rückstoß noch wirft
 var _stun_left := 0.0 # Sekunden betäubt
+var _stun_guard := 0.0 # so lange kann ihn nichts mehr lange betäuben
+var _flying := false # Hammersprung: Tempo und Höhe kommen von der Waffe
+var _fly_speed := Vector2.ZERO
+var _fly_height := 0.0
 
 
 func _ready() -> void:
@@ -60,6 +67,7 @@ func _ready() -> void:
 func setup_combat(enemies: EnemyManager) -> void:
 	sword.setup(self, camera_rig, enemies, cooldowns)
 	rage.setup(self, health, cooldowns, enemies)
+	rage.started.connect(break_stun)
 	curses.setup(health)
 	favor.setup(enemies, sword)
 	cooldowns.curses = curses
@@ -79,8 +87,10 @@ func setup_combat(enemies: EnemyManager) -> void:
 ## Neuer Run: zurück zum Start, volle HP, alle Abklingzeiten bereit, Waffe in der Hand.
 func reset_for_run() -> void:
 	stop_dash()
+	end_flight()
 	_knock_left = 0.0
 	_stun_left = 0.0
+	_stun_guard = 0.0
 	_hop_gravity = 0.0
 	_move_to_spawn()
 	# Erst die Karten zurücksetzen, dann die HP (ihr Maximum hängt an den Karten).
@@ -123,8 +133,17 @@ func stop_dash() -> void:
 
 ## Wirft den Spieler "distance" Meter waagerecht in "direction" (Speer-Ansturm getroffen) und
 ## betäubt ihn danach "stun" Sekunden (die Zeit läuft schon während des Rückstoßes).
+## Lange Betäubungen (Schrei des Riesen) folgen nie direkt aufeinander: Danach ist man stun_guard Sekunden
+## lang höchstens ganz kurz zu betäuben. Rage reißt einen sofort heraus (break_stun).
 func knock_back(direction: Vector3, distance: float, stun := 0.0) -> void:
+	if _flying:
+		return # hoch oben im Hammersprung trifft ihn nichts
 	stop_dash()
+	if _stun_guard > 0.0:
+		stun = minf(stun, 0.2)
+	elif stun >= 0.6:
+		_stun_guard = stun + Balance.get_float("player.stun_guard")
+		stunned_long.emit(stun)
 	_knock_direction = Vector3(direction.x, 0.0, direction.z).normalized()
 	_knock_left = distance
 	_stun_left = maxf(_stun_left, stun)
@@ -133,8 +152,16 @@ func knock_back(direction: Vector3, distance: float, stun := 0.0) -> void:
 ## Tödlich getroffen: Der Blick kippt zur Seite, nichts reagiert mehr (bis zum nächsten Run).
 func collapse() -> void:
 	stop_dash()
+	end_flight()
 	_stun_left = 999.0
 	camera_rig.collapse()
+
+
+## Rage: Er schüttelt die Betäubung ab.
+func break_stun() -> void:
+	if _stun_left < 100.0: # 999 = er liegt tot am Boden
+		_stun_left = 0.0
+		_knock_left = 0.0
 
 
 func is_stunned() -> bool:
@@ -153,6 +180,32 @@ func hop(time: float, height := 0.0) -> void:
 	velocity.y = _hop_gravity * time * 0.5
 
 
+## Hammersprung: Ab jetzt bestimmt die Waffe jeden Takt Tempo und Höhe (fly), bis end_flight().
+func start_flight() -> void:
+	stop_dash()
+	_flying = true
+	_fly_speed = Vector2.ZERO
+	_fly_height = global_position.y
+
+
+func fly(speed: Vector2, height: float) -> void:
+	_fly_speed = speed
+	_fly_height = height
+
+
+## Aufgesetzt: Er steht wieder am Boden.
+func end_flight() -> void:
+	if not _flying:
+		return
+	_flying = false
+	velocity = Vector3.ZERO
+	global_position.y = 0.0
+
+
+func is_flying() -> bool:
+	return _flying
+
+
 func is_knocked_back() -> bool:
 	return _knock_left > 0.0
 
@@ -163,6 +216,11 @@ func is_dashing() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_stun_left = maxf(0.0, _stun_left - delta)
+	_stun_guard = maxf(0.0, _stun_guard - delta)
+	if _flying:
+		velocity = Vector3(_fly_speed.x, (_fly_height - global_position.y) / delta, _fly_speed.y)
+		move_and_slide()
+		return
 	if not is_on_floor():
 		velocity.y -= (_hop_gravity if _hop_gravity > 0.0 else _gravity) * delta
 	elif velocity.y <= 0.0:

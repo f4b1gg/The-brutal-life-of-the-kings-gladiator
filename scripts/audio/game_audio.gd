@@ -78,6 +78,7 @@ func setup(player: Player, enemies: EnemyManager, colosseum: Colosseum, spawner:
 	player.rage.started.connect(func() -> void:
 		Sfx.play("roar")
 		_cheer(0.4))
+	player.stunned_long.connect(func(_seconds: float) -> void: Sfx.play("stunned"))
 	player.favor.rewarded.connect(func(_gift: int) -> void: _cheer(0.6))
 	player.favor.emptied.connect(func() -> void:
 		Sfx.play("boo", 4.0)
@@ -112,6 +113,11 @@ func _on_boss_event(kind: String, pos: Vector3) -> void:
 			Sfx.play("gasp")
 		"grunt":
 			Sfx.play_at("giant_grunt", head)
+		"inhale":
+			Sfx.play_at("giant_inhale", head, 4.0)
+		"bellow":
+			Sfx.play_at("giant_bellow", head, 5.0)
+			Sfx.play("gasp")
 		"swing", "throw":
 			Sfx.play_at("giant_swing", head)
 		"stomp":
@@ -279,13 +285,18 @@ func _on_acted(kind: String) -> void:
 		"tornado":
 			Sfx.play("tornado")
 			Sfx.play("dash", -2.0, 0.7)
-		"tornado_burst":
-			Sfx.play("thunder", 1.0)
-			Sfx.play("slam", 1.0)
+		"tornado_end":
+			Sfx.play("dash", -7.0, 0.6)
+		"hang":
+			Sfx.play("swing", -10.0, 0.6)
+		"dive":
+			Sfx.play("swing_heavy", 0.0, 0.75)
 		"execute":
 			pass # Ton kommt vom Riesen (boss_event)
 		"dash":
 			Sfx.play("dash")
+		"whirl":
+			Sfx.play("swing_heavy", -2.0, randf_range(1.15, 1.35))
 		"land", "slam":
 			Sfx.play("slam", 0.0 if kind == "slam" else -4.0)
 		"ult":

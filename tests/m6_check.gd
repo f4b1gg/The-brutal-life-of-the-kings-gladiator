@@ -25,8 +25,8 @@ const TRANSFORMS := {
 	"sword_crescent": "schwert", "sword_echo": "schwert", "sword_rush": "schwert", "shield_burst": "schild", "shield_twin": "schild",
 }
 ## Verhaltens-Karten für jede Waffe und ihre Höchststufe.
-const FOR_ALL := {"blood_frenzy": 3, "counter_art": 1, "retribution": 2, "crowd_favorite": 3,
-	"tornado_fire": 1, "tornado_burst": 1, "corpse_blast": 3, "jupiter": 3, "blood_harvest": 3}
+const FOR_ALL := {"blood_frenzy": 3, "counter_art": 3, "retribution": 2, "crowd_favorite": 3,
+	"tornado_prey": 3, "tornado_slip": 1, "corpse_blast": 3, "jupiter": 3, "blood_harvest": 3}
 
 var _main: Node
 var _manager: EnemyManager
@@ -50,29 +50,33 @@ func _ready() -> void:
 		await _screenshots_new_cards()
 		finish("M6-BILDER")
 		return
-	_check_cards()
-	_check_endgame_start()
-	await _check_leap()
-	await _check_whirl()
-	await _check_vortex()
-	await _check_ricochet()
-	await _check_bulldozer()
-	await _check_aftershock()
-	await _check_fissure()
-	await _check_gravity()
-	await _check_storm()
-	await _check_blood_trail()
-	await _check_shockwave()
-	await _check_tremor()
-	await _check_blood_frenzy()
-	await _check_counter_art()
-	await _check_retribution()
-	await _check_crowd_favorite()
-	await _check_cooldown_cards()
-	await _check_ward()
-	await _check_sprint()
-	await _check_spear_stun()
-	await _check_empower()
+	# "-- teil1" und "-- teil2" laufen gleichzeitig, ohne Angabe läuft alles.
+	var args := OS.get_cmdline_user_args()
+	if not args.has("teil2"):
+		_check_cards()
+		_check_endgame_start()
+		await _check_leap()
+		await _check_whirl()
+		await _check_vortex()
+		await _check_ricochet()
+		await _check_bulldozer()
+		await _check_aftershock()
+		await _check_fissure()
+		await _check_gravity()
+		await _check_storm()
+		await _check_blood_trail()
+		await _check_shockwave()
+	if not args.has("teil1"):
+		await _check_tremor()
+		await _check_blood_frenzy()
+		await _check_counter_art()
+		await _check_retribution()
+		await _check_crowd_favorite()
+		await _check_cooldown_cards()
+		await _check_ward()
+		await _check_sprint()
+		await _check_spear_stun()
+		await _check_empower()
 	if is_windowed():
 		await _screenshots()
 	else:
@@ -89,9 +93,9 @@ func _check_cards() -> void:
 		var card := _cards.get_card(id)
 		if card.is_empty() or card["weapon_tag"] != TRANSFORMS[id]:
 			wrong.append(id)
-		elif card["category"] != "verhalten" or int(card["max_level"]) != 1:
-			wrong.append(id + " (verhalten, Stufe 1)")
-	check("%d Verwandlungs-Karten mit passender Waffe, nur Stufe 1" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
+		elif card["category"] != "verhalten" or int(card["max_level"]) != 3:
+			wrong.append(id + " (verhalten, Stufe 3)")
+	check("%d Fähigkeiten mit passender Waffe, je 3 Stufen" % TRANSFORMS.size(), wrong.is_empty(), ", ".join(wrong))
 	var wrong_all := PackedStringArray()
 	for id: String in FOR_ALL:
 		var card := _cards.get_card(id)

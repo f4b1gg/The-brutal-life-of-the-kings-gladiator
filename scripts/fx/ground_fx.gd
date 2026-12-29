@@ -103,6 +103,15 @@ func ring(center: Vector3, radius: float, seconds: float, color: Color) -> void:
 		entry["front"] = 0.0
 
 
+## Druckwelle nur nach vorne (Schrei des Riesen): Kegel von arc_deg Grad in Richtung "dir".
+func cone(center: Vector3, dir: Vector3, arc_deg: float, radius: float, seconds: float, color: Color) -> void:
+	var entry := _take_wave(center, Vector2(dir.x, dir.z), arc_deg, color)
+	if not entry.is_empty():
+		entry["speed"] = radius / maxf(0.05, seconds)
+		entry["range"] = radius
+		entry["front"] = 0.0
+
+
 func _take_wave(center: Vector3, dir: Vector2, arc_deg: float, color: Color) -> Dictionary:
 	if _spare_waves.is_empty():
 		return {}

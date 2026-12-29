@@ -47,7 +47,10 @@ extends Node3D
 ## Eine Parade stoppt alle, ein Treffer zählt nur einmal.
 ## Bogenschützen (2026-12-28): stehen hinter der Menge, zielen (AIMING) und schießen Pfeile (Archers).
 
-enum Type { RECRUIT, MAGE, SHIELD, SPEAR, GIANT, ARCHER }
+## CHAMPION (Fabi 2026-12-28, dritter Playtest: "neue Sachen, die es nochmal schwerer machen"): Elite in
+## schwarzer Rüstung. Treffer unterbrechen ihn nicht beim Ausholen und betäuben ihn sonst nur kurz.
+## Parade, Tornado, Rage und Ultis wirken. Nach einer Parade ist seine Rüstung offen (parry_exposure).
+enum Type { RECRUIT, MAGE, SHIELD, SPEAR, GIANT, ARCHER, CHAMPION }
 enum AttackState { IDLE, WINDUP, RECOVER, STUNNED, CHARGE_WINDUP, CHARGE_RECOVER, CHARGING, AIMING }
 ## Segen der Magier auf Rekruten. NONE = kein Segen.
 ## SPRINT (Fabi 2026-12-09) gibt es nur aus der Ferne (Fernzauber), nicht als zufälligen Segen im Nahkampf.
@@ -148,6 +151,16 @@ var _ward_nodes: Array[GeometryInstance3D] = [] # Magier: Blase des Schutzschild
 ## Gegner in der Luft (Himmelsfall des Hammers): id -> {"height", "goal", "left", "fall"}. Nur Optik,
 ## am Boden gelten ihre Positionen weiter.
 var _lifted := {}
+## Wen der Tornado gerade über den Sand zerrt (id -> {"until", "from"}) und wer darin mehr Schaden nimmt.
+var _dragged := {}
+var _exposed := {}
+var _poise := {} # Champion: id -> bis dahin (Uhr) bringen ihn Treffer nicht aus dem Tritt
+var _champion_extra := 0.0
+var _champion_reach := 0.0
+## So lange stürzt sich die Meute auf den Spieler (der Riese hat ihn betäubt): mehr Angreifer, schneller.
+var frenzy_left := 0.0
+## Der nächste Riese ist so wild (EndlessMode: 0 = der erste, 1 = der zweite ...).
+var giant_fury := 0
 var _death_push := Vector2.ZERO # Wurf der Toten dieses Treffers: x = waagerecht, y = nach oben (m/s)
 ## Uhr der Gegner-Logik und wann der Spieler zuletzt einen Gegner in seiner Nähe getroffen hat.
 var _clock := 0.0
@@ -313,6 +326,10 @@ func _ready() -> void:
 	_speeds[Type.GIANT] = Balance.get_float("giant.speed")
 	_speeds[Type.ARCHER] = Balance.get_float("enemies.archer.speed")
 	_max_hp[Type.ARCHER] = Balance.get_float("enemies.archer.hp")
+	_speeds[Type.CHAMPION] = Balance.get_float("enemies.champion.speed")
+	_max_hp[Type.CHAMPION] = Balance.get_float("enemies.champion.hp")
+	_champion_extra = Balance.get_float("enemies.champion.radius") - _radius
+	_champion_reach = Balance.get_float("enemies.champion.reach")
 	_archer_min = Balance.get_float("enemies.archer.keep_distance_min")
 	_archer_max = Balance.get_float("enemies.archer.keep_distance_max")
 	_giant_extra = Balance.get_float("giant.radius") - _radius
@@ -321,8 +338,8 @@ func _ready() -> void:
 	_damages[Type.RECRUIT] = Balance.get_float("enemies.recruit.damage")
 	_windups[Type.RECRUIT] = Balance.get_float("enemy_attacks.windup")
 	_recovers[Type.RECRUIT] = Balance.get_float("enemy_attacks.recover")
-	for type: int in [Type.SHIELD, Type.SPEAR]:
-		var key := "shield" if type == Type.SHIELD else "spear"
+	for type: int in [Type.SHIELD, Type.SPEAR, Type.CHAMPION]:
+		var key: String = {Type.SHIELD: "shield", Type.SPEAR: "spear", Type.CHAMPION: "champion"}[type]
 		_damages[type] = Balance.get_float("enemies.%s.damage" % key)
 		_windups[type] = Balance.get_float("enemies.%s.windup" % key)
 		_recovers[type] = Balance.get_float("enemies.%s.recover" % key)
@@ -484,6 +501,8 @@ func spawn(type: Type, world_pos: Vector3, exact: bool = false, emerge := Vector
 	if type == Type.GIANT:
 		if _giant == null:
 			_giant = GiantBrain.new(self)
+		_giant.fury = giant_fury
+		giant_fury = 0
 		_giant.begin(_ids.size() - 1)
 	return _ids[_ids.size() - 1]
 
@@ -571,6 +590,10 @@ func clear() -> void:
 	_dying.clear()
 	_late.clear()
 	_lifted.clear()
+	_dragged.clear()
+	_exposed.clear()
+	_poise.clear()
+	frenzy_left = 0.0
 	archers.clear()
 	_last_melee_hit = -1000.0 # neuer Run: noch kein Nahkampf
 	_spear_gap_left = 0.0
@@ -600,9 +623,28 @@ func get_radius(index := -1) -> float:
 	return _radius + (_extra(index) if index >= 0 else 0.0)
 
 
-## So viel dicker als ein normaler Gegner ist dieser hier (nur der Riese).
+## So viel dicker als ein normaler Gegner ist dieser hier (Riese und Champion).
 func _extra(i: int) -> float:
-	return _giant_extra if _types[i] == Type.GIANT else 0.0
+	match _types[i]:
+		Type.GIANT:
+			return _giant_extra
+		Type.CHAMPION:
+			return _champion_extra
+	return 0.0
+
+
+## So viele Sekunden wirkt eine Betäubung bei Gegner i wirklich (0 = gar nicht). In späten Stufen des
+## Endlos-Modus erholen sich alle schneller (Settings.stun_time). Einen Champion bringt beim Ausholen
+## nichts aus dem Tritt, sonst wankt er nur kurz und ist danach eine Weile standfest.
+func _resist(i: int, seconds: float, strong := false) -> float:
+	if _types[i] != Type.CHAMPION:
+		return seconds * Settings.stun_time
+	var id := _ids[i]
+	if not strong and (_attack_states[i] == AttackState.WINDUP or _poise.get(id, 0.0) > _clock):
+		return 0.0
+	var short := seconds * Balance.get_float("enemies.champion.stun_factor")
+	_poise[id] = _clock + short + Balance.get_float("enemies.champion.poise_time")
+	return short
 
 
 ## Winkel zwischen Blick und Gegner. Ein breiter Körper zählt schon, wenn nur sein Rand im Bogen steht.
@@ -620,6 +662,11 @@ func has_type(type: int) -> bool:
 ## Index des Riesen, -1 = keiner da.
 func get_boss_index() -> int:
 	return _types.find(Type.GIANT)
+
+
+## Dorthin schaut der Riese (für die Druckwelle seines Schreis).
+func get_boss_forward() -> Vector3:
+	return _giant.get_forward()
 
 
 ## {} = kein Riese da, sonst {"health": 0..1, "enraged": bool, "index": int}.
@@ -925,8 +972,9 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		var away := _positions[i] - origin
 		# Ein stürmender Speerkämpfer lässt sich nicht aufhalten (nur parieren oder töten).
 		if away.length_squared() > 0.000001 and _attack_states[i] != AttackState.CHARGING:
-			_knockbacks[i] += away.normalized() * knockback * _push_factor(i)
-		_velocities[i] = Vector2.ZERO
+			_knockbacks[i] += away.normalized() * knockback * _push_factor(i) * (1.0 - Settings.grit)
+		if _types[i] != Type.CHAMPION: # der läuft einfach weiter
+			_velocities[i] *= Settings.grit
 		# Nahkampf-Regel: Treffer an einem Gegner in der Nähe des Spielers.
 		if player != null and _positions[i].distance_squared_to(player_pos) <= _melee_radius * _melee_radius:
 			_last_melee_hit = _clock
@@ -936,7 +984,7 @@ func hit(indices: PackedInt32Array, damage: float, knockback: float, push_origin
 		if _attack_states[i] == AttackState.AIMING:
 			archers.interrupt(i)
 		# Segen "armor": Der Rekrut nimmt weniger Schaden.
-		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0) / Settings.toughness
+		var taken := damage * (_armor_factor if _buffs[i] == Buff.ARMOR else 1.0) / Settings.toughness * get_exposure(i)
 		# Schutzschild eines Magiers: aus der Ferne wenig Schaden, nach break_hits Treffern platzt er.
 		# Aus der Nähe (Nahkampf-Regel, melee_radius) geht der Treffer voll durch und er platzt sofort.
 		if _wards[i] > 0.0:
@@ -995,6 +1043,8 @@ func is_shield_facing(index: int, from: Vector2) -> bool:
 func _push_factor(i: int) -> float:
 	if _types[i] == Type.GIANT:
 		return 0.0
+	if _types[i] == Type.CHAMPION:
+		return Balance.get_float("enemies.champion.knockback_factor")
 	return _shield_push_factor if _types[i] == Type.SHIELD else 1.0
 
 
@@ -1083,18 +1133,21 @@ func _update_dying(delta: float) -> void:
 			boss_event.emit("fall", visual.position + entry["dir"] * 2.0)
 		# Er behält seine Blickrichtung und kippt dabei um.
 		if entry.has("landed"):
-			visual.position = entry["from"] + Vector3.DOWN * (_sink_depth * sink)
-			visual.go_limp(1.0, delta)
+			# Wer liegt, kostet fast nichts mehr: In großen Schlachten liegen hier 200 Tote gleichzeitig.
+			if time < _death_fall + 0.25:
+				visual.go_limp(1.0, delta) # das weiße Aufblitzen klingt noch aus
+			if sink > 0.0:
+				visual.position = entry["from"] + Vector3.DOWN * (_sink_depth * sink)
 			if sink >= 1.0:
 				_dying.remove_at(k)
 				_return_to_pool(visual, entry["type"])
 			continue
 		visual.basis = Basis(entry["axis"], fall * fall * PI * 0.5) * (entry["basis"] as Basis)
 		visual.go_limp(fall, delta)
-		visual.position = entry["from"] + entry["dir"] * (_death_slide * fall) + Vector3.DOWN * (_sink_depth * sink)
-		if sink >= 1.0:
-			_dying.remove_at(k)
-			_return_to_pool(visual, entry["type"])
+		visual.position = entry["from"] + entry["dir"] * (_death_slide * fall)
+		if fall >= 1.0 and not giant:
+			entry["landed"] = true
+			entry["from"] = visual.position
 
 
 ## Ein Toter im Flug: weg vom Treffer durch die Luft, kippt dabei um (oder überschlägt sich), prallt
@@ -1240,7 +1293,7 @@ func _update(delta: float) -> void:
 	if boss >= 0:
 		_giant.update(boss, delta, player_pos)
 
-	for _iteration in _push_iterations:
+	for _iteration in (1 if crowded else _push_iterations):
 		_resolve_enemy_overlaps()
 	# Fliegt der Gladiator (Hammersprung), schiebt sein Körper unten niemanden weg.
 	var airborne := defender != null and defender.has_method("is_airborne") and bool(defender.is_airborne())
@@ -1250,10 +1303,13 @@ func _update(delta: float) -> void:
 			continue
 		if boss >= 0:
 			_positions[i] = _push_out_of_circle(_positions[i], _positions[boss], _radius * 2.0 + _giant_extra)
-		_positions[i] = _resolve_walls(_positions[i]) if airborne else _resolve_static(_positions[i], player_pos)
-		var height := 0.0 if _lifted.is_empty() else _step_lift(i, delta)
-		_visuals[i].position = Vector3(_positions[i].x, height, _positions[i].y) + _visuals[i].step_emerge(delta)
-		_update_pose(i, player_pos, delta)
+		if airborne:
+			_positions[i] = _resolve_walls(_positions[i])
+		elif _types[i] == Type.CHAMPION: # hält mehr Abstand, sonst sieht man nur noch seinen Helm
+			_positions[i] = _resolve_walls(_push_out_of_circle(_positions[i], player_pos, _player_radius + _radius + _champion_extra * 2.0))
+		else:
+			_positions[i] = _resolve_static(_positions[i], player_pos)
+		_update_pose(i, player_pos, delta, 0.0 if _lifted.is_empty() else _step_lift(i, delta))
 	archers.flush()
 	if boss >= 0:
 		_giant.flush()
@@ -1265,6 +1321,9 @@ func _update(delta: float) -> void:
 ## golden, wenn man ankommt, und man kann sofort parieren (Fabi 2026-12-28).
 func _update_attacks(delta: float, player_pos: Vector2, player_velocity := Vector2.ZERO) -> void:
 	var max_tokens := Settings.phase_int("max_tokens") + Settings.extra_tokens
+	frenzy_left = maxf(0.0, frenzy_left - delta)
+	if frenzy_left > 0.0:
+		max_tokens += Balance.get_int("giant.bellow.frenzy_tokens")
 	var tokens_used := 0
 	var candidates: Array[int] = []
 	var start_sq := _start_range * _start_range
@@ -1303,6 +1362,8 @@ func _update_attacks(delta: float, player_pos: Vector2, player_velocity := Vecto
 				if _types[i] == Type.MAGE or _types[i] == Type.ARCHER:
 					continue
 				var distance_sq := _positions[i].distance_squared_to(player_pos)
+				if _types[i] == Type.CHAMPION:
+					distance_sq = pow(maxf(0.0, sqrt(distance_sq) - _champion_reach), 2.0)
 				if distance_sq > start_sq:
 					var rushed := false
 					if running > 1.0 and distance_sq <= far_sq:
@@ -1378,7 +1439,8 @@ func _fit_strike_time(wanted: float) -> float:
 ## zurück) oder unverwundbar (Konter, Ulti, kurz nach einer Parade)? Sonst sitzt der Treffer (land_blow).
 func _strike(i: int, player_pos: Vector2) -> void:
 	enemy_swung.emit(Vector3(_positions[i].x, 0.0, _positions[i].y), _types[i])
-	if _positions[i].distance_squared_to(player_pos) > _hit_range * _hit_range:
+	var reach := _hit_range + (_champion_reach if _types[i] == Type.CHAMPION else 0.0)
+	if _positions[i].distance_squared_to(player_pos) > reach * reach:
 		return
 	if defender != null and defender.try_parry(_positions[i]):
 		_parried(i, _stun_time, player_pos)
@@ -1396,6 +1458,11 @@ func _parried(i: int, seconds: float, player_pos: Vector2) -> void:
 	var from := Vector3(_positions[i].x, 0.0, _positions[i].y)
 	if _types[i] == Type.GIANT:
 		_giant.stagger(i)
+	elif _types[i] == Type.CHAMPION:
+		# Rüstung offen: lange betäubt und verwundbar, der Moment für den Konter.
+		var open := Balance.get_float("enemies.champion.parry_stun")
+		_stun(i, open, player_pos)
+		_exposed[_ids[i]] = {"until": _clock + open, "factor": Balance.get_float("enemies.champion.parry_exposure")}
 	else:
 		_stun(i, seconds, player_pos)
 	attack_parried.emit(from)
@@ -1502,6 +1569,9 @@ func _stun(i: int, seconds: float, player_pos: Vector2) -> void:
 func stun(i: int, seconds: float, from: Vector2) -> void:
 	if i < 0 or i >= _positions.size() or seconds <= 0.0 or _types[i] == Type.GIANT:
 		return
+	seconds = _resist(i, seconds)
+	if seconds <= 0.0:
+		return
 	if _attack_states[i] == AttackState.CHARGING or _attack_states[i] == AttackState.CHARGE_WINDUP:
 		_finish_charge(i)
 	if _attack_states[i] == AttackState.AIMING:
@@ -1532,11 +1602,17 @@ func pull(center: Vector2, radius: float, step: float, min_distance: float) -> v
 		_positions[i] += offset / distance * minf(step, distance - min_distance)
 
 
-## Tornado: Zieht alle im Umkreis "radius" einen Takt weiter zur Mitte (pull Meter) und dreht sie dabei
-## (turn Meter auf ihrer Kreisbahn, innen also viel schneller). Wer nahe der Mitte ist (core), hebt ab,
-## höchstens "height" Meter. Alle darin sind betäubt, auch noch "hold" Sekunden danach. Der Riese ist zu
+## Wo der Gegner i gerade steht, mit Höhe (0 = Boden). Für Anzeigen und Tests.
+func get_figure_position(i: int) -> Vector3:
+	return _visuals[i].global_position
+
+
+## Tornado: Zerrt alle im Umkreis "radius" einen Takt weiter zur Mitte (pull_step Meter, von weit außen
+## schneller) und in einem leichten Bogen (turn Meter) um sie herum. Jeder bekommt seinen eigenen Platz auf
+## dem Haufen (Radius "pile"), alle bleiben am Boden. Sie sind betäubt, auch noch "hold" Sekunden danach.
+## prey > 1 (Karte Easy Prey): So viel mehr Schaden nehmen sie, solange sie festhängen. Der Riese ist zu
 ## schwer. Gibt zurück, wie viele darin stecken.
-func swirl(center: Vector2, radius: float, pull_step: float, turn: float, core: float, height: float, hold: float) -> int:
+func gather(center: Vector2, radius: float, pull_step: float, turn: float, pile: float, hold: float, prey := 1.0) -> int:
 	var count := 0
 	for i in _positions.size():
 		var offset := _positions[i] - center
@@ -1545,26 +1621,34 @@ func swirl(center: Vector2, radius: float, pull_step: float, turn: float, core: 
 			continue
 		count += 1
 		var id := _ids[i]
-		# Jeder hat seinen eigenen Platz im Wirbel, sonst kleben alle auf einem Punkt.
-		var place := core * (0.25 + 0.75 * fmod(id * 0.618, 1.0))
-		var next := move_toward(distance, place, pull_step)
-		var angle := offset.angle() + turn / maxf(next, 0.9)
-		_positions[i] = _resolve_walls(center + Vector2.from_angle(angle) * next)
+		var place := pile * sqrt(fmod(id * 0.618, 1.0))
+		if distance > place + 0.05:
+			var next := move_toward(distance, place, pull_step * (0.55 + 0.8 * distance / radius))
+			var angle := offset.angle() + turn / maxf(next, 1.2)
+			_positions[i] = _resolve_walls(center + Vector2.from_angle(angle) * next)
+			_dragged[id] = {"until": _clock + 0.12, "from": center}
 		_knockbacks[i] = Vector2.ZERO
 		_velocities[i] = Vector2.ZERO
+		if prey > 1.0:
+			_exposed[id] = {"until": _clock + hold, "factor": prey}
 		if _attack_states[i] != AttackState.STUNNED:
 			_interrupt(i)
 			_attack_states[i] = AttackState.STUNNED
 			_attack_timers[i] = hold
 		else:
 			_attack_timers[i] = maxf(_attack_timers[i], hold)
-		if next > core * 1.5:
-			continue
-		if _lifted.has(id):
-			_lifted[id]["left"] = maxf(_lifted[id]["left"], 0.15)
-		else:
-			_lifted[id] = {"height": 0.0, "goal": height * randf_range(0.15, 1.0), "left": 0.15, "fall": 0.0}
 	return count
+
+
+## So viel mal Schaden nimmt Gegner i gerade (Karte Easy Prey), sonst 1.
+func get_exposure(i: int) -> float:
+	if _exposed.is_empty() or not _exposed.has(_ids[i]):
+		return 1.0
+	var entry: Dictionary = _exposed[_ids[i]]
+	if entry["until"] < _clock:
+		_exposed.erase(_ids[i])
+		return 1.0
+	return entry["factor"]
 
 
 ## Bricht ab, was Gegner i gerade tut (Ausholen, Ansturm, Zaubern, Zielen), bevor er betäubt wird.
@@ -1605,6 +1689,7 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> int:
 		count += 1
 		if _types[i] == Type.GIANT:
 			continue # den Riesen beeindruckt kein Schrei
+		var seconds := _resist(i, stun, true)
 		var still_stunned := _attack_timers[i] if _attack_states[i] == AttackState.STUNNED else 0.0
 		var direction := away.normalized() if away.length_squared() > 0.000001 else Vector2.RIGHT.rotated(float(i))
 		_knockbacks[i] += direction * push * _push_factor(i)
@@ -1615,7 +1700,7 @@ func roar(center: Vector2, radius: float, push: float, stun: float) -> int:
 		if _cast_left[i] > 0.0:
 			_cancel_cast(i, _interrupt_wait)
 		_attack_states[i] = AttackState.STUNNED
-		_attack_timers[i] = maxf(stun, still_stunned)
+		_attack_timers[i] = maxf(seconds, still_stunned)
 	return count
 
 
@@ -1631,7 +1716,7 @@ func _set_flash(i: int, on: bool) -> void:
 ## schaut in seine Laufrichtung). Beim Ausholen heben sie die Waffe, schlagen zu und senken sie wieder.
 ## Der Speerkämpfer senkt vor dem Ansturm den Speer waagerecht. Betäubte lehnen sich zurück und
 ## lassen die Waffe hängen.
-func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
+func _update_pose(i: int, player_pos: Vector2, delta: float, height: float) -> void:
 	var state := _attack_states[i]
 	var to_player := player_pos - _positions[i]
 	var target := atan2(-to_player.x, -to_player.y) if to_player.length_squared() > 0.0001 else _facings[i]
@@ -1659,8 +1744,23 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 	if not _lifted.is_empty() and _lifted.has(_ids[i]):
 		lean = 0.55 # zappelt in der Luft
 		sway *= 4.0
-	_visuals[i].rotation = Vector3(move_toward(_visuals[i].rotation.x, lean, delta * 3.2), _facings[i], sway)
 	var figure := _visuals[i]
+	if not _dragged.is_empty() and _dragged.has(_ids[i]):
+		var drag: Dictionary = _dragged[_ids[i]]
+		if drag["until"] < _clock:
+			_dragged.erase(_ids[i])
+		else:
+			# Der Tornado zerrt ihn über den Sand: Er stemmt sich mit den Füßen voran dagegen.
+			var pulled: Vector2 = drag["from"] - _positions[i]
+			_facings[i] = lerp_angle(_facings[i], atan2(pulled.x, pulled.y), minf(1.0, delta * 9.0))
+			lean = -0.42
+			sway *= 1.6
+	figure.lean = move_toward(figure.lean, lean, delta * 3.2)
+	# Ort und Drehung in einem Rutsch setzen: Einzeln rechnet Godot die ganze Figur zweimal neu durch.
+	var spot := Vector3(_positions[i].x, height, _positions[i].y)
+	if figure.emerge != Vector3.ZERO:
+		spot += figure.step_emerge(delta)
+	figure.transform = Transform3D(Basis.from_euler(Vector3(figure.lean, _facings[i], sway)) * figure.size, spot)
 	if _types[i] == Type.MAGE:
 		figure.set_arms_up(1.0 - _cast_left[i] / _cast_time if _cast_left[i] > 0.0 else 0.0)
 		return
@@ -1695,10 +1795,18 @@ func _update_pose(i: int, player_pos: Vector2, delta: float) -> void:
 func _process(delta: float) -> void:
 	var crowded := _visuals.size() > CROWD
 	var frame := Engine.get_process_frames()
-	if crowded:
-		delta *= 2.0 # jede Figur nur jedes zweite Bild
+	# Große Mengen: Jede Figur bewegt sich etwa 50-mal pro Sekunde, nicht in jedem der 165 Bilder. Wer
+	# hinter dem Spieler steht, gar nicht, den sieht niemand.
+	var every := clampi(roundi(Engine.get_frames_per_second() / 50.0), 1, 4) if crowded else 1
+	delta *= every
+	var eye := Vector2.ZERO
+	var ahead := Vector2.ZERO
+	if crowded and view != null and player != null:
+		var forward := view.get_view_forward()
+		ahead = Vector2(forward.x, forward.z)
+		eye = Vector2(player.global_position.x, player.global_position.z) - ahead * 1.5
 	for i in _visuals.size():
-		if crowded and (i + frame) % 2 == 1:
+		if crowded and ((i + frame) % every != 0 or (_positions[i] - eye).dot(ahead) < 0.0):
 			continue
 		var speed := _velocities[i].length()
 		if _attack_states[i] == AttackState.CHARGING:
@@ -1717,15 +1825,19 @@ func _update_spears(delta: float, player_pos: Vector2) -> void:
 	_spear_gap_left = maxf(0.0, _spear_gap_left - delta)
 	# Nacheinander (Fabi 2026-12-09): Es stürmt immer nur einer (bzw. eine Phalanx), der nächste frühestens
 	# charge_gap Sekunden nach dem Ende des letzten Ansturms.
-	var busy := _is_spear_charging()
+	# In der Stufe "Spear Rush" (Endlos-Modus) bis zu Settings.spear_limit gleichzeitig.
+	var charging := 0
+	for state in _attack_states:
+		if state == AttackState.CHARGE_WINDUP or state == AttackState.CHARGING:
+			charging += 1
 	for i in _positions.size():
 		if _types[i] != Type.SPEAR:
 			continue
 		match _attack_states[i]:
 			AttackState.IDLE:
-				if not busy and _spear_gap_left <= 0.0 and _charge_wait[i] <= 0.0 and _can_charge(i, player_pos):
+				if charging < Settings.spear_limit and _spear_gap_left <= 0.0 and _charge_wait[i] <= 0.0 and _can_charge(i, player_pos):
 					_start_charge_windup(i, player_pos)
-					busy = true
+					charging += 1
 			AttackState.CHARGE_WINDUP:
 				_attack_timers[i] -= delta
 				if _attack_timers[i] > 0.0:
@@ -2153,7 +2265,7 @@ func _steer(i: int, player_pos: Vector2) -> Vector2:
 ## Läuft dieser Gegner direkt zum Spieler? Rekruten, Schildträger und Speerkämpfer nach ihrem ersten Ansturm.
 func _is_melee_walker(i: int) -> bool:
 	match _types[i]:
-		Type.RECRUIT, Type.SHIELD:
+		Type.RECRUIT, Type.SHIELD, Type.CHAMPION:
 			return true
 		Type.SPEAR:
 			return _charged[i] == 1
@@ -2164,7 +2276,7 @@ func _is_melee_walker(i: int) -> bool:
 ## und dabei der Menge ausweichen (Fabi: Magier stehen nie in der Gruppe, sondern dahinter).
 ## Speerkämpfer: vor dem ersten Ansturm 8–12 m Abstand halten, danach wie ein Rekrut.
 func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
-	var speed: float = _speeds[_types[i]] * Settings.enemy_speed
+	var speed: float = _speeds[_types[i]] * Settings.enemy_speed * (1.35 if frenzy_left > 0.0 else 1.0)
 	if _buffs[i] == Buff.HASTE:
 		speed *= _haste_speed # Segen "haste"
 	elif _buffs[i] == Buff.SPRINT:
@@ -2191,7 +2303,7 @@ func _target_velocity(i: int, distance: float, direction: Vector2) -> Vector2:
 			return direction * speed
 		return Vector2.ZERO
 	# Nahkämpfer: läuft bis auf Kontaktabstand heran und bremst kurz davor ab.
-	var factor := clampf((distance - _stop_distance) / _slow_down_distance, 0.0, 1.0)
+	var factor := clampf((distance - _stop_distance - _extra(i)) / _slow_down_distance, 0.0, 1.0)
 	return direction * speed * factor
 
 
@@ -2268,8 +2380,12 @@ func _resolve_giant(pos: Vector2) -> Vector2:
 ## Säulen und Mauer (ohne Spieler).
 func _resolve_walls(pos: Vector2) -> Vector2:
 	for k in _pillar_centers.size():
-		pos = _push_out_of_circle(pos, _pillar_centers[k], _pillar_radii[k])
-	var ellipse := pow(pos.x / _wall_half_size.x, 2.0) + pow(pos.y / _wall_half_size.y, 2.0)
+		# Erst grob prüfen: Fast niemand steht an einer Säule, und das läuft für jeden Gegner in jedem Takt.
+		if absf(pos.x - _pillar_centers[k].x) < _pillar_radii[k] and absf(pos.y - _pillar_centers[k].y) < _pillar_radii[k]:
+			pos = _push_out_of_circle(pos, _pillar_centers[k], _pillar_radii[k])
+	var across := pos.x / _wall_half_size.x
+	var along := pos.y / _wall_half_size.y
+	var ellipse := across * across + along * along
 	if ellipse > 1.0:
 		pos /= sqrt(ellipse)
 	return pos
@@ -2326,7 +2442,7 @@ func _create_pool() -> void:
 	ring_mesh.inner_radius = _radius + Balance.get_float("look.buff_ring_gap")
 	ring_mesh.outer_radius = ring_mesh.inner_radius + Balance.get_float("look.buff_ring_thickness")
 
-	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear", Type.GIANT: "giant", Type.ARCHER: "archer"}
+	var setup_per_type := {Type.RECRUIT: "recruit", Type.MAGE: "mage", Type.SHIELD: "shield", Type.SPEAR: "spear", Type.GIANT: "giant", Type.ARCHER: "archer", Type.CHAMPION: "champion"}
 	for type: int in setup_per_type:
 		var kind: String = setup_per_type[type]
 		_pool[type] = []

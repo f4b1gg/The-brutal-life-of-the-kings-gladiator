@@ -14,6 +14,9 @@ const KEYS := [
 
 var time := 0.0 # aktueller Zeitpunkt (0 = Morgen, 1 = Nacht)
 var goal := 0.0
+## Blutmond (Stufe im Endlos-Modus): 0 = aus, 1 = alles rot. blood_goal wird langsam erreicht.
+var blood := 0.0
+var blood_goal := 0.0
 
 var _sun: DirectionalLight3D
 var _environment: Environment
@@ -33,6 +36,8 @@ func setup(sun: DirectionalLight3D, environment: Environment, colosseum: Colosse
 func jump_to(value: float) -> void:
 	time = value
 	goal = value
+	blood = 0.0
+	blood_goal = 0.0
 	_apply()
 
 
@@ -42,8 +47,9 @@ func move_to(value: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _sun == null or is_equal_approx(time, goal):
+	if _sun == null or (is_equal_approx(time, goal) and is_equal_approx(blood, blood_goal)):
 		return
+	blood = move_toward(blood, blood_goal, delta * 0.6)
 	time = move_toward(time, goal, delta * 0.02)
 	_apply()
 
@@ -64,4 +70,10 @@ func _apply() -> void:
 	_sky.ground_horizon_color = _sky.sky_horizon_color
 	_environment.ambient_light_energy = lerpf(a["ambient"], b["ambient"], w)
 	_environment.fog_light_color = Color(a["fog"]).lerp(Color(b["fog"]), w)
+	if blood > 0.0:
+		_sun.light_color = _sun.light_color.lerp(Color("#ff3a24"), blood * 0.55)
+		_sky.sky_top_color = _sky.sky_top_color.lerp(Color("#2a0508"), blood * 0.85)
+		_sky.sky_horizon_color = _sky.sky_horizon_color.lerp(Color("#8c1a14"), blood * 0.85)
+		_sky.ground_horizon_color = _sky.sky_horizon_color
+		_environment.fog_light_color = _environment.fog_light_color.lerp(Color("#5c1410"), blood * 0.8)
 	_colosseum.set_torches(lerpf(a["torch"], b["torch"], w))

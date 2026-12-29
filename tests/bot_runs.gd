@@ -25,7 +25,7 @@ var SKILLS := {
 const RANGE := {"schwert": 2.9, "schild": 5.5, "hammer": 2.6}
 const REACH := {"schwert": 4.4, "schild": 12.0, "hammer": 4.0}
 const MAX_TIME := 1500.0
-const MAX_ENDLESS := 300.0
+const MAX_ENDLESS := 420.0
 
 var _main: Node
 var _player: Player
@@ -47,12 +47,17 @@ var _dodge_roll := {} # Angriff des Riesen → weicht er aus?
 var _waves: Array = []
 var _last_wave := 0
 var _rage_wait := 0.0
+var _air_time := 0.0 # Hammersprung: so lange fliegt er schon
+var _air_goal := Vector2.ZERO
 var _most := 0
 var _boss_start := -1.0
 var _folder := ""
 var _photos := {}
 var _photo_gap := 12.0
 var _photo_next := 0.0
+var _perf := {}
+var _perf_last := 0
+var _perf_steps := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -101,6 +106,8 @@ func _ready() -> void:
 				_skill["tornado"] = 0.0
 			if off.contains("karten"):
 				_player.upgrades.reset()
+			if OS.get_environment("BOT_CARDS") == "alle":
+				_take_all_cards()
 			if off.contains("effekte"):
 				for part: Node in [_main.get_node("CombatFx"), _main.get_node("GameAudio")]:
 					part.process_mode = Node.PROCESS_MODE_DISABLED
@@ -116,6 +123,43 @@ func _ready() -> void:
 		result.erase("date")
 		print("BOT " + JSON.stringify(result))
 	get_tree().quit()
+
+
+## Zum Messen: jede Karte dieser Waffe auf die höchste Stufe (so sah Fabis 7-Minuten-Lauf am Ende aus).
+func _take_all_cards() -> void:
+	for id in _player.upgrades.get_available_ids():
+		while not _player.upgrades.is_maxed(id):
+			_player.upgrades.pick(id)
+
+
+## BOT_PERF=1 (mit Fenster, ohne --fixed-fps): alle 5 Sekunden Bildrate, längstes Bild, Rechenzeit und
+## alles, was sich ansammeln könnte.
+func _process(delta: float) -> void:
+	if OS.get_environment("BOT_PERF").is_empty():
+		return
+	var now := Time.get_ticks_usec()
+	if _perf_last > 0:
+		var step := (now - _perf_last) / 1000.0
+		_perf["frames"] = _perf.get("frames", 0) + 1
+		_perf["sum"] = _perf.get("sum", 0.0) + step
+		_perf["worst"] = maxf(_perf.get("worst", 0.0), step)
+		_perf["slow"] = _perf.get("slow", 0) + (1 if step > 20.0 else 0)
+		_perf_steps.append(step)
+		_perf["physics"] = _perf.get("physics", 0.0) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		_perf["process"] = _perf.get("process", 0.0) + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		_perf["manager"] = _perf.get("manager", 0.0) + _manager.last_update_ms
+	_perf_last = now
+	if _perf.get("sum", 0.0) < 5000.0:
+		return
+	var count: float = _perf["frames"]
+	var steps := _perf_steps.duplicate()
+	steps.sort()
+	_perf_steps.clear()
+	print("PERF %3d s: %3d Gegner, %.0f fps, 95 %% unter %.1f, 99 %% unter %.1f, laengstes %.0f ms, %d langsame | Physik %.1f (Gegner %.1f), Process %.1f ms | Aufrufe %d, Primitive %dk, Nodes %d, Objekte %d, Waisen %d, Kugeln %d, Speicher %d MB, Tempo x%.2f" % [
+		roundi(_stats.time), _manager.get_count(), 1000.0 * count / _perf["sum"], steps[int(steps.size() * 0.95)], steps[int(steps.size() * 0.99)], _perf["worst"], _perf["slow"], _perf["physics"] / count, _perf["manager"] / count, _perf["process"] / count,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+		_main.get_node("XpOrbs")._count, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576, (_stats.time - _perf.get("start", _stats.time)) / 5.0])
+	_perf = {"start": _stats.time}
 
 
 ## Abkürzung: ab Welle "wave" (9 = nur der Riese) mit so vielen Karten, wie der Bot bis dahin hätte.
@@ -192,7 +236,7 @@ func _pick_card() -> void:
 		for k in choices.size():
 			var id := choices[k]
 			var value := _rng.randf()
-			for word: Array in [["cleave_damage", 5.0], ["throw_damage", 5.0], ["attack_speed", 4.0], ["max_hp", 3.0], ["cooldown", 2.0], ["leap", 3.0], ["ricochet", 4.0], ["fan", 5.0], ["ult", 1.5], ["hammer_damage", 5.0], ["hammer_radius", 4.0], ["fissure", 4.0], ["pickup", -1.0], ["crescent", 4.0], ["echo", 4.0], ["burst", 4.0], ["twin", 4.0], ["tornado_fire", 3.0], ["corpse", 3.5], ["jupiter", 3.0], ["harvest", 2.5], ["counter_damage", 2.0]]:
+			for word: Array in [["cleave_damage", 5.0], ["throw_damage", 5.0], ["attack_speed", 4.0], ["max_hp", 3.0], ["cooldown", 2.0], ["leap", 3.0], ["ricochet", 4.0], ["fan", 5.0], ["ult", 1.5], ["hammer_damage", 5.0], ["hammer_radius", 4.0], ["fissure", 4.0], ["pickup", -1.0], ["crescent", 4.0], ["echo", 4.0], ["burst", 4.0], ["twin", 4.0], ["tornado_prey", 3.0], ["tornado_slip", 2.0], ["corpse", 3.5], ["jupiter", 3.0], ["harvest", 2.5], ["counter_damage", 2.0]]:
 				if id.contains(word[0]):
 					value += word[1]
 			if value > score:
@@ -211,6 +255,8 @@ func _step(delta: float) -> void:
 	var types := _manager.get_types()
 	var ids := _manager.get_ids()
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	if _sword_in_air(delta, here):
+		return
 	_most = maxi(_most, positions.size())
 	_think_left -= delta
 	_strafe_left -= delta
@@ -277,6 +323,33 @@ func _step(delta: float) -> void:
 	_walk(goal)
 
 
+## Hammersprung: oben auf den dichtesten Haufen zielen und klicken. true = er fliegt gerade.
+func _sword_in_air(delta: float, here: Vector2) -> bool:
+	var moves := _player.sword.get_moves() as HammerMoves
+	if moves == null or moves.phase != HammerMoves.Phase.LEAP:
+		_air_time = 0.0
+		return false
+	if _air_time == 0.0:
+		var most := 0
+		var step := 1 if _skill["smart"] else 4 # Anfänger sehen nicht den besten Haufen
+		for i in range(0, _manager.get_count(), step):
+			var at := _manager.get_positions()[i]
+			if at.distance_to(moves._start) < moves.leap_range():
+				var count := _manager.find_in_circle(at, 3.8).size()
+				if count > most:
+					most = count
+					_air_goal = at
+	_air_time += delta
+	var rig := _player.camera_rig
+	var way := _air_goal - here
+	rig.set_yaw(atan2(-way.x, -way.y))
+	rig.set_pitch(-atan2(_player.global_position.y + 1.65, maxf(0.3, way.length())) - rig._tilt)
+	if moves.is_aiming() and _air_time > 0.36 + _skill["think"] * 0.6:
+		press_action("attack")
+		rig.set_pitch(0.0)
+	return true
+
+
 ## Bogenschütze oder Magier in Reichweite eines Rechtsklicks? Index, -1 = keiner (oder keine Lust).
 func _find_prey(here: Vector2) -> int:
 	if not _player.cooldowns.is_ready("rmb") or _rng.randf() > _skill["hunt"]:
@@ -307,7 +380,8 @@ func _decide(nearest_distance: float, close: int, target: int) -> void:
 
 func _react(delta: float, here: Vector2) -> void:
 	# Rage: einen Moment nach der Meldung
-	if _player.rage.can_activate() and _player.health.current < _player.health.maximum * _skill["rage"]:
+	var dazed: bool = _player.is_stunned() and _player.get_stun_left() > 0.8 and _skill["smart"]
+	if _player.rage.can_activate() and (dazed or _player.health.current < _player.health.maximum * _skill["rage"]):
 		_rage_wait += delta
 		if _rage_wait > 0.25 + _skill["think"]:
 			press_action("rage")
@@ -388,6 +462,13 @@ func _avoid(here: Vector2) -> Vector2:
 	if brain.act == GiantBrain.Act.STOMP and brain._time < brain._length - _skill["think"] - 0.2:
 		if _rolls("stomp%d" % brain.stomps) and here.distance_to(center) < Balance.get_float("giant.stomp.radius") + 0.8:
 			push += (here - center).normalized() * 6.0
+	# Betäubungsschrei: seitlich aus dem Kegel, wer es nicht schafft, springt im letzten Moment weg.
+	if brain.act == GiantBrain.Act.BELLOW and brain._time < brain._length - _skill["think"] - 0.2 and _rolls("bellow%d" % brain.bellows) and brain.in_bellow(center, here):
+		var out := here - center
+		var facing := Vector2(-sin(brain._facing), -cos(brain._facing))
+		push += out.normalized().orthogonal() * (6.0 if facing.angle_to(out) >= 0.0 else -6.0)
+		if brain._time < 0.18 and _player.cooldowns.is_ready("rmb"):
+			press_action("thrust")
 	if brain.act == GiantBrain.Act.LEAP and _rolls("leap%d" % brain.leaps) and here.distance_to(brain._leap_to) < Balance.get_float("giant.leap.radius") + 0.8:
 		push += (here - brain._leap_to + Vector2(0.01, 0.0)).normalized() * 6.0
 	for k in brain._rocks.size():

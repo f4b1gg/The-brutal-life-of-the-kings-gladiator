@@ -36,6 +36,7 @@ var healed := 0.0
 ## So viele Sekunden haben Kills den laufenden (oder letzten) Rage verlängert (Karte Blood Frenzy).
 var extended := 0.0
 
+var _steal_left := 0.0 # so viel darf der Lebensraub gerade noch heilen (Grenze pro Sekunde)
 var _player: Node3D
 var _health: Health
 var _cooldowns: Cooldowns
@@ -116,7 +117,8 @@ func move_factor() -> float:
 func on_damage_dealt(dealt: float, attack: String) -> void:
 	if not is_active() or dealt <= 0.0:
 		return
-	var amount := dealt * Balance.get_float("rage.lifesteal." + attack)
+	var amount := minf(dealt * Balance.get_float("rage.lifesteal." + attack) * Settings.healing, _steal_left)
+	_steal_left -= amount
 	var before := _health.current
 	_health.heal(amount)
 	healed += _health.current - before
@@ -173,6 +175,8 @@ func _start() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var most := _health.maximum * Balance.get_float("rage.lifesteal_max") * Settings.healing if _health != null else 0.0
+	_steal_left = minf(most, _steal_left + most * delta)
 	match state:
 		State.ACTIVE:
 			time_left -= delta

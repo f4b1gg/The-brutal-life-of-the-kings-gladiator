@@ -13,7 +13,6 @@ extends CanvasLayer
 signal weapon_chosen(id: String)
 
 const KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
-const MAX_LINES := 6
 
 var _player: Player
 var _ids := PackedStringArray()
@@ -114,13 +113,10 @@ func _fill_card(button: Button, index: int, id: String) -> void:
 	var role: Label = button.get_node("VBox/Role")
 	role.text = Texts.t("weapon_%s_role" % id)
 	role.add_theme_color_override("font_color", color)
-	var lines: Array[String] = []
-	for n in range(1, MAX_LINES + 1):
-		var key := "weapon_%s_line%d" % [id, n]
-		if not Texts.has(key):
-			break
-		lines.append(Texts.t(key))
-	(button.get_node("VBox/Text") as Label).text = "\n".join(lines)
+	var kit: KitView = button.get_node("VBox/Kit")
+	kit.color = color
+	kit.weapon = id
+	(button.get_node("VBox/Extra") as Label).text = Texts.t("weapon_%s_extra" % id)
 	var key_label: Label = button.get_node("VBox/Key")
 	key_label.text = "[%d]" % (index + 1)
 	if id == Settings.weapon:
@@ -154,6 +150,11 @@ func _build() -> void:
 		button.pressed.connect(func() -> void: choose(i))
 		row.add_child(button)
 		_buttons.append(button)
+	# Das kann jede Waffe: Parade, Tornado, Rage.
+	column.add_child(_label(Texts.t("weapon_select_shared"), Balance.get_int("weapons.role_font_size"), Balance.get_color("level_up.hint_color")))
+	var shared := KitView.new()
+	shared.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(shared)
 	column.add_child(_label(Texts.t("weapon_select_hint"), Balance.get_int("level_up.hint_font_size"), Balance.get_color("level_up.hint_color")))
 
 
@@ -183,13 +184,18 @@ func _create_card() -> Button:
 	stripe.custom_minimum_size = Vector2(0.0, Balance.get_float("hud.xp.height_px"))
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(stripe)
-	for part in [["Name", "weapons.name_font_size"], ["Role", "weapons.role_font_size"], ["Text", "weapons.line_font_size"], ["Key", "level_up.card_key_font_size"]]:
+	for part in [["Name", "weapons.name_font_size"], ["Role", "weapons.role_font_size"], ["Kit", ""], ["Extra", "weapons.line_font_size"], ["Key", "level_up.card_key_font_size"]]:
+		if part[0] == "Kit": # Fähigkeiten der Waffe mit Bild und Taste
+			var kit := KitView.new("schwert")
+			kit.name = "Kit"
+			box.add_child(kit)
+			continue
 		var label := _label("", Balance.get_int(part[1]), Color.WHITE)
 		label.name = part[0]
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if part[0] == "Text":
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if part[0] == "Extra":
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(label)
 	return button

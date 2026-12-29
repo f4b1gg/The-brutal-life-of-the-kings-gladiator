@@ -22,6 +22,8 @@ extends Node3D
 
 ## Endlos-Modus (Knopf im Hauptmenü).
 var endless := EndlessMode.new()
+## Fähigkeiten des Spielers unten rechts.
+var skill_bar := SkillBar.new()
 
 var _run_over := false
 var _run_number := 0 # damit ein alter Todessturz keinen neuen Run beendet
@@ -48,6 +50,10 @@ func _ready() -> void:
 	$HUD/DebugStats.enemy_manager = _enemy_manager
 	$HUD/StatusBars.setup(_player.health, _player.cooldowns, _player.rage, _player.curses, _player.favor, _player)
 	$HUD/AbilityBar.setup(_player, _enemy_manager)
+	skill_bar.name = "SkillBar"
+	$HUD.add_child(skill_bar)
+	skill_bar.setup(_player)
+	$PauseMenu.setup(_player.upgrades)
 	$HUD/RageVignette.setup(_player.rage)
 	$HUD/RagePrompt.setup(_player.rage)
 	$HUD/HurtVignette.setup(_player.health)
@@ -69,7 +75,9 @@ func _ready() -> void:
 	$RunStats.setup(_player, _enemy_manager, $WaveSpawner, $CrowdGifts)
 	$RunStats.endless = endless
 	# Narben härten gegen genau diesen Gegnertyp ab (Save.damage_factor).
-	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void: _player.health.take_damage(damage * Save.damage_factor(XpOrbs.TYPE_KEYS.get(from_type, "")), from_type))
+	_enemy_manager.player_hit.connect(func(damage: float, from_type: int, _from: Vector3) -> void:
+		var armor := Balance.get_float("shield.damage_taken") if _player.sword.weapon == "schild" else 1.0
+		_player.health.take_damage(damage * armor * Save.damage_factor(XpOrbs.TYPE_KEYS.get(from_type, "")), from_type))
 	_enemy_manager.player_cursed.connect(func(kind: int, _from: Vector3) -> void: _player.curses.apply(kind))
 	_enemy_manager.player_knocked.connect(_player.knock_back)
 	$WaveSpawner.wave_started.connect(_on_wave_started)
@@ -93,6 +101,8 @@ func _ready() -> void:
 	$WeaponSelect.weapon_chosen.connect(func(_id: String) -> void:
 		if Settings.mode == "endless":
 			endless.begin())
+	# Bei der Waffenwahl stören Leben, Fähigkeiten und Hinweise im Hintergrund nur.
+	$WeaponSelect.visibility_changed.connect(func() -> void: $HUD.visible = not $WeaponSelect.visible)
 	$MainMenu.settings_requested.connect($PauseMenu.open.bind(true))
 	$PauseMenu.menu_requested.connect(open_menu)
 	# Neue Test-Spielphase im Pausenmenü: frischer Run mit den Werten dieser Phase.
@@ -223,6 +233,7 @@ func _on_surge(number: int) -> void:
 		$DayCycle.jump_to(0.0)
 	else:
 		$DayCycle.move_to(progress)
+	$DayCycle.blood_goal = 1.0 if endless.event == "blood" else 0.0
 	var king: King = $Arena.colosseum.king
 	king.mood = King.Mood.PLEASED if number <= 2 else (King.Mood.NERVOUS if number <= 5 else King.Mood.FURIOUS)
 	$Arena.colosseum.cheer(0.6)

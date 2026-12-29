@@ -100,5 +100,7 @@ Ideen, die NICHT in der aktuellen Version gebaut werden. Erst nach dem Playtest 
 | 2026-12-28 | Magier als echte Gefahr (eigene Angriffe statt nur Segen und Flüche), falls die Bogenschützen nicht reichen | nach dem nächsten Playtest |
 | 2026-12-28 | Pro Boss ein eigenes Gimmick (Fabi: „pro Bossfight ein kleines Gimmick wäre auch ganz cool“). Der Riese hat die Haltungs-Leiste, weitere Bosse brauchen ihre eigene Idee | wenn ein zweiter Boss kommt |
 | 2026-12-28 | Schnelle Einzelziel-Waffe, die trotzdem Massen tötet (Fabi: „eine extrem schnelle Single-Target-DPS-Variante“), z. B. mit Kettenreaktion bei jedem Kill | nach dem nächsten Playtest |
-| 2026-12-28 | Endlos-Modus als richtiger Spielmodus: Bestenliste, eigene Belohnungen, Ereignisse pro Stufe | falls der Test-Modus Spaß macht |
+| 2026-12-28 | Endlos-Modus als richtiger Spielmodus: Bestenliste, eigene Belohnungen (Ereignisse pro Stufe sind seit 2026-12-29 drin) | falls der Test-Modus Spaß macht |
 | 2026-12-28 | Mehr als 300 Gegner gleichzeitig: Gegner-Logik in C# oder C++ (GDExtension) auslagern | nur wenn 300 zu wenig wirken |
+| 2026-12-29 | Zweiter Boss mit eigener Idee für den Endlos-Modus (jeder zweite Riese wird ein anderer) | wenn Fabi den Schrei des Riesen gut findet |
+| 2026-12-29 | Waffen im Hauptmenü freischalten und als Kit „verkaufen“ (Fabi: „wir können das wirklich wie so ein Kit verkaufen“), z. B. mit Verdienst aus Runs | nach dem nächsten Playtest |

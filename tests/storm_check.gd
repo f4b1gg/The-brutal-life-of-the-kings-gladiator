@@ -54,15 +54,17 @@ func _check_tornado() -> void:
 	await _ticks(3)
 	check("Man kann dabei weiterschlagen", _sword.get_state() != Sword.State.READY and _tornado.active)
 	await wait(0.7)
-	var lifted := near.filter(func(id: int) -> bool: return _index(id) >= 0 and _manager.is_lifted(_index(id))).size()
+	var high := 0.0
+	for id in near:
+		high = maxf(high, _manager.get_figure_position(_index(id)).y)
 	var stunned := near.filter(func(id: int) -> bool: return _index(id) >= 0 and _manager.is_stunned(_index(id))).size()
-	check("Alle im Umkreis sind betäubt, die in der Mitte fliegen", stunned == 12 and lifted >= 3, "%d von 12 betäubt, %d in der Luft" % [stunned, lifted])
+	check("Alle im Umkreis sind gefangen und bleiben am Boden (Fabi: \"nicht in die Luft ziehen\")", stunned == 12 and high < 0.3 and not near.any(func(id: int) -> bool: return _manager.is_lifted(_index(id))), "%d von 12 gefangen, höchster %.2f m" % [stunned, high])
 	await _until(func() -> bool: return not _tornado.active, 4.0)
 	var spread := 0.0
 	for id in near:
 		spread = maxf(spread, _manager.get_positions()[_index(id)].distance_to(_tornado.pos))
 	check("Am Ende stehen alle auf einem Haufen", spread < 3.4, "höchstens %.1f m von der Mitte (vorher bis 6 m)" % spread)
-	check("Der Wirbel macht ein bisschen Schaden", _hp(near[0]) < 100.0 and _hp(near[0]) > 50.0, "%.0f HP" % _hp(near[0]))
+	check("Der Wirbel macht keinen Schaden (nur ranziehen)", near.slice(1).all(func(id: int) -> bool: return _hp(id) == 100.0 or _hp(id) == 100.0 - _sword.lmb_damage()), "%.0f HP" % _hp(near[1]))
 	check("Danach sind sie noch kurz betäubt (Zeit für den Schlag)", _manager.is_stunned(_index(near[3])))
 	check("Wer zu weit weg steht, bleibt stehen", _hp(outside) == 100.0 and not _manager.is_stunned(_index(outside)))
 	press_action("tornado")
@@ -83,18 +85,23 @@ func _check_tornado_cards() -> void:
 	print("--- Tornado-Karten ---")
 	await _reset("schwert", ["tornado_radius", "tornado_cooldown"])
 	check("Wide Tornado +%.0f m, Storm Caller −%.0f %%" % [_cards.bonus("tornado_radius"), _cards.bonus("tornado_cooldown") * 100.0], is_equal_approx(_tornado.radius(), Balance.get_float("tornado.radius") + 1.0) and is_equal_approx(_tornado.cooldown(), Balance.get_float("tornado.cooldown") * 0.85), "%.1f m, %.1f s" % [_tornado.radius(), _tornado.cooldown()])
-	await _reset("schwert", ["tornado_fire", "tornado_burst"])
-	var ids: Array[int] = []
-	for k in 6:
-		ids.append(_spawn(7.0, (k - 2.5) * 1.2, EnemyManager.Type.SHIELD))
+	await _reset("schwert", ["tornado_prey", "tornado_slip"])
+	var held := _spawn(7.0, 0.5)
+	var free := _spawn(-9.0, 0.0)
 	await _ticks(3)
 	_look_down(7.0)
+	_player.cooldowns.start("rmb", 5.0)
 	press_action("tornado")
-	await wait(1.6)
-	check("Fire Tornado: brennt sie herunter", ids.all(func(id: int) -> bool: return _hp(id) <= Balance.get_float("enemies.shield.hp") - 30.0), "%.0f HP" % _hp(ids[0]))
-	await _until(func() -> bool: return not _tornado.active, 3.0)
-	await wait(0.2)
-	check("Thunderclap: Er endet mit einem Donnerschlag", _tornado.bursts == 1 and _tornado.burst_hits >= 5, "%d getroffen" % _tornado.burst_hits)
+	await wait(1.0)
+	check("Slipstream: Rechtsklick ist sofort wieder bereit", _player.cooldowns.is_ready("rmb"))
+	_manager.hit(PackedInt32Array([_index(held), _index(free)]), 20.0, 0.0, PackedVector2Array([Vector2.ZERO]))
+	var more := 1.0 + Balance.get_float("transforms.tornado_prey.boost")
+	check("Easy Prey: Gefangene nehmen ×%.1f Schaden, andere nicht" % more, is_equal_approx(_hp(held), 100.0 - 20.0 * more) and is_equal_approx(_hp(free), 80.0), "%.0f und %.0f HP" % [_hp(held), _hp(free)])
+	await _until(func() -> bool: return not _tornado.active, 4.0)
+	await wait(Balance.get_float("tornado.hold") + 0.3)
+	var before := _hp(held)
+	_manager.hit(PackedInt32Array([_index(held)]), 10.0, 0.0, PackedVector2Array([Vector2.ZERO]))
+	check("Danach wieder normaler Schaden", is_equal_approx(before - _hp(held), 10.0), "%.0f" % (before - _hp(held)))
 
 
 func _check_bar() -> void:
@@ -298,8 +305,6 @@ func _reset(weapon: String, cards: Array = []) -> void:
 	_player.camera_rig.set_yaw(0.0)
 	_player.global_position = Vector3(0.0, _player.global_position.y, 10.0)
 	_tornado.casts = 0
-	_tornado.bursts = 0
-	_tornado.burst_hits = 0
 	_player.kill_powers.blasts = 0
 	_player.kill_powers.bolts = 0
 	for id: String in cards:

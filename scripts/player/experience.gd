@@ -15,6 +15,8 @@ var xp := 0.0
 var total := 0.0
 ## Level-ups, für die noch keine Karte gewählt wurde.
 var pending := 0
+## Endlos-Modus: Ab diesem Level kostet jedes weitere Settings.level_growth mal mehr.
+var growth_from := 1
 
 
 ## XP für das nächste Level-up.
@@ -24,7 +26,8 @@ func needed() -> float:
 
 ## XP, um von Level "from_level" auf das nächste zu kommen.
 func needed_for(from_level: int) -> float:
-	return Balance.get_float("xp.level_base") + Balance.get_float("xp.level_step") * (from_level - 1)
+	var base := Balance.get_float("xp.level_base") + Balance.get_float("xp.level_step") * (from_level - 1)
+	return base * pow(Settings.level_growth, maxi(0, from_level - growth_from))
 
 
 ## Anteil bis zum nächsten Level (0..1, für die XP-Leiste).
@@ -68,6 +71,7 @@ func reset() -> void:
 	xp = 0.0
 	total = 0.0
 	pending = 0
+	growth_from = 1
 
 
 func _unhandled_input(event: InputEvent) -> void:

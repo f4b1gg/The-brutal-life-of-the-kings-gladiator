@@ -97,7 +97,7 @@ func _hit_all() -> void:
 
 
 func _t(key: String) -> float:
-	return Balance.get_float("transforms.sword_bloodtrail." + key)
+	return _sword._transform("sword_bloodtrail." + key)
 
 
 ## Legt das Modell als flachen Streifen auf den Boden zwischen a und b.

@@ -12,7 +12,7 @@ const SHOTS := {
 	"schild": {"shield_rest": [0.0], "shield_throw": [0.12], "shield_empty": [0.0], "shield_thrust": [0.2], "shield_tap": [0.07, 0.12], "shield_parry": [0.1],
 		"shield_parry_hit": [0.03, 0.12], "shield_counter": [0.05, 0.12, 0.17, 0.3]},
 	"hammer": {"hammer_rest": [0.0], "hammer_smash": [0.1, 0.2, 0.22, 0.24, 0.27], "hammer_smash2": [0.1, 0.2, 0.22, 0.24, 0.27], "hammer_smash3": [0.1, 0.2, 0.22, 0.24, 0.27],
-		"hammer_leap": [0.1, 0.4, 0.65, 0.72], "hammer_parry": [0.1], "hammer_parry_hit": [0.03, 0.12], "hammer_counter": [0.05, 0.1, 0.12, 0.14, 0.16, 0.18, 0.3], "hammer_lift": [0.2, 0.7], "hammer_skyfall": [0.05, 0.12, 0.3]},
+		"hammer_leap_up": [0.07, 0.2, 0.34], "hammer_leap_hang": [0.4, 0.85], "hammer_leap_down": [0.1, 0.17, 0.21, 0.3], "hammer_parry": [0.1], "hammer_parry_hit": [0.03, 0.12], "hammer_counter": [0.05, 0.1, 0.12, 0.14, 0.16, 0.18, 0.3], "hammer_lift": [0.2, 0.7], "hammer_skyfall": [0.05, 0.12, 0.3]},
 }
 
 var _out_dir := "user://poses/"

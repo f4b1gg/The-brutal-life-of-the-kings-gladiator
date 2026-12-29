@@ -25,6 +25,7 @@ const TYPE_NAMES := {
 	"spear": EnemyManager.Type.SPEAR,
 	"mage": EnemyManager.Type.MAGE,
 	"archer": EnemyManager.Type.ARCHER,
+	"champion": EnemyManager.Type.CHAMPION,
 }
 
 ## Tests schalten die Wellen ab, um Gegner selbst zu platzieren.

@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 
 ## Nur, wenn es sich gerade lohnt: genug Gegner in Reichweite und schon eine Weile ungenutzt.
 func _pick_prompt() -> String:
-	if not _player.health.is_alive() or _enemies.get_boss_index() >= 0:
+	if not _player.health.is_alive() or _enemies.get_boss_index() >= 0 or _player.is_flying() or _player.sword.get_state() == Sword.State.ULTING:
 		return ""
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	if _idle["ult"] > 5.0 and _near(here, 8.0) >= 8:
@@ -153,7 +153,7 @@ func _draw_slot(slot: String, rect: Rect2) -> void:
 		rect = rect.grow(7.0 * flash)
 	draw_rect(rect.grow(3.0), Color(0.04, 0.025, 0.02, 0.82))
 	draw_rect(rect, Color(0.17, 0.11, 0.08, 0.92) if not active else color.darkened(0.55))
-	_draw_icon(slot, rect.get_center(), rect.size.x * 0.5, color if ready or active else color.darkened(0.45).lerp(Color.GRAY, 0.3))
+	SkillIcons.draw_ability(self, slot, _player.sword.weapon, rect.get_center(), rect.size.x * 0.5, color if ready or active else color.darkened(0.45).lerp(Color.GRAY, 0.3))
 	var missing := _missing(slot)
 	if missing > 0.0 and not active:
 		_draw_clock(rect, missing)
@@ -191,34 +191,6 @@ func _draw_clock(rect: Rect2, missing: float) -> void:
 		points.append(center + dir * (half / maxf(absf(dir.x), absf(dir.y))))
 	if missing > 0.004:
 		draw_colored_polygon(points, Color(0.0, 0.0, 0.0, 0.62))
-
-
-func _draw_icon(slot: String, c: Vector2, r: float, color: Color) -> void:
-	match slot:
-		"tornado":
-			for k in 5:
-				var y := lerpf(0.62, -0.62, k / 4.0) * r
-				var w := lerpf(0.14, 0.72, k / 4.0) * r
-				draw_line(c + Vector2(-w + 0.1 * r * sin(k * 2.0), y), c + Vector2(w + 0.1 * r * sin(k * 2.0), y - 0.06 * r), color, 5.0, true)
-		"ult":
-			var points := PackedVector2Array()
-			for k in 16:
-				points.append(c + Vector2.from_angle(TAU * k / 16.0 - PI * 0.5) * r * (0.78 if k % 2 == 0 else 0.34))
-			draw_colored_polygon(points, color)
-		"rage":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -0.75) * r, c + Vector2(0.3, -0.2) * r, c + Vector2(0.52, 0.05) * r, c + Vector2(0.46, 0.48) * r, c + Vector2(0.0, 0.74) * r, c + Vector2(-0.46, 0.48) * r, c + Vector2(-0.5, 0.0) * r, c + Vector2(-0.22, -0.12) * r]), color)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0.02, -0.02) * r, c + Vector2(0.24, 0.4) * r, c + Vector2(0.0, 0.66) * r, c + Vector2(-0.24, 0.4) * r]), color.lightened(0.5))
-		_:
-			match _player.sword.weapon:
-				"schild":
-					draw_circle(c, r * 0.64, color, false, 6.0, true)
-					draw_circle(c, r * 0.24, color, true, -1.0, true)
-				"hammer":
-					draw_colored_polygon(PackedVector2Array([c + Vector2(-0.24, -0.72) * r, c + Vector2(0.24, -0.72) * r, c + Vector2(0.24, 0.0) * r, c + Vector2(0.56, 0.0) * r, c + Vector2(0.0, 0.56) * r, c + Vector2(-0.56, 0.0) * r, c + Vector2(-0.24, 0.0) * r]), color)
-					draw_line(c + Vector2(-0.7, 0.7) * r, c + Vector2(0.7, 0.7) * r, color, 5.0, true)
-				_:
-					draw_line(c + Vector2(-0.6, 0.6) * r, c + Vector2(0.3, -0.3) * r, color, 6.0, true)
-					draw_colored_polygon(PackedVector2Array([c + Vector2(0.72, -0.72) * r, c + Vector2(0.5, 0.06) * r, c + Vector2(-0.06, -0.5) * r]), color)
 
 
 func _draw_prompt() -> void:

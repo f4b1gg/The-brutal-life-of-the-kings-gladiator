@@ -6,12 +6,12 @@ Aufruf im Projektordner:
   python tools/bot_table.py alle normal 4 9        ab Welle 9 = nur der Riese (1-8 = ab dieser Welle)
   python tools/bot_table.py alle gut 4 endlos      Endlos-Modus (Zeit und Kills zählen)
 """
-import json, os, statistics, subprocess, sys
+import json, os, statistics, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 GODOT = r"C:\ClaudeGames\Godot_v4.7.2-stable_win64_console.exe"
 PARALLEL = int(os.environ.get("BOT_PARALLEL", "13"))
-TIMEOUT = 150
+TIMEOUT = int(os.environ.get("BOT_TIMEOUT", "150"))
 
 
 def play(job):
@@ -19,10 +19,22 @@ def play(job):
     command = [GODOT, "--headless", "--fixed-fps", "60", "--path", ".", "res://tests/bot_runs.tscn", "--", weapon, skill, str(seed), "1"]
     if wave:
         command.append(str(wave))
-    try:
-        out = subprocess.run(command, capture_output=True, timeout=TIMEOUT).stdout.decode("utf-8", "replace")
-    except subprocess.TimeoutExpired:
-        return job, None, ["Zeit abgelaufen"]
+    with tempfile.TemporaryFile() as log:
+        game = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+        end = time.monotonic() + TIMEOUT
+        while game.poll() is None:
+            time.sleep(0.5)
+            log.seek(0)
+            broken = b'Failed to load script' in log.read()  # Schreibfehler im Code: Godot bliebe ewig stehen
+            log.seek(0, 2)
+            if broken or time.monotonic() > end:
+                game.kill()
+                game.wait()
+                log.seek(0)
+                text = log.read().decode("utf-8", "replace").splitlines()
+                return job, None, [l for l in text if "SCRIPT ERROR" in l][:2] if broken else ["Zeit abgelaufen"] + [l for l in text if " da, " in l][-1:]
+        log.seek(0)
+        out = log.read().decode("utf-8", "replace")
     errors = [l for l in out.splitlines() if "ERROR" in l]
     for line in out.splitlines():
         if line.startswith("BOT "):

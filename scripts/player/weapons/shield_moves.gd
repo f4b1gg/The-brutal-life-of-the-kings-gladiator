@@ -215,7 +215,7 @@ func _burst() -> void:
 	for i in targets:
 		ids.append(enemies.get_ids()[i])
 	burst_hits += ids.size()
-	enemies.hit(targets, _damage * _v("throw.burst_damage"), _v("throw.burst_push"), PackedVector2Array([center]))
+	enemies.hit(targets, _damage * _v("throw.burst_damage") * (1.0 + _t("shield_burst.boost")), _v("throw.burst_push"), PackedVector2Array([center]))
 	_sword._rage().on_damage_dealt(enemies.last_damage_dealt, "shield_throw")
 	for id in ids:
 		enemies.stun(enemies.index_of_id(id), _v("throw.burst_stun"), center)
@@ -567,7 +567,7 @@ func _u(key: String) -> float:
 
 
 func _t(key: String) -> float:
-	return Balance.get_float("transforms." + key)
+	return _sword._transform(key)
 
 
 func _has(id: String) -> bool:

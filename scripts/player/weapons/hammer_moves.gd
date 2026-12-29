@@ -5,8 +5,8 @@ extends RefCounted
 ##   LMB = Bodenschlag (attack): Einschlag vor den Füßen, trifft alle im Umkreis smash.radius (Karte
 ##         "Smash Radius"), schleudert sie weg und betäubt sie kurz. Jeder dritte Schlag ohne lange Pause
 ##         reißt einen Erdspalt auf, der als Linie nach vorne läuft (ShockWaves).
-##   RMB = Hammersprung (start_rmb): Hoher Sprung zum Punkt unter dem Fadenkreuz (höchstens range Meter).
-##         In der Luft trifft ihn nichts, unten kracht der Hammer ein: Schaden, Rückstoß, Betäubung.
+##   RMB = Hammersprung (start_rmb): hoch über die Menge, oben kurz schweben und zielen, dann auf den Kreis
+##         stürzen (höchstens range Meter weit). In der Luft trifft ihn nichts, unten kracht der Hammer ein.
 ##   Q   = Himmelsfall (start_ult), zwei Phasen: Phase 1 reißt alle im Umkreis in die Luft
 ##         (EnemyManager.lift), Phase 2 schmettert sie zu Boden, dazu Blitze. Die ganze Zeit unverwundbar.
 ## Werte in balance.json unter hammer.smash, hammer.leap und hammer.ult.
@@ -17,6 +17,7 @@ extends RefCounted
 ##   Thunderstorm  = Nach dem Himmelsfall schlagen noch bolts Blitze in zufällige Gegner ein.
 
 enum Phase { NONE, LEAP, LAND, LIFT, SLAM }
+enum Leap { RISE, HANG, DIVE }
 
 var phase := Phase.NONE
 ## Für Tests: Summen seit dem Start.
@@ -33,6 +34,13 @@ var bolts := 0
 var _sword: Sword
 var _left := 0.0
 var _goal := Vector2.ZERO
+var _leap := Leap.RISE # Teil des Sprungs
+var _start := Vector2.ZERO # Absprung
+var _height := 0.0
+var _dive_from := 0.0
+var _dive_time := 0.2
+var _glide := Vector2.ZERO
+var _early := false # schon beim Steigen geklickt: oben sofort stürzen
 var _marker: MeshInstance3D
 var _lift_ids: Array[int] = []
 # Nachbeben: Einträge {"center": Vector2, "left": Sekunden bis zum nächsten, "pulses": wie viele noch}
@@ -62,6 +70,7 @@ func reset() -> void:
 	_bolts_left = 0
 	if _marker != null:
 		_marker.visible = false
+	_sword._player.camera_rig.tilt_to(0.0, 9.0)
 
 
 func dispose() -> void:
@@ -100,7 +109,7 @@ func _split_ground(center: Vector2, forward: Vector2, damage: float) -> void:
 	_sword.waves.launch({
 		"kind": "fissure", "center": center, "dir": forward,
 		"width": _v("fissure.width"), "range": _v("fissure.range"), "speed": _v("fissure.speed"),
-		"damage": damage * _v("fissure.damage_factor"), "knockback": _v("fissure.knockback"), "stun": _v("fissure.stun"),
+		"damage": damage * _v("fissure.damage_factor") * (1.0 + _t("hammer_fissure.boost")), "knockback": _v("fissure.knockback"), "stun": _v("fissure.stun"),
 		"steal": "hammer_smash",
 	})
 
@@ -132,22 +141,93 @@ func leap_damage() -> float:
 	return _sword._damage(_v("leap.damage")) * (1.0 + _sword._card("leap_damage"))
 
 
+## Der Sprung hat drei Teile (Fabi 2026-12-28, dritter Playtest: "nach oben springen und dann noch eine
+## kurze Sekunde haben, um zu entscheiden, wo man genau landen will"):
+##   RISE  rise_time Sekunden steil nach oben bis height, schon ein Stück in Richtung Ziel. Der Blick neigt
+##         sich dabei von selbst nach unten, damit das Ziel unter dem Fadenkreuz bleibt.
+##   HANG  höchstens hang_time Sekunden fast schwerelos auf der Stelle. Der Zielkreis am Boden folgt dem
+##         Fadenkreuz. Ein Klick (links oder rechts) stürzt sofort, auch einer schon während RISE.
+##   DIVE  in dive_time Sekunden hinunter auf den Kreis, der Blick richtet sich wieder auf.
 func start_rmb() -> void:
 	var player := _sword._player
-	var here := player.global_position
-	var goal := _sword.get_leap_target(leap_range())
-	var offset := Vector2(goal.x - here.x, goal.z - here.z)
-	var distance := offset.length()
-	var time := maxf(_v("leap.min_time"), distance / _v("leap.speed"))
-	if distance > 0.05:
-		player.start_dash(Vector3(offset.x, 0.0, offset.y), distance, distance / time)
-	player.hop(time, _v("leap.height"))
-	_goal = Vector2(goal.x, goal.z)
-	_left = time
+	_start = _sword._player_flat()
+	_height = 0.0
+	_early = false
+	_leap = Leap.RISE
+	_left = _v("leap.rise_time")
 	phase = Phase.LEAP
-	# Der Einschlag liegt in der Animation bei 70 % der Länge.
-	_sword._play_stretched(_sword._anim("leap"), time / 0.7)
-	_show_marker(goal)
+	_aim()
+	var distance := _goal.distance_to(_start)
+	_glide = (_goal - _start).normalized() * minf(_v("leap.glide_speed") * _left, maxf(0.0, distance - _v("leap.keep_back"))) / _left
+	# Von oben gesehen liegt dasselbe Ziel viel steiler: Um diesen Winkel neigt sich der Blick.
+	var rig := player.camera_rig
+	var eye := _v("leap.height") + Balance.get_float("camera.eye_height")
+	var steep := -atan2(eye, maxf(1.0, distance - _glide.length() * _left))
+	rig.tilt_to(clampf(steep - rig.get_pitch(), -_v("leap.tilt_max"), 0.0), 7.0)
+	player.start_flight()
+	_sword._play_stretched(_sword._anim("leap_up"), _left)
+
+
+## Zielkreis unter das Fadenkreuz, höchstens leap_range() vom Absprung entfernt und immer in der Arena.
+func _aim() -> void:
+	var goal := _sword.get_leap_target(leap_range() * 2.0)
+	var offset := Vector2(goal.x, goal.z) - _start
+	if offset.length() > leap_range():
+		offset = offset.normalized() * leap_range()
+	_goal = _sword._enemies._resolve_walls(_start + offset)
+	_show_marker(Vector3(_goal.x, 0.0, _goal.y))
+
+
+## Für Tests: Schwebt er gerade und kann zielen?
+func is_aiming() -> bool:
+	return phase == Phase.LEAP and _leap == Leap.HANG
+
+
+func get_goal() -> Vector2:
+	return _goal
+
+
+func _fly(delta: float) -> void:
+	var player := _sword._player
+	var top := _v("leap.height")
+	var speed := Vector2.ZERO
+	_left -= delta
+	match _leap:
+		Leap.RISE:
+			var t := clampf(1.0 - _left / _v("leap.rise_time"), 0.0, 1.0)
+			_height = top * (1.0 - (1.0 - t) * (1.0 - t))
+			speed = _glide
+			_early = _early or _sword.take_click()
+			if _left <= 0.0:
+				_leap = Leap.HANG
+				_left = _v("leap.hang_time")
+				_sword._play(_sword._anim("leap_hang"), 0.08)
+				_sword.acted.emit("hang")
+		Leap.HANG:
+			_aim()
+			# Fast schwerelos: sinkt nur ein bisschen.
+			_height = top - 0.5 * pow(1.0 - _left / _v("leap.hang_time"), 2.0)
+			if _left <= 0.0 or _early or _sword.take_click():
+				_dive()
+		Leap.DIVE:
+			var t := clampf(1.0 - _left / _dive_time, 0.0, 1.0)
+			_height = _dive_from * (1.0 - t * t)
+			speed = (_goal - _sword._player_flat()) / maxf(delta, _left + delta * 0.5)
+	if phase == Phase.LEAP:
+		player.fly(speed, _height)
+	if _leap == Leap.DIVE and _left <= 0.0:
+		_land()
+
+
+func _dive() -> void:
+	_leap = Leap.DIVE
+	# Weite Sprünge stürzen eine Spur länger.
+	_dive_time = _v("leap.dive_time") + 0.006 * _goal.distance_to(_sword._player_flat())
+	_left = _dive_time
+	_dive_from = _height
+	_sword._player.camera_rig.tilt_to(0.0, 9.0)
+	_sword._play_stretched(_sword._anim("leap_down"), _dive_time / 0.42)
+	_sword.acted.emit("dive")
 
 
 ## true = Sprung oder Landung läuft noch.
@@ -156,9 +236,7 @@ func update_rmb(delta: float) -> bool:
 		Phase.LEAP:
 			if _sword._has("hammer_gravity"):
 				_sword._enemies.pull(_goal, _t("hammer_gravity.radius"), _t("hammer_gravity.pull_speed") * delta, 0.6)
-			_left -= delta
-			if _left <= 0.0:
-				_land()
+			_fly(delta)
 			return true
 		Phase.LAND:
 			_left -= delta
@@ -171,7 +249,7 @@ func update_rmb(delta: float) -> bool:
 func _land() -> void:
 	phase = Phase.LAND
 	_left = _v("leap.recover_time") / _sword.attack_speed()
-	_sword._player.stop_dash()
+	_sword._player.end_flight()
 	_marker.visible = false
 	leap_landings += 1
 	var center := _sword._player_flat()
@@ -182,28 +260,28 @@ func _land() -> void:
 		_tremors.append({"center": center, "left": _t("hammer_tremor.interval"), "pulses": int(_t("hammer_tremor.pulses"))})
 
 
-## Zielkreis am Boden, solange er fliegt.
+## Zielkreis am Boden, solange er fliegt: füllt sich, bis er von selbst stürzt.
 func _show_marker(goal: Vector3) -> void:
 	if _marker == null:
 		_marker = MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.95
-		torus.outer_radius = 1.0
-		torus.rings = 48
-		_marker.mesh = torus
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.albedo_color = Balance.get_color("weapons.colors.hammer")
-		material.albedo_color.a = 0.75
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(2.0, 2.0)
+		_marker.mesh = plane
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/telegraph.gdshader")
+		material.render_priority = 6
 		_marker.material_override = material
 		_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_marker.top_level = true
 		_sword.add_child(_marker)
+		_marker.set_instance_shader_parameter(&"tint", Balance.get_color("weapons.colors.hammer").lightened(0.25))
+		_marker.set_instance_shader_parameter(&"half_angle", 4.0)
 	var size := _v("leap.radius")
 	_marker.visible = true
-	_marker.global_position = Vector3(goal.x, 0.04, goal.z)
+	_marker.global_position = Vector3(goal.x, 0.06, goal.z)
 	_marker.scale = Vector3(size, 1.0, size)
+	_marker.set_instance_shader_parameter(&"progress", 0.15 if _leap == Leap.RISE else 1.0 - _left / _v("leap.hang_time"))
 
 
 # --- Himmelsfall (Ulti, Taste Q) ---
@@ -332,4 +410,4 @@ func _v(key: String) -> float:
 
 
 func _t(key: String) -> float:
-	return Balance.get_float("transforms." + key)
+	return _sword._transform(key)

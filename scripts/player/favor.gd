@@ -96,7 +96,8 @@ func add(amount: float) -> void:
 ## So anspruchsvoll ist das Publikum gerade: Mit jeder Welle braucht es mehr Blut für denselben Jubel.
 func demand() -> float:
 	if Settings.mode == "endless":
-		return Settings.endless_demand
+		# Jedes Geschenk verwöhnt sie ein bisschen mehr (sonst kam im dritten Playtest alle 9 Sekunden eins).
+		return Settings.endless_demand * pow(Balance.get_float("endless.gift_growth"), rewards)
 	var steps := Balance.get_array("favor.demand_by_wave")
 	return maxf(0.1, float(steps[clampi(Settings.run_wave - 1, 0, steps.size() - 1)]))
 
