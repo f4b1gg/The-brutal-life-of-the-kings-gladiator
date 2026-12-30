@@ -43,7 +43,7 @@ v0.1 ist ein **Graukasten-Prototyp** (Grundformen, keine Grafik). Er beantwortet
 - Publikum als 3D-Modell (in v0.1 nur Geräusche, Gunst-Leiste und geworfene Geschenke)
 - **Heilung außerhalb des Berserkers** (F: der Berserker ist die einzige Heilquelle)
 - Freischaltungen über Hass-Meilensteine (→ fertiges Spiel, siehe Parkplatz)
-- Andere Kameras (Third-Person und Draufsicht verworfen, siehe `ENTSCHEIDUNGEN.md`)
+- Andere Kameras (Third-Person und Draufsicht verworfen, siehe `ENTSCHEIDUNGEN.md`). **Ausnahme (2026-12-30):** Third-Person als Test-Option per V (Z-010)
 - Echte Grafik, Animationen, Musik (nur Platzhalter-Sounds)
 - Gore, Zerstückelung, Ragdolls
 - Gamepad, Steam-Anbindung, Achievements, Einstellungsmenü (außer Lautstärke, Sichtfeld, Mausempfindlichkeit)
@@ -337,6 +337,18 @@ Fabi hat im Endlos-Modus mit dem Hammer 7:05 min überlebt (15 689 Kills): „ex
 - **Schwert und Schild näher am Hammer** (der bleibt, wie er ist): Stoß 48 Schaden (vorher 35), Klingensturm 3,8 m und 15 pro Treffer, mit Wirbel und Abschluss-Beben im Bild. Der dritte Schwung heilt bis zu 9 HP (vorher 4). Schildwurf 24 (vorher 20) und breiter, platzt mit 3,8 m, und mit dem Schild in der Hand tun alle Treffer 20 % weniger weh.
 - **Kein Ruckeln mehr bei Massen:** XP-Kugeln, Figuren und Effekte sparsamer gerechnet.
 - **Gemessen:** Bot, 18 ganze Runs im normalen Modus: „normal“ gewinnt 4 von 9, „gut“ 9 von 9, mit allen drei Waffen etwa gleich oft. Endlos-Modus (9 Runs „gut“): alle enden, zwischen 2:04 und 6:09 min, die Mitte liegt bei 3:58 (Schwert), 4:47 (Schild) und 3:42 (Hammer). Vorher standen einzelne Runs nach 4:20 noch bei vollem Leben. Der meiste Schaden kommt von Speerkämpfern (43 %) und dem Riesen (29 %). Bildrate spät im Endlos-Modus mit 140 bis 230 Gegnern: 144 bis 158 pro Sekunde, während Albion Online offen war, M1 mit 100 Gegnern 161. Alle Checks bestanden (26 Teile, 760 Prüfungen, dazu M1).
+
+### Nach dem vierten Playtest (Fabi 2026-12-30, Zweig `experiment/vollgas`, Plan in `ZIELE.md` Z-001 bis Z-010, F Regeln, T Zahlen)
+Fabis Befund: „LMB halten und alle Abilities spammen“ reicht, der Spieler ist zu stark, „es fehlt der Purpose“, im Endlos-Modus ruckelt es nach 4 min. Die Fähigkeiten und Builds gefallen ihm („macht es echt unique“), Shield Surf und der Champion auch. Gilt vor allen älteren Angaben zu Abklingzeiten, Tornado, Hammersprung, Gnadenstoß, Arena-Größe und Kamera.
+- **Masse für das Gefühl, Elite für die Gefahr:** Rekruten bleiben zerbrechlich und kommen zahlreicher. Schildträger, Speerkämpfer, Champion und Bosse halten pro Welle bzw. Endlos-Stufe mehr aus.
+- **Untergrenzen für Abklingzeiten:** Rechtsklick jeder Waffe mindestens 2 s. Alle anderen Abklingzeiten höchstens 50 % unter ihrem Startwert, egal wie viele Karten oder Level-ups. (Ursache des Spams: Das Wachstum beim Level-up trieb die Rechtsklick-Karten auf −100 %.)
+- **Halten = mehr:** F halten lädt den Tornado auf (Radius wächst bis über die ganze Arena, Startwert 2 s, langsamer beim Aufladen). Beim Hammer lädt Rechtsklick halten den Sprung auf: kurz = flacher Smash mit mehr Schaden, lang = hoher, weiter Sprung zum Fadenkreuz. Höchstens 0,8 s in der Luft. Schwert-Stoß und Schildansturm bleiben ein Klick.
+- **Boss-Hinrichtung mit E:** Ist die Haltung eines Bosses gebrochen, erscheint in Reichweite „E: Execute“. E = Kamerafahrt, Spieler unverwundbar, ein großer Schlag. Linksklick macht auf den gebrochenen Boss nur normalen Schaden. Nur in dieser Lage hat die Hinrichtung auf E Vorrang vor Rage.
+- **Karten klar unterscheidbar:** Aktiv (eigene Taste, Abklingzeit), Passiv (wirkt von selbst), Verwandlung (ändert eine vorhandene Taste), jede mit eigener Rahmenform und eigenem Bild.
+- **Arena 120 × 80 m mit 8 Toren**, neue Gegner bevorzugt aus den 2 Toren in Spielernähe.
+- **Leistung:** Die Gegner-Obergrenze richtet sich nach der Bildrate (Ziel: nie länger als 1 s unter 60). Ist sie erreicht, steigert sich der Endlos-Modus über Leben, Schaden und Anteil der Elite-Gegner statt über noch mehr Gegner.
+- **Fernkampf-Boss „Hofzauberer“:** wirft rote, nicht parierbare Skillshots (Linie, Regen aus Kreisen, Ring, der sich ausbreitet), hält Abstand und versetzt sich weg, wenn man zu nahe kommt. Kein Angriff nimmt ihm mehr als 10 % Leben, außer der Hinrichtung. **Der Run hat zwei Akte:** Welle 1–4 → Riese, Welle 5–8 → Hofzauberer als Endboss. Im Endlos-Modus kommen beide abwechselnd.
+- **Third-Person als Test-Option:** Taste V und Menü, Spielerfigur aus dem Figuren-Baukasten, Ego-Perspektive bleibt Standard.
 
 ### Level-up (T)
 - XP für Level L: `5 + 4 × (L − 1)`. Ziel: ca. 10–12 Level-ups pro Run.

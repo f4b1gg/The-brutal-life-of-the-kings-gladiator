@@ -2,7 +2,7 @@
 Fragen an den Nutzer, nach Zielen geordnet. Beantworten mit `/offene-fragen` oder beim Start eines Ziels mit `/naechstes-ziel`.
 Kurz antworten reicht: „alles ok“, „M6 ok“ oder „F-006 lieber …“. Beantwortete Fragen stehen danach in ENTSCHEIDUNGEN.md.
 „(so gebaut)“ = schon mit dem Vorschlag eingebaut, gilt mit der Freigabe des Ziels als bestätigt.
-Eine `ZIELE.md` gibt es noch nicht. Bis dahin gelten die Meilensteine aus KONZEPT.md §10 als Ziele.
+Ziele stehen seit 2026-12-30 in `ZIELE.md` (vorher galten die Meilensteine aus KONZEPT.md §10).
 
 ## Offen
 
@@ -31,3 +31,10 @@ Format: F-000 | Datum | Stichwort, höchstens etwa 10 Wörter (ganze Antwort in 
 - F-019 | 24.12.2026 | Größer und verzerrt, kein Rot oder Gold
 - F-020 | 24.12.2026 | König zieht den Gladiator an der Kette heran
 - F-021 | 24.12.2026 | 4, einer pro Tageszeit
+- F-022 | 30.12.2026 | Rechtsklick aller Waffen mindestens 2 s, andere Abklingzeiten höchstens −50 % (Z-002)
+- F-023 | 30.12.2026 | Aufladen per Rechtsklick nur beim Hammer (Z-004)
+- F-024 | 30.12.2026 | Zäher werden Elite-Gegner und Bosse, Rekruten nicht (Z-002)
+- F-025 | 30.12.2026 | Arena 120 × 80 m mit 8 Toren (Z-007)
+- F-026 | 30.12.2026 | Welle 1–4 Riese, 5–8 Hofzauberer, Endlos abwechselnd (Z-009)
+- F-027 | 30.12.2026 | E: Hinrichtung vor Rage, nur nahe gebrochenem Boss (Z-005)
+- F-028 | 30.12.2026 | Third-Person per V und Menü, Ego bleibt Standard (Z-010)

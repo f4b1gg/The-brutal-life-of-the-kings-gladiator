@@ -1,5 +1,6 @@
 # Fortschritt
-## Aktueller Stand (2026-12-29)
+## Aktueller Stand (2026-12-30)
+- **Neu (2026-12-30): Plan nach Fabis viertem Playtest steht in `ZIELE.md` (Z-001 bis Z-010)**, alle Fragen beantwortet (F-022 bis F-028), Regeln in KONZEPT §3 „Nach dem vierten Playtest“. Noch nichts davon gebaut. **Nächster Schritt:** daheim `/alle-ziele` (Godot nötig). Z-001 schließt zuerst den Zwischenstand unten ab (Checks reparieren).
 - **ZWISCHENSTAND (2026-12-29): Umbau nach Fabis viertem Playtest, noch nicht fertig geprüft** (Zweig `experiment/vollgas`).
   - **Fertig und geprüft:** Absturz behoben (`944229f`), echtes Vollbild mit F11 und Tornado zum Zielpunkt (`5ed8cfe`).
   - **Geschrieben, aber noch nicht fertig getestet:** Level-ups geben nur noch Fähigkeiten, die Werte wachsen von selbst mit (`level_up.growth`). Neue Taste **R** mit einem besonderen Angriff (3 pro Waffe, `scripts/player/weapons/signature.gd`). Neue Q: Tausend Schnitte (`sword_ult.gd`), Geisterlegion (`shield_moves.gd`), Blitzsturm (`hammer_moves.gd`). Geister (`ghosts.gd`), 5 goldene Fusionen, Bilder in `scripts/fx/special_fx.gd`, neue Töne per Code (`tools/make_sounds.py`).
